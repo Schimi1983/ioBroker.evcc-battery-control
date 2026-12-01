@@ -34,6 +34,12 @@ export interface BatteryDriver {
     /** @returns battery power at the AC side (evcc convention: + discharge / − charge) */
     batteryPowerW(): number;
 
+    /**
+     * @returns power at the battery itself [W] (+ charge / − discharge), NaN if the device does not report it;
+     * used to learn the capacity (more exact than the AC side, no conversion losses)
+     */
+    dcPowerW?(): number;
+
     /** @returns DC solar input of the device [W] (0 for AC-only devices) */
     solarW(): number;
 

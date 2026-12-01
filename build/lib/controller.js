@@ -21,6 +21,7 @@ __export(controller_exports, {
   BatteryController: () => BatteryController
 });
 module.exports = __toCommonJS(controller_exports);
+var import_capacityLearner = require("./capacityLearner");
 var import_distributor = require("./distributor");
 var import_gridWatchdog = require("./gridWatchdog");
 var import_modeSelector = require("./modeSelector");
@@ -53,6 +54,8 @@ class BatteryController {
     this.configuredKi = params.ki;
     this.configuredTransitionMs = params.transitionMaxMs;
     this.autoTune = sources.autoTune;
+    this.learnCapacity = sources.learnCapacity !== false;
+    drivers.forEach((d) => this.learners.set(d.name, new import_capacityLearner.CapacityLearner()));
     this.pi = new import_piController.PiController(this.params, 0, 0);
     this.distributor = new import_distributor.Distributor(this.params);
     this.watchdog = new import_gridWatchdog.GridWatchdog(this.params);
@@ -85,6 +88,9 @@ class BatteryController {
   configuredKi;
   configuredTransitionMs;
   autoTune;
+  learnCapacity;
+  /** Capacity learners per device name. */
+  learners = /* @__PURE__ */ new Map();
   params;
   ids;
   /** @returns all foreign state ids the controller and the drivers read */
@@ -209,6 +215,7 @@ class BatteryController {
       }
       this.drivers.forEach((d) => d.checkFeedback());
       const status = this.drivers.map((d) => d.status());
+      this.learnCapacities(now, status);
       this.reportDevices(status);
       if (!this.settings.enabled) {
         if (this.test) {
@@ -599,6 +606,54 @@ class BatteryController {
    */
   setSelfTestResult(name, r) {
     this.results.set(name, r);
+  }
+  /**
+   * Sets the capacity measurements stored by an earlier run.
+   *
+   * @param name device name
+   * @param data stored measurements
+   */
+  setCapacityData(name, data) {
+    if (this.learners.has(name)) {
+      this.learners.set(name, new import_capacityLearner.CapacityLearner(data));
+    }
+  }
+  /**
+   * Learns the capacity of every device and, once learned, uses it instead of the configured value.
+   *
+   * @param now time [ms]
+   * @param status status of the devices (capacityWh is replaced by the learned value)
+   */
+  learnCapacities(now, status) {
+    this.drivers.forEach((d, i) => {
+      var _a, _b;
+      const s = status[i];
+      const learner = this.learners.get(d.name);
+      if (!learner) {
+        return;
+      }
+      const b = `devices.${d.name}`;
+      if (!this.learnCapacity) {
+        this.publish(`${b}.capacity`, Math.round(s.capacityWh / 10) / 100);
+        return;
+      }
+      const dc = (_b = (_a = d.dcPowerW) == null ? void 0 : _a.call(d)) != null ? _b : NaN;
+      const power = Number.isFinite(dc) ? dc : -d.batteryPowerW();
+      const wh = learner.update(now, s.soc, power, s.online && !s.calibrating);
+      const learned = learner.capacityWh;
+      if (Number.isFinite(wh)) {
+        this.io.log.info(
+          `${d.name}: capacity measured ${(wh / 1e3).toFixed(2)} kWh - learned capacity now ${(learned / 1e3).toFixed(2)} kWh.`
+        );
+        this.publish(`${b}.capacityData`, JSON.stringify(learner.measurements));
+      }
+      if (Number.isFinite(learned)) {
+        s.capacityWh = learned;
+      }
+      this.publish(`${b}.capacity`, Math.round(s.capacityWh / 10) / 100);
+      this.publish(`${b}.capacityLearned`, Number.isFinite(learned) ? Math.round(learned / 10) / 100 : null);
+      this.publish(`${b}.capacityStatus`, learner.statusText());
+    });
   }
   /**
    * Feeds a new grid meter value to a running self test (event driven for exact timing).

@@ -23,6 +23,7 @@ declare global {
             deadbandW: number;
             /** Derive KI from the self test results (slowest battery). */
             autoTune: boolean;
+            learnCapacity: boolean;
         }
     }
 }

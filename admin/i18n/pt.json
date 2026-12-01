@@ -18,7 +18,7 @@
     "col_enabled": "Active",
     "col_name": "Name",
     "col_packCapacityWh": "Capacity per pack (Wh)",
-    "tip_packCapacityWh": "AB1000 = 960, AB2000 = 1920, AB3000 = 2880",
+    "tip_packCapacityWh": "Start value until the capacity is learned in operation (Expert: \"Learn capacity\"). AB1000 = 960, AB2000 = 1920, AB3000 = 2880",
     "col_ip": "IP address (optional)",
     "tip_ip": "Only needed to respect a charge limit you set in the Zendure app",
     "col_maxChargeW": "Max. charge (W)",
@@ -46,6 +46,7 @@
     "tip_powerId": "Measured AC power of the battery: + charging / - discharging",
     "tip_powerInvert": "Tick if the measured power is + discharging / - charging",
     "col_capacityWh": "Capacity (Wh)",
+    "tip_capacityWh": "Start value until the capacity is learned in operation. Leave empty if unknown.",
     "col_minSoc": "Min. %",
     "col_maxSoc": "Max. %",
     "text_evcc": "If you use evcc with MQTT in ioBroker, evcc can control the batteries: discharge lock while the car charges fast, charging from the grid at low prices, and the suggestions of the evcc optimizer. The README shows how to add the batteries to evcc.",
@@ -64,6 +65,8 @@
     "help_deadbandW": "Deviations up to this value are ignored. Default 15",
     "label_autoTune": "Tune automatically (after the self test)",
     "help_autoTune": "When all batteries were measured, the adapter sets the integral factor to suit the slowest battery. Self test: state devices.<name>.test.start",
+    "label_learnCapacity": "Learn the capacity in operation",
+    "help_learnCapacity": "The adapter measures the energy going into or out of the battery while its state of charge changes by at least 30 % and then uses this value instead of the configured capacity. Display: devices.<name>.capacity…",
     "col_device": "Device",
     "tip_device": "Choose from the list - it shows all Zendure devices found via MQTT. Only if the device is missing: enter it by hand as <MQTT folder>.<serial number>, e.g. mqtt.0.Zendure.ABC123"
 }

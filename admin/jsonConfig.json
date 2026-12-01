@@ -323,6 +323,7 @@
                             "type": "number",
                             "attr": "capacityWh",
                             "title": "col_capacityWh",
+                            "tooltip": "tip_capacityWh",
                             "width": "7%",
                             "default": 0,
                             "min": 0
@@ -400,9 +401,7 @@
                     "hidden": "!data.useEvcc",
                     "command": "getEvccBatteries",
                     "jsonData": "{\"base\": \"${data.evccBase}\"}",
-                    "alsoDependsOn": [
-                        "evccBase"
-                    ]
+                    "alsoDependsOn": ["evccBase"]
                 }
             }
         },
@@ -423,6 +422,17 @@
                     "type": "checkbox",
                     "label": "label_autoTune",
                     "help": "help_autoTune",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "learnCapacity": {
+                    "type": "checkbox",
+                    "label": "label_learnCapacity",
+                    "help": "help_learnCapacity",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,

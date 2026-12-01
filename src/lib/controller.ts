@@ -1,3 +1,4 @@
+import { CapacityLearner, type CapacityData } from './capacityLearner';
 import { Distributor } from './distributor';
 import type { BatteryDriver } from './drivers/driver';
 import { GridWatchdog } from './gridWatchdog';
@@ -28,6 +29,8 @@ export interface ControllerSources {
     evccBatteryIndex: number;
     /** Derive KI from the self test results (slowest device); false = always the configured KI. */
     autoTune: boolean;
+    /** Learn the capacity of the devices in operation and use it instead of the configured one. */
+    learnCapacity?: boolean;
 }
 
 /** Writes an own state (relative id) only when the value changed. */
@@ -69,6 +72,9 @@ export class BatteryController {
     private readonly configuredKi: number;
     private readonly configuredTransitionMs: number;
     private readonly autoTune: boolean;
+    private readonly learnCapacity: boolean;
+    /** Capacity learners per device name. */
+    private readonly learners = new Map<string, CapacityLearner>();
     private readonly params: ControlParams;
     private readonly ids: {
         grid: string;
@@ -105,6 +111,8 @@ export class BatteryController {
         this.configuredKi = params.ki;
         this.configuredTransitionMs = params.transitionMaxMs;
         this.autoTune = sources.autoTune;
+        this.learnCapacity = sources.learnCapacity !== false;
+        drivers.forEach(d => this.learners.set(d.name, new CapacityLearner()));
         this.pi = new PiController(this.params, 0, 0);
         this.distributor = new Distributor(this.params);
         this.watchdog = new GridWatchdog(this.params);
@@ -248,6 +256,7 @@ export class BatteryController {
             }
             this.drivers.forEach(d => d.checkFeedback());
             const status = this.drivers.map(d => d.status());
+            this.learnCapacities(now, status);
             this.reportDevices(status);
 
             if (!this.settings.enabled) {
@@ -703,6 +712,57 @@ export class BatteryController {
      */
     public setSelfTestResult(name: string, r: SelfTestResult): void {
         this.results.set(name, r);
+    }
+
+    /**
+     * Sets the capacity measurements stored by an earlier run.
+     *
+     * @param name device name
+     * @param data stored measurements
+     */
+    public setCapacityData(name: string, data: Partial<CapacityData>): void {
+        if (this.learners.has(name)) {
+            this.learners.set(name, new CapacityLearner(data));
+        }
+    }
+
+    /**
+     * Learns the capacity of every device and, once learned, uses it instead of the configured value.
+     *
+     * @param now time [ms]
+     * @param status status of the devices (capacityWh is replaced by the learned value)
+     */
+    private learnCapacities(now: number, status: DeviceStatus[]): void {
+        this.drivers.forEach((d, i) => {
+            const s = status[i];
+            const learner = this.learners.get(d.name);
+            if (!learner) {
+                return;
+            }
+            const b = `devices.${d.name}`;
+            if (!this.learnCapacity) {
+                this.publish(`${b}.capacity`, Math.round(s.capacityWh / 10) / 100);
+                return;
+            }
+            const dc = d.dcPowerW?.() ?? NaN;
+            // Without a DC value the AC side is used: the geometric mean of charging and discharging cancels the
+            // conversion losses (see CapacityLearner.capacityWh).
+            const power = Number.isFinite(dc) ? dc : -d.batteryPowerW();
+            const wh = learner.update(now, s.soc, power, s.online && !s.calibrating);
+            const learned = learner.capacityWh;
+            if (Number.isFinite(wh)) {
+                this.io.log.info(
+                    `${d.name}: capacity measured ${(wh / 1000).toFixed(2)} kWh - learned capacity now ${(learned / 1000).toFixed(2)} kWh.`,
+                );
+                this.publish(`${b}.capacityData`, JSON.stringify(learner.measurements));
+            }
+            if (Number.isFinite(learned)) {
+                s.capacityWh = learned;
+            }
+            this.publish(`${b}.capacity`, Math.round(s.capacityWh / 10) / 100);
+            this.publish(`${b}.capacityLearned`, Number.isFinite(learned) ? Math.round(learned / 10) / 100 : null);
+            this.publish(`${b}.capacityStatus`, learner.statusText());
+        });
     }
 
     /**

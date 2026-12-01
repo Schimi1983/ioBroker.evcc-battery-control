@@ -467,6 +467,36 @@ class ZendureMqttDriver {
     }
     return c.num(this.id.homeOut) - c.num(this.id.gridIn) - this.solarW();
   }
+  /**
+   * Power at the packs. Voltage × current of the packs is what their BMS counts the SoC with; the device's own
+   * pack power values are smoothed and differ by up to 10 % from it (measured 01.12.2026: 572 W vs. 631 W).
+   *
+   * @returns power [W], + charge / − discharge, NaN if unknown
+   */
+  dcPowerW() {
+    const c = this.io.cache;
+    const now = Date.now();
+    const packs = this.packSns.filter((sn) => now - c.ts(this.packId(sn, "socLevel")) < PACK_STALE_MS);
+    if (packs.length) {
+      let sum = 0;
+      for (const sn of packs) {
+        const v = c.num(this.packId(sn, "totalVol"), NaN);
+        const i = c.num(this.packId(sn, "batcur"), NaN);
+        if (!Number.isFinite(v) || !Number.isFinite(i) || now - c.ts(this.packId(sn, "batcur")) > 6e4) {
+          sum = NaN;
+          break;
+        }
+        sum += v * i;
+      }
+      if (Number.isFinite(sum)) {
+        return sum;
+      }
+    }
+    if (!c.exists(this.id.packIn) || !c.exists(this.id.packOut)) {
+      return NaN;
+    }
+    return c.num(this.id.packIn) - c.num(this.id.packOut);
+  }
   /** @inheritdoc */
   info() {
     const c = this.io.cache;

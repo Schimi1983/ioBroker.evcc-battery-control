@@ -27,7 +27,7 @@ Verbindet deine Hausakkus mit [evcc](https://evcc.io) und hält die Leistung an 
 Mit **+** eine Zeile anlegen und in der Spalte **Gerät** dein Gerät wählen – die Liste zeigt alle per MQTT gefundenen Zendure-Geräte mit Modell und Seriennummer. Die Listen füllen sich nur, wenn die Instanz läuft. Fehlt dein Gerät, trägst du es von Hand als `<MQTT-Ordner>.<Seriennummer>` ein, z. B. `mqtt.0.Zendure.ABC123`.
 
 - Die Höchstleistung liest der Adapter aus dem Gerät. Nur eintragen, wenn weniger genutzt werden soll.
-- **Kapazität je Pack:** AB1000 = 960 Wh, AB2000 = 1920 Wh, AB3000 = 2880 Wh.
+- **Kapazität je Pack:** AB1000 = 960 Wh, AB2000 = 1920 Wh, AB3000 = 2880 Wh. Zendure meldet die Kapazität nicht; der Wert ist nur der Startwert, bis der Adapter sie gelernt hat (siehe [Kapazität](#kapazität)).
 - **IP-Adresse** (optional): nur nötig, wenn du die Ladeleistung in der Zendure-App gesenkt hast – das Gerät meldet sie nicht per MQTT.
 - **smartMode** (empfohlen): Das Gerät hält die Einstellungen im Arbeitsspeicher und nutzt seinen Flash-Speicher nicht ab.
 - **Was du zusätzlich siehst** unter `devices.<Name>`: Modell und Firmware, Akkuzustand und Restlaufzeit laut Gerät, kältestes/wärmstes Akkupack und den Unterschied der Zellspannungen. Unter `devices.<Name>.packs.<Seriennummer>` stehen die Werte jedes Akkupacks (Ladestand, Leistung, Temperatur, Zellspannungen, Strom, Firmware). Die Packs werden automatisch dem richtigen Gerät zugeordnet, auch bei mehreren Geräten. Diese Werte dienen nur der Anzeige, die Regelung nutzt sie nicht. Meldet das Gerät „Heizen“ oder „Bypass“, steht das im Zustand.
@@ -40,6 +40,7 @@ Mit **+** eine Zeile anlegen und in der Spalte **Gerät** dein Gerät wählen �
 | Steuerung über | **ein Sollwert (+/-)**: ein Wert in Watt, + Laden / − Entladen („Umkehren“ anhaken, wenn dein Gerät + Entladen erwartet) – oder **Laden + Entladen**: je ein Wert |
 | Gemessene Leistung | optional, macht die Regelung bei vollem/leerem Akku ruhiger |
 | Max. Laden / Entladen | was der Akku darf, in Watt |
+| Kapazität | optionaler Startwert in Wh, bis die Kapazität gelernt ist (siehe [Kapazität](#kapazität)) |
 | Min. % / Max. % | darunter wird nicht entladen, darüber nicht geladen |
 
 ## Im Alltag
@@ -83,6 +84,15 @@ Jeder Akku reagiert unterschiedlich schnell – ein lokal angebundenes Gerät in
 | `switchTime` | Sekunden für einen Wechsel zwischen Laden und Entladen (0 = keiner nötig) |
 
 Der Test bricht von selbst ab, wenn mehrmals ein Verbraucher dazwischenfunkt, der Netzzähler nicht plausibel ist, evcc einen festen Modus verlangt oder die Regelung ausgeschaltet wird. `devices.<Name>.test.stop` bricht ihn von Hand ab. Nach einem Firmware-Update oder einem neuen Netzzähler wiederholen.
+
+## Kapazität
+
+Die meisten Akkus melden ihre Größe nicht. Der Adapter lernt sie deshalb im normalen Betrieb: Er zählt die Energie, die in den Akku geht oder herauskommt, während sich der Ladestand um mindestens 30 % in eine Richtung ändert, und berechnet daraus die Kapazität. Nach ein paar Lade- und Entladezyklen stimmt der Wert auf wenige Prozent – und die Alterung des Akkus ist mit drin.
+
+- Bis dahin gilt der Wert aus den Einstellungen (Zendure: 2880 Wh je Pack, wenn leer).
+- `devices.<Name>.capacityLearned` zeigt den gelernten Wert, `devices.<Name>.capacityStatus` den Fortschritt, `devices.<Name>.capacity` den verwendeten.
+- Die Kapazität dient dem gemeinsamen Ladestand und der Kapazität, die evcc gemeldet wird. Die Regelung selbst braucht sie nicht.
+- Unter Experten-Einstellungen („Kapazität im Betrieb lernen“) abschaltbar, wenn nur dein eigener Wert gelten soll.
 
 ## evcc
 

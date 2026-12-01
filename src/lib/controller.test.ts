@@ -168,4 +168,14 @@ describe('BatteryController (closed loop)', () => {
         const seen = run(90);
         expect(Math.abs(seen[seen.length - 1] ?? NaN)).to.be.at.most(30);
     });
+
+    it('uses a learned capacity instead of the configured one', () => {
+        run(4);
+        expect(published.get('devices.test.capacity')).to.equal(2.88);
+        expect(published.get('devices.test.capacityLearned')).to.equal(null);
+        controller.setCapacityData('test', { charge: [5200], discharge: [4800] });
+        run(4);
+        expect(published.get('devices.test.capacityLearned')).to.equal(5);
+        expect(published.get('evcc.capacity')).to.equal(5);
+    });
 });

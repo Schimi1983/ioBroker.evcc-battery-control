@@ -280,6 +280,32 @@ function deviceStates(name) {
       type: "number",
       role: "value.temperature",
       unit: "\xB0C"
+    },
+    {
+      id: `${b}.capacity`,
+      name: { en: "Capacity in use", de: "Verwendete Kapazit\xE4t" },
+      type: "number",
+      role: "value.energy",
+      unit: "kWh"
+    },
+    {
+      id: `${b}.capacityLearned`,
+      name: { en: "Learned capacity", de: "Gelernte Kapazit\xE4t" },
+      type: "number",
+      role: "value.energy",
+      unit: "kWh"
+    },
+    {
+      id: `${b}.capacityStatus`,
+      name: { en: "Status of the capacity learning", de: "Status Kapazit\xE4t lernen" },
+      type: "string",
+      role: "text"
+    },
+    {
+      id: `${b}.capacityData`,
+      name: { en: "Capacity measurements (internal)", de: "Kapazit\xE4tsmessungen (intern)" },
+      type: "string",
+      role: "json"
     }
   ];
 }
@@ -453,7 +479,8 @@ class BatteryControl extends utils.Adapter {
         gridStateId: cfg.gridStateId,
         evccBase: cfg.useEvcc ? (cfg.evccBase || "").trim().replace(/\.$/, "") : "",
         evccBatteryIndex: Number(cfg.evccBatteryIndex) > 0 ? Number(cfg.evccBatteryIndex) : 1,
-        autoTune: cfg.autoTune !== false
+        autoTune: cfg.autoTune !== false,
+        learnCapacity: cfg.learnCapacity !== false
       },
       this.settings,
       (id, val) => this.publish(id, val)
@@ -463,6 +490,7 @@ class BatteryControl extends utils.Adapter {
     this.subscribeStates("devices.*.test.start");
     this.subscribeStates("devices.*.test.stop");
     await this.loadSelfTestResults(drivers.map((d) => d.name));
+    await this.loadCapacityData(drivers.map((d) => d.name));
     await this.discoverPacks();
     this.packTimer = this.setInterval(() => void this.discoverPacks(), PACK_DISCOVERY_MS);
     this.log.info(
@@ -683,6 +711,25 @@ class BatteryControl extends utils.Adapter {
         switchTimeS: await num("switchTime"),
         stepW: await num("stepPower")
       });
+    }
+  }
+  /**
+   * Reads the stored capacity measurements, so the learned capacity survives a restart.
+   *
+   * @param names device names
+   */
+  async loadCapacityData(names) {
+    var _a;
+    for (const name of names) {
+      const st = await this.getStateAsync(`devices.${name}.capacityData`);
+      if (typeof (st == null ? void 0 : st.val) !== "string" || !st.val) {
+        continue;
+      }
+      try {
+        (_a = this.controller) == null ? void 0 : _a.setCapacityData(name, JSON.parse(st.val));
+      } catch {
+        this.log.debug(`${name}: stored capacity measurements unreadable - learning starts again.`);
+      }
     }
   }
   /** Reads the control states into the runtime settings; missing values get their default. */
