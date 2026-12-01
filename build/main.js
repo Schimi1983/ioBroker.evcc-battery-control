@@ -645,7 +645,7 @@ class BatteryControl extends utils.Adapter {
   async discoverPacks() {
     for (const d of this.zendureDrivers) {
       try {
-        const configs = await this.getForeignStatesAsync(d.packDiscoveryPattern);
+        const configs = await this.findForeignStates(d.packDiscoveryPattern);
         const sns = (0, import_zendureMqtt.packsFromDiscovery)(configs, d.deviceId);
         if (!d.setPacks(sns)) {
           continue;
@@ -816,6 +816,9 @@ class BatteryControl extends utils.Adapter {
    * @param val value
    */
   publish(id, val) {
+    if (!this.config.useEvcc && id.startsWith("evcc.")) {
+      return;
+    }
     const key = String(val);
     if (this.ownValues.get(id) === key) {
       return;
@@ -825,6 +828,41 @@ class BatteryControl extends utils.Adapter {
       this.ownValues.delete(id);
       this.log.debug(`Could not write ${id}: ${e instanceof Error ? e.message : String(e)}`);
     });
+  }
+  /**
+   * Reads foreign states by a pattern with wildcards anywhere. getForeignStates only honours a wildcard at the
+   * end (a pattern like "mqtt.2.homeassistant.sensor.*_socLevel.config" returns nothing), so the states are
+   * read by the part before the first wildcard and filtered here. "mqtt.*." is resolved to the existing MQTT
+   * instances first, so not all MQTT states of the system are read at once.
+   *
+   * @param pattern pattern, * = any characters
+   * @returns matching states
+   */
+  async findForeignStates(pattern) {
+    const escaped = pattern.replace(/[.+?^$()|[\]\\{}]/g, "\\$&").replace(/\*/g, ".*");
+    const re = new RegExp(`^${escaped}$`);
+    let patterns = [pattern];
+    const inst = /^([a-z0-9_-]+)\.\*\./.exec(pattern);
+    if (inst) {
+      const view = await this.getObjectViewAsync("system", "instance", {
+        startkey: `system.adapter.${inst[1]}.`,
+        endkey: `system.adapter.${inst[1]}.\u9999`
+      });
+      patterns = view.rows.map(
+        (r) => `${r.id.substring("system.adapter.".length)}.${pattern.substring(inst[0].length)}`
+      );
+    }
+    const result = {};
+    for (const p of patterns) {
+      const star = p.indexOf("*");
+      const states = await this.getForeignStatesAsync(star < 0 ? p : `${p.substring(0, star)}*`);
+      for (const [id, st] of Object.entries(states)) {
+        if (st && re.test(id)) {
+          result[id] = st;
+        }
+      }
+    }
+    return result;
   }
   /** @returns logging with deduplication for controller and drivers */
   createLog() {
@@ -868,11 +906,11 @@ class BatteryControl extends utils.Adapter {
       switch (obj.command) {
         case "getZendureDevices":
           result = (0, import_discovery.zendureChoices)(
-            await this.getForeignStatesAsync("mqtt.*.homeassistant.select.*_acMode.config")
+            await this.findForeignStates("mqtt.*.homeassistant.select.*_acMode.config")
           );
           break;
         case "getEvccBases":
-          result = (0, import_discovery.evccChoices)(await this.getForeignStatesAsync("mqtt.*.site.grid.power"));
+          result = (0, import_discovery.evccChoices)(await this.findForeignStates("mqtt.*.site.grid.power"));
           break;
         case "getEvccBatteries": {
           const msg = obj.message;
