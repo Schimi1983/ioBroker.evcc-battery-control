@@ -68,5 +68,9 @@
     "label_learnCapacity": "Learn the capacity in operation",
     "help_learnCapacity": "The adapter measures the energy while the state of charge changes by at least 30 %. The learned value only applies to batteries without an entered capacity, otherwise it is only shown (devices.<name>.capacityLearned).",
     "col_device": "Device",
-    "tip_device": "Choose from the list - it shows all Zendure devices found via MQTT. Only if the device is missing: enter it by hand as <MQTT folder>.<serial number>, e.g. mqtt.0.Zendure.ABC123"
+    "tip_device": "Choose from the list - it shows all Zendure devices found via MQTT. Only if the device is missing: enter it by hand as <MQTT folder>.<serial number>, e.g. mqtt.0.Zendure.ABC123",
+    "header_support": "Sostenere lo sviluppo",
+    "support_text": "L'adattatore è gratuito. Se ti è utile, puoi sostenere il suo sviluppo volontariamente.",
+    "link_sponsor": "Sponsor di GitHub",
+    "link_paypal": "Dona tramite PayPal"
 }

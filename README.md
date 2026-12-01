@@ -147,12 +147,25 @@ Further values for evcc: `evcc.maxChargePower`, `evcc.maxDischargePower`, `evcc.
 
 Usually nothing to change: after the self test the control tunes itself ("Tune automatically", on by default). The defaults (KP 0.3, KI 0.1, dead band 15 W, cycle 2 s) were tested with Zendure devices and a Shelly 3EM, where it takes 5–6 s from a command until the meter shows it.
 
+## Support
+
+The adapter is free and stays free. If it is useful to you and you want to say thanks, you can support the development:
+
+[![GitHub Sponsors](https://img.shields.io/badge/GitHub%20Sponsors-Schimi1983-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/Schimi1983)
+[![PayPal](https://img.shields.io/badge/PayPal-Donate-00457C?logo=paypal&logoColor=white)](https://paypal.me/Schimi1983)
+
+Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evcc-battery-control/issues) help just as much.
+
 ## Changelog
 
 <!--
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) Settings and README: how to support the development
+
 ### 0.1.0 (2026-12-01)
 
 - (Schimi1983) Self test per battery: measures the delay until the grid meter reacts and how much power arrives; the control then tunes itself to the slowest battery

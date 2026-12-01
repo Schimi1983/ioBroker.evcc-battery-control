@@ -68,5 +68,9 @@
     "label_learnCapacity": "Kapazität im Betrieb lernen",
     "help_learnCapacity": "Der Adapter misst die Energie, während sich der Ladestand um mindestens 30 % ändert. Der gelernte Wert gilt nur für Akkus ohne eingetragene Kapazität, sonst wird er nur angezeigt (devices.<Name>.capacityLearned).",
     "col_device": "Gerät",
-    "tip_device": "Aus der Liste wählen – sie zeigt alle Zendure-Geräte, die per MQTT gefunden wurden. Nur wenn das Gerät fehlt: von Hand als <MQTT-Ordner>.<Seriennummer> eintragen, z. B. mqtt.0.Zendure.ABC123"
+    "tip_device": "Aus der Liste wählen – sie zeigt alle Zendure-Geräte, die per MQTT gefunden wurden. Nur wenn das Gerät fehlt: von Hand als <MQTT-Ordner>.<Seriennummer> eintragen, z. B. mqtt.0.Zendure.ABC123",
+    "header_support": "Entwicklung unterstützen",
+    "support_text": "Der Adapter ist kostenlos. Wenn er dir nützt, kannst du die Entwicklung freiwillig unterstützen.",
+    "link_sponsor": "GitHub Sponsors",
+    "link_paypal": "Per PayPal spenden"
 }
