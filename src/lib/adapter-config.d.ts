@@ -7,6 +7,7 @@ declare global {
         interface AdapterConfig {
             /** Grid power at the house connection [W], + import / − export. */
             gridStateId: string;
+            gridInvert: boolean;
             /** Control cycle [s]. */
             intervalSec: number;
             useEvcc: boolean;

@@ -2,7 +2,7 @@ import type { ControlParams } from './params';
 
 /** Result of the grid sensor check; an empty key means plausible. */
 export interface GridFault {
-    key: '' | 'NO_VALUE' | 'STANDSTILL' | 'DIVERGENCE';
+    key: '' | 'NO_VALUE' | 'STANDSTILL' | 'DIVERGENCE' | 'INVERTED';
     msg: string;
 }
 
@@ -20,6 +20,7 @@ export class GridWatchdog {
     private changeSeen = false;
     private actorAtLastChange = 0;
     private divergingSinceMs = 0;
+    private invertedSinceMs = 0;
     private lastKey: GridFault['key'] = '';
 
     /** @param params tuning */
@@ -90,6 +91,28 @@ export class GridWatchdog {
                 key: 'STANDSTILL',
                 msg: `Grid sensor delivered no new value for ${Math.round(stillMs / 60000)} min (unchanged at ${gridW} W)`,
             };
+        }
+        // A meter with the opposite sign makes the control run away (it charges while the house draws from the
+        // grid). evcc measures the same connection, so a large value with the opposite sign there gives it away -
+        // long before the divergence check below would.
+        const opposite =
+            !Number.isNaN(refW) &&
+            Math.abs(refW) >= p.gridSignMinW &&
+            Math.abs(gridW) >= p.gridSignMinW &&
+            Math.sign(refW) !== Math.sign(gridW) &&
+            Math.abs(refW + gridW) <= 0.3 * Math.max(Math.abs(refW), Math.abs(gridW));
+        if (!opposite) {
+            this.invertedSinceMs = 0;
+        } else {
+            if (this.invertedSinceMs === 0) {
+                this.invertedSinceMs = now;
+            }
+            if (now - this.invertedSinceMs > p.gridSignPersistMs) {
+                return {
+                    key: 'INVERTED',
+                    msg: `Grid sensor shows the opposite sign of evcc (meter ${Math.round(gridW)} W, evcc ${Math.round(refW)} W) - if import and export are swapped, tick "Invert" next to the grid meter in the settings`,
+                };
+            }
         }
         if (Number.isNaN(refW) || Math.abs(refW - gridW) <= p.gridRefMaxDiffW) {
             this.divergingSinceMs = 0;

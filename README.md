@@ -19,7 +19,7 @@ Connects your home batteries with [evcc](https://evcc.io) and keeps the power at
 
 ## What you need
 
-- A **grid meter** in ioBroker that shows the power at the house connection in watts: **positive = drawing from the grid, negative = feeding in** (e.g. Shelly 3EM "total power").
+- A **grid meter** in ioBroker that shows the power at the house connection in watts: **positive = drawing from the grid, negative = feeding in** (e.g. Shelly 3EM "total power"). If your meter shows it the other way round, tick **Invert sign** next to it.
 - One or more **batteries whose power can be set in ioBroker**:
     - **Zendure** (SolarFlow 2400 AC / AC+, 800 Pro, Hyper 2000 …) connected locally via MQTT, or
     - **any other battery** whose adapter offers a setpoint (one value + charge / − discharge, or one value each for charge and discharge power) and the state of charge.
@@ -165,6 +165,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 ### **WORK IN PROGRESS**
 
 - (Schimi1983) Settings and README: how to support the development
+- (Schimi1983) Grid meter: option "Invert sign" for meters that show export as positive; a meter with swapped sign is detected via evcc and the batteries are stopped
 
 ### 0.1.0 (2026-12-01)
 

@@ -10,6 +10,8 @@
     "header_grid": "Grid meter",
     "label_gridStateId": "Grid power at the house connection",
     "help_gridStateId": "Value in watts: positive = drawing from the grid, negative = feeding into the grid (e.g. Shelly 3EM total power)",
+    "label_gridInvert": "Invert sign",
+    "help_gridInvert": "Tick if your meter shows export as positive and import as negative",
     "label_intervalSec": "Control cycle (seconds)",
     "help_intervalSec": "2 seconds fits most systems",
     "text_safety": "Safety: if the grid meter stops delivering values, the adapter sets the batteries to 0 W. When the adapter stops, the batteries are set to 0 W as well.",

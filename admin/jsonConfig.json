@@ -62,6 +62,16 @@
                     "help": "help_gridStateId",
                     "newLine": true
                 },
+                "gridInvert": {
+                    "type": "checkbox",
+                    "label": "label_gridInvert",
+                    "help": "help_gridInvert",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 4,
+                    "lg": 6,
+                    "xl": 6
+                },
                 "intervalSec": {
                     "xs": 12,
                     "sm": 12,

@@ -55,6 +55,7 @@ class BatteryController {
     this.configuredTransitionMs = params.transitionMaxMs;
     this.autoTune = sources.autoTune;
     this.learnCapacity = sources.learnCapacity !== false;
+    this.gridSign = sources.gridInvert ? -1 : 1;
     drivers.forEach((d) => this.learners.set(d.name, new import_capacityLearner.CapacityLearner()));
     this.pi = new import_piController.PiController(this.params, 0, 0);
     this.distributor = new import_distributor.Distributor(this.params);
@@ -89,6 +90,8 @@ class BatteryController {
   configuredTransitionMs;
   autoTune;
   learnCapacity;
+  /** +1, or −1 for a grid meter with swapped sign. */
+  gridSign;
   /** Capacity learners per device name. */
   learners = /* @__PURE__ */ new Map();
   params;
@@ -242,7 +245,7 @@ class BatteryController {
       const canCharge = status.reduce((s, z) => s + z.canChargeW, 0);
       const canDischarge = status.reduce((s, z) => s + z.canDischargeW, 0);
       this.logStatusChange(target);
-      const grid = this.io.cache.num(this.ids.grid, NaN);
+      const grid = this.gridSign * this.io.cache.num(this.ids.grid, NaN);
       this.publish("status.grid", Number.isFinite(grid) ? Math.round(grid) : null);
       const refSt = this.ids.gridRef ? this.io.cache.get(this.ids.gridRef) : null;
       const ref = refSt && now - refSt.ts < this.params.gridRefMaxAgeMs ? this.io.cache.num(this.ids.gridRef, NaN) : NaN;
@@ -664,7 +667,7 @@ class BatteryController {
    */
   onGrid(w, ts) {
     var _a;
-    (_a = this.test) == null ? void 0 : _a.run.onGrid(w, ts);
+    (_a = this.test) == null ? void 0 : _a.run.onGrid(this.gridSign * w, ts);
   }
   /**
    * Checks the conditions and starts a requested self test.

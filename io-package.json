@@ -102,6 +102,7 @@
   },
   "native": {
     "gridStateId": "",
+    "gridInvert": false,
     "intervalSec": 2,
     "useEvcc": false,
     "evccBase": "mqtt.0.evcc",

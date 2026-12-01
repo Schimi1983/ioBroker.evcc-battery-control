@@ -10,6 +10,8 @@
     "header_grid": "Netzzähler",
     "label_gridStateId": "Netzleistung am Hausanschluss",
     "help_gridStateId": "Wert in Watt: positiv = Bezug aus dem Netz, negativ = Einspeisung (z. B. Gesamtleistung des Shelly 3EM)",
+    "label_gridInvert": "Vorzeichen umkehren",
+    "help_gridInvert": "Anhaken, wenn dein Zähler Einspeisung positiv und Bezug negativ anzeigt",
     "label_intervalSec": "Regeltakt (Sekunden)",
     "help_intervalSec": "2 Sekunden passen für die meisten Anlagen",
     "text_safety": "Sicherheit: Liefert der Netzzähler keine Werte mehr, stellt der Adapter die Akkus auf 0 W. Beim Beenden des Adapters ebenfalls.",

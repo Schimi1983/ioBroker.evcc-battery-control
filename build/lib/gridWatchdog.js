@@ -33,6 +33,7 @@ class GridWatchdog {
   changeSeen = false;
   actorAtLastChange = 0;
   divergingSinceMs = 0;
+  invertedSinceMs = 0;
   lastKey = "";
   /**
    * Resets the standstill timer, e.g. at the start.
@@ -93,6 +94,20 @@ class GridWatchdog {
         key: "STANDSTILL",
         msg: `Grid sensor delivered no new value for ${Math.round(stillMs / 6e4)} min (unchanged at ${gridW} W)`
       };
+    }
+    const opposite = !Number.isNaN(refW) && Math.abs(refW) >= p.gridSignMinW && Math.abs(gridW) >= p.gridSignMinW && Math.sign(refW) !== Math.sign(gridW) && Math.abs(refW + gridW) <= 0.3 * Math.max(Math.abs(refW), Math.abs(gridW));
+    if (!opposite) {
+      this.invertedSinceMs = 0;
+    } else {
+      if (this.invertedSinceMs === 0) {
+        this.invertedSinceMs = now;
+      }
+      if (now - this.invertedSinceMs > p.gridSignPersistMs) {
+        return {
+          key: "INVERTED",
+          msg: `Grid sensor shows the opposite sign of evcc (meter ${Math.round(gridW)} W, evcc ${Math.round(refW)} W) - if import and export are swapped, tick "Invert" next to the grid meter in the settings`
+        };
+      }
     }
     if (Number.isNaN(refW) || Math.abs(refW - gridW) <= p.gridRefMaxDiffW) {
       this.divergingSinceMs = 0;

@@ -27,6 +27,8 @@ export interface ControllerSources {
     /** MQTT prefix of evcc, "" = evcc not used. */
     evccBase: string;
     evccBatteryIndex: number;
+    /** True if the grid meter reports + export / − import (the control needs + import). */
+    gridInvert?: boolean;
     /** Derive KI from the self test results (slowest device); false = always the configured KI. */
     autoTune: boolean;
     /** Learn the capacity of the devices in operation and use it instead of the configured one. */
@@ -73,6 +75,8 @@ export class BatteryController {
     private readonly configuredTransitionMs: number;
     private readonly autoTune: boolean;
     private readonly learnCapacity: boolean;
+    /** +1, or −1 for a grid meter with swapped sign. */
+    private readonly gridSign: number;
     /** Capacity learners per device name. */
     private readonly learners = new Map<string, CapacityLearner>();
     private readonly params: ControlParams;
@@ -112,6 +116,7 @@ export class BatteryController {
         this.configuredTransitionMs = params.transitionMaxMs;
         this.autoTune = sources.autoTune;
         this.learnCapacity = sources.learnCapacity !== false;
+        this.gridSign = sources.gridInvert ? -1 : 1;
         drivers.forEach(d => this.learners.set(d.name, new CapacityLearner()));
         this.pi = new PiController(this.params, 0, 0);
         this.distributor = new Distributor(this.params);
@@ -287,7 +292,7 @@ export class BatteryController {
             const canDischarge = status.reduce((s, z) => s + z.canDischargeW, 0);
             this.logStatusChange(target);
 
-            const grid = this.io.cache.num(this.ids.grid, NaN);
+            const grid = this.gridSign * this.io.cache.num(this.ids.grid, NaN);
             // Shows what the control works with (useful in charts next to status.power).
             this.publish('status.grid', Number.isFinite(grid) ? Math.round(grid) : null);
             const refSt = this.ids.gridRef ? this.io.cache.get(this.ids.gridRef) : null;
@@ -775,7 +780,7 @@ export class BatteryController {
      * @param ts time of the value
      */
     public onGrid(w: number, ts: number): void {
-        this.test?.run.onGrid(w, ts);
+        this.test?.run.onGrid(this.gridSign * w, ts);
     }
 
     /**

@@ -57,6 +57,9 @@ export interface ControlParams {
     gridStaleActorDeltaW: number;
     gridDeadMs: number;
     gridRefMaxDiffW: number;
+    /** Opposite sign to evcc: minimum power on both sides [W] and how long it must last [ms]. */
+    gridSignMinW: number;
+    gridSignPersistMs: number;
     gridFaultPersistMs: number;
     gridRefMaxAgeMs: number;
 }
@@ -98,6 +101,8 @@ export const DEFAULT_PARAMS: ControlParams = {
     gridStaleActorDeltaW: 100,
     gridDeadMs: 900000,
     gridRefMaxDiffW: 1500,
+    gridSignMinW: 300,
+    gridSignPersistMs: 60000,
     gridFaultPersistMs: 300000,
     gridRefMaxAgeMs: 90000,
 };

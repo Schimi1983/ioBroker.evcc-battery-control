@@ -487,6 +487,7 @@ class BatteryControl extends utils.Adapter {
       params,
       {
         gridStateId: cfg.gridStateId,
+        gridInvert: cfg.gridInvert === true,
         evccBase: cfg.useEvcc ? (cfg.evccBase || "").trim().replace(/\.$/, "") : "",
         evccBatteryIndex: Number(cfg.evccBatteryIndex) > 0 ? Number(cfg.evccBatteryIndex) : 1,
         autoTune: cfg.autoTune !== false,

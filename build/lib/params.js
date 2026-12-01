@@ -59,6 +59,8 @@ const DEFAULT_PARAMS = {
   gridStaleActorDeltaW: 100,
   gridDeadMs: 9e5,
   gridRefMaxDiffW: 1500,
+  gridSignMinW: 300,
+  gridSignPersistMs: 6e4,
   gridFaultPersistMs: 3e5,
   gridRefMaxAgeMs: 9e4
 };

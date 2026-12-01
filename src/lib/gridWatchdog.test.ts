@@ -43,4 +43,20 @@ describe('GridWatchdog', () => {
         }
         expect(key).to.equal('DIVERGENCE');
     });
+
+    it('detects a meter with swapped sign within a minute', () => {
+        const w = new GridWatchdog(DEFAULT_PARAMS);
+        let key = '';
+        for (let t = 0; t <= 70000; t += 2000) {
+            const real = 1500 + (t % 4000 ? 20 : 0);
+            key = w.check(-real, 1000, real + 30, t).key;
+        }
+        expect(key).to.equal('INVERTED');
+        // small values around 0 W with different signs are normal (different update times)
+        const n = new GridWatchdog(DEFAULT_PARAMS);
+        for (let t = 0; t <= 70000; t += 2000) {
+            key = n.check(t % 4000 ? -40 : -60, 0, 50, t).key;
+        }
+        expect(key).to.equal('');
+    });
 });
