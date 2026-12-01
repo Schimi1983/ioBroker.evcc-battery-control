@@ -794,6 +794,25 @@ class BatteryControl extends utils.Adapter {
     }
 
     /**
+     * @param id relative id, e.g. "control.enabled"
+     * @returns the current runtime value of a control state, undefined if the id is unknown
+     */
+    private settingValue(id: string): ioBroker.StateValue | undefined {
+        switch (id) {
+            case 'control.enabled':
+                return this.settings.enabled;
+            case 'control.followOptimizer':
+                return this.settings.followOptimizer;
+            case 'control.switchThreshold':
+                return this.settings.switchThresholdW;
+            case 'control.evccMode':
+                return this.settings.evccMode;
+            default:
+                return undefined;
+        }
+    }
+
+    /**
      * Applies a control state to the runtime settings.
      *
      * @param id relative id, e.g. "control.enabled"
@@ -818,7 +837,17 @@ class BatteryControl extends utils.Adapter {
                 return w;
             }
             case 'control.evccMode': {
-                const n = Math.round(Number(val));
+                // evcc publishes numbers; names are accepted as well (e.g. set by hand or by a script).
+                const byName: Record<string, number> = {
+                    normal: 1,
+                    hold: 2,
+                    holddischarge: 2,
+                    charge: 3,
+                    holdcharge: 4,
+                    discharge: 5,
+                };
+                const text = typeof val === 'string' ? val.trim().toLowerCase() : '';
+                const n = text in byName ? byName[text] : Math.round(Number(val));
                 const m = n >= 1 && n <= 5 ? n : 1;
                 this.settings.evccMode = m;
                 return m;
@@ -1016,16 +1045,25 @@ class BatteryControl extends utils.Adapter {
             return;
         }
         if (id.startsWith(`${this.namespace}.control.`)) {
-            if (!state || state.ack) {
+            // The MQTT adapter writes what evcc publishes (control.evccMode) with ack = true. So only the own
+            // confirmations are skipped, not every acknowledged value.
+            if (!state || (state.ack && state.from === `system.adapter.${this.namespace}`)) {
                 return;
             }
             const rel = id.substring(this.namespace.length + 1);
+            const previous = this.settingValue(rel);
             const stored = this.applySetting(rel, state.val);
             if (stored === undefined) {
                 return;
             }
-            // Commands are confirmed with ack = true (with the clamped value).
-            this.setState(rel, stored, true).catch(() => undefined);
+            if (!state.ack || stored !== state.val) {
+                // Commands are confirmed with ack = true (with the clamped value).
+                this.setState(rel, stored, true).catch(() => undefined);
+            }
+            if (stored === previous) {
+                // evcc repeats its battery mode regularly - nothing changed.
+                return;
+            }
             this.log.info(`${rel} set to ${String(stored)}.`);
             this.controller?.statusChanged();
             if (rel !== 'control.switchThreshold') {

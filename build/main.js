@@ -756,6 +756,24 @@ class BatteryControl extends utils.Adapter {
     }
   }
   /**
+   * @param id relative id, e.g. "control.enabled"
+   * @returns the current runtime value of a control state, undefined if the id is unknown
+   */
+  settingValue(id) {
+    switch (id) {
+      case "control.enabled":
+        return this.settings.enabled;
+      case "control.followOptimizer":
+        return this.settings.followOptimizer;
+      case "control.switchThreshold":
+        return this.settings.switchThresholdW;
+      case "control.evccMode":
+        return this.settings.evccMode;
+      default:
+        return void 0;
+    }
+  }
+  /**
    * Applies a control state to the runtime settings.
    *
    * @param id relative id, e.g. "control.enabled"
@@ -778,7 +796,16 @@ class BatteryControl extends utils.Adapter {
         return w;
       }
       case "control.evccMode": {
-        const n = Math.round(Number(val));
+        const byName = {
+          normal: 1,
+          hold: 2,
+          holddischarge: 2,
+          charge: 3,
+          holdcharge: 4,
+          discharge: 5
+        };
+        const text = typeof val === "string" ? val.trim().toLowerCase() : "";
+        const n = text in byName ? byName[text] : Math.round(Number(val));
         const m = n >= 1 && n <= 5 ? n : 1;
         this.settings.evccMode = m;
         return m;
@@ -964,15 +991,21 @@ class BatteryControl extends utils.Adapter {
       return;
     }
     if (id.startsWith(`${this.namespace}.control.`)) {
-      if (!state || state.ack) {
+      if (!state || state.ack && state.from === `system.adapter.${this.namespace}`) {
         return;
       }
       const rel = id.substring(this.namespace.length + 1);
+      const previous = this.settingValue(rel);
       const stored = this.applySetting(rel, state.val);
       if (stored === void 0) {
         return;
       }
-      this.setState(rel, stored, true).catch(() => void 0);
+      if (!state.ack || stored !== state.val) {
+        this.setState(rel, stored, true).catch(() => void 0);
+      }
+      if (stored === previous) {
+        return;
+      }
       this.log.info(`${rel} set to ${String(stored)}.`);
       (_c = this.controller) == null ? void 0 : _c.statusChanged();
       if (rel !== "control.switchThreshold") {
