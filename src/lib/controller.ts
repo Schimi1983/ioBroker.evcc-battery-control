@@ -288,6 +288,8 @@ export class BatteryController {
             this.logStatusChange(target);
 
             const grid = this.io.cache.num(this.ids.grid, NaN);
+            // Shows what the control works with (useful in charts next to status.power).
+            this.publish('status.grid', Number.isFinite(grid) ? Math.round(grid) : null);
             const refSt = this.ids.gridRef ? this.io.cache.get(this.ids.gridRef) : null;
             // When evcc stops (crash, MQTT disconnected), its last grid value stays; it only counts while current.
             const ref =

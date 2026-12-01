@@ -243,6 +243,7 @@ class BatteryController {
       const canDischarge = status.reduce((s, z) => s + z.canDischargeW, 0);
       this.logStatusChange(target);
       const grid = this.io.cache.num(this.ids.grid, NaN);
+      this.publish("status.grid", Number.isFinite(grid) ? Math.round(grid) : null);
       const refSt = this.ids.gridRef ? this.io.cache.get(this.ids.gridRef) : null;
       const ref = refSt && now - refSt.ts < this.params.gridRefMaxAgeMs ? this.io.cache.num(this.ids.gridRef, NaN) : NaN;
       const fault = this.watchdog.check(grid, this.lastAppliedW, ref, now);

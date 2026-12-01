@@ -84,6 +84,16 @@ const STATUS_STATES = [
   { id: "status.mode", name: { en: "Active battery mode", de: "Aktiver Akkumodus" }, type: "string", role: "text" },
   { id: "status.info", name: { en: "Status", de: "Status" }, type: "string", role: "text" },
   {
+    id: "status.grid",
+    name: {
+      en: "Grid power used by the control (+import/-export)",
+      de: "Netzleistung, mit der geregelt wird (+Bezug/-Einspeisung)"
+    },
+    type: "number",
+    role: "value.power",
+    unit: "W"
+  },
+  {
     id: "status.power",
     name: { en: "Total battery power (+charge/-discharge)", de: "Akkuleistung gesamt (+Laden/-Entladen)" },
     type: "number",

@@ -54,6 +54,7 @@ Alle Werte stehen im Objektbaum unter `evcc-battery-control.0`:
 | `control.switchThreshold` | Mindestleistung je Akku für einen Wechsel zwischen Laden und Entladen (schont das Relais), Standard 100 W |
 | `status.info` | was die Regelung gerade tut, im Klartext |
 | `status.power` | Leistung aller Akkus zusammen (+ Laden / − Entladen) |
+| `status.grid` | Netzleistung, mit der geregelt wird (+ Bezug / − Einspeisung) |
 | `status.gridSensor` | `OK` oder warum dem Netzzähler gerade nicht getraut wird |
 | `devices.<Name>.*` | Leistung, Ladestand, Zustand und Grenzen je Akku |
 | `devices.<Name>.test.start` | diesen Akku einmessen (siehe [Einmessen](#einmessen)) |

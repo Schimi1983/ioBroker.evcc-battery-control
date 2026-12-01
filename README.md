@@ -65,6 +65,7 @@ All values are in the object tree under `evcc-battery-control.0`:
 | `control.switchThreshold` | minimum power per battery for a switch between charging and discharging (protects the relay), default 100 W |
 | `status.info` | what the control does right now, in plain text |
 | `status.power` | power of all batteries together (+ charging / − discharging) |
+| `status.grid` | grid power the control works with (+ import / − export) |
 | `status.gridSensor` | `OK` or why the grid meter is not trusted right now |
 | `devices.<name>.*` | power, charge level, status and limits per battery |
 | `devices.<name>.test.start` | measure this battery (see [Self test](#self-test)) |
@@ -157,6 +158,7 @@ Usually nothing to change: after the self test the control tunes itself ("Tune a
 - (Schimi1983) Self test per battery: measures the delay until the grid meter reacts and how much power arrives; the control then tunes itself to the slowest battery
 - (Schimi1983) Other batteries: no charging above Max % / discharging below Min % (before, up to 300 W were still commanded at the limit)
 - (Schimi1983) Settings: Zendure devices, evcc and its battery are chosen from lists
+- (Schimi1983) New state status.grid: the grid power the control works with
 - (Schimi1983) The capacity of each battery is learned in operation; a capacity entered in the settings always applies
 - (Schimi1983) Zendure: model, firmware, battery pack values (assigned to the right device), remaining time, cell voltage difference and the hints "heating" / "bypass" are shown
 
