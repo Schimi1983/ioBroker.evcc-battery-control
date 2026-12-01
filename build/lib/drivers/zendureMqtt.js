@@ -392,6 +392,7 @@ class ZendureMqttDriver {
       canChargeW: !controllable ? 0 : soc < maxSoc ? limitCharge : Math.min(limitCharge, isCharging + reserve),
       canDischargeW: !controllable ? 0 : soc > minSoc ? limitDischarge : Math.min(limitDischarge, isDischarging + reserve),
       capacityWh: (packs > 0 ? packs : Math.max(1, this.packsReported)) * packWh,
+      capacityFromSettings: this.cfg.packCapacityWh > 0,
       temperatureC: (0, import_driver.toCelsius)(c.num(this.id.temp, NaN)),
       note: [
         calibrating ? `calibration (${calib})` : "",

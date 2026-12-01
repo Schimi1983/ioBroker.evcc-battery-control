@@ -488,6 +488,7 @@ export class ZendureMqttDriver implements BatteryDriver {
                   ? limitDischarge
                   : Math.min(limitDischarge, isDischarging + reserve),
             capacityWh: (packs > 0 ? packs : Math.max(1, this.packsReported)) * packWh,
+            capacityFromSettings: this.cfg.packCapacityWh > 0,
             temperatureC: toCelsius(c.num(this.id.temp, NaN)),
             note: [
                 calibrating ? `calibration (${calib})` : '',

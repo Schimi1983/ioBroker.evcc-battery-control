@@ -101,6 +101,7 @@ export class GenericDriver implements BatteryDriver {
             canChargeW: online && soc < maxSoc ? this.hwChargeW : 0,
             canDischargeW: online && soc > minSoc ? this.hwDischargeW : 0,
             capacityWh: Math.max(0, this.cfg.capacityWh || 0),
+            capacityFromSettings: this.cfg.capacityWh > 0,
             temperatureC: NaN,
             note: '',
         };

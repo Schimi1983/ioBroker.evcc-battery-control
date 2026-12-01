@@ -18,7 +18,7 @@
     "col_enabled": "Aktiv",
     "col_name": "Name",
     "col_packCapacityWh": "Kapazität je Pack (Wh)",
-    "tip_packCapacityWh": "Startwert, bis die Kapazität im Betrieb gelernt ist (Experten: „Kapazität lernen“). AB1000 = 960, AB2000 = 1920, AB3000 = 2880",
+    "tip_packCapacityWh": "Leer lassen = der Adapter lernt die Kapazität im Betrieb. Ein eingetragener Wert gilt immer. AB1000 = 960, AB2000 = 1920, AB3000 = 2880",
     "col_ip": "IP-Adresse (optional)",
     "tip_ip": "Nur nötig, damit eine in der Zendure-App eingestellte Ladegrenze beachtet wird",
     "col_maxChargeW": "Max. Laden (W)",
@@ -46,7 +46,7 @@
     "tip_powerId": "Gemessene AC-Leistung des Akkus: + Laden / - Entladen",
     "tip_powerInvert": "Anhaken, wenn die gemessene Leistung + Entladen / - Laden ist",
     "col_capacityWh": "Kapazität (Wh)",
-    "tip_capacityWh": "Startwert, bis die Kapazität im Betrieb gelernt ist. Leer lassen, wenn unbekannt.",
+    "tip_capacityWh": "Leer lassen = der Adapter lernt die Kapazität im Betrieb. Ein eingetragener Wert gilt immer.",
     "col_minSoc": "Min. %",
     "col_maxSoc": "Max. %",
     "text_evcc": "Nutzt du evcc mit MQTT in ioBroker, kann evcc die Akkus steuern: Entladesperre beim Schnellladen des Autos, Laden aus dem Netz bei günstigem Preis und die Vorschläge des evcc-Optimizers. Wie du die Akkus in evcc einträgst, steht in der Anleitung.",
@@ -66,7 +66,7 @@
     "label_autoTune": "Automatisch abstimmen (nach dem Einmessen)",
     "help_autoTune": "Sind alle Akkus eingemessen, stellt der Adapter den Integralfaktor passend zum langsamsten Akku ein. Einmessen: Datenpunkt devices.<Name>.test.start",
     "label_learnCapacity": "Kapazität im Betrieb lernen",
-    "help_learnCapacity": "Der Adapter misst, wie viel Energie in den Akku geht bzw. herauskommt, während sich der Ladestand um mindestens 30 % ändert, und verwendet danach diesen Wert statt der eingetragenen Kapazität. Anzeige: devices.<Name>.capacity…",
+    "help_learnCapacity": "Der Adapter misst die Energie, während sich der Ladestand um mindestens 30 % ändert. Der gelernte Wert gilt nur für Akkus ohne eingetragene Kapazität, sonst wird er nur angezeigt (devices.<Name>.capacityLearned).",
     "col_device": "Gerät",
     "tip_device": "Aus der Liste wählen – sie zeigt alle Zendure-Geräte, die per MQTT gefunden wurden. Nur wenn das Gerät fehlt: von Hand als <MQTT-Ordner>.<Seriennummer> eintragen, z. B. mqtt.0.Zendure.ABC123"
 }

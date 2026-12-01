@@ -727,10 +727,10 @@ export class BatteryController {
     }
 
     /**
-     * Learns the capacity of every device and, once learned, uses it instead of the configured value.
+     * Learns the capacity of every device and, once learned, uses it if no capacity was entered in the settings.
      *
      * @param now time [ms]
-     * @param status status of the devices (capacityWh is replaced by the learned value)
+     * @param status status of the devices (capacityWh is replaced by the learned value if none was entered)
      */
     private learnCapacities(now: number, status: DeviceStatus[]): void {
         this.drivers.forEach((d, i) => {
@@ -756,7 +756,8 @@ export class BatteryController {
                 );
                 this.publish(`${b}.capacityData`, JSON.stringify(learner.measurements));
             }
-            if (Number.isFinite(learned)) {
+            // A capacity entered by the user always wins; the learned value is shown for comparison only.
+            if (Number.isFinite(learned) && !s.capacityFromSettings) {
                 s.capacityWh = learned;
             }
             this.publish(`${b}.capacity`, Math.round(s.capacityWh / 10) / 100);

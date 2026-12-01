@@ -78,6 +78,8 @@ export interface DeviceStatus {
     canDischargeW: number;
     /** Usable capacity [Wh]. */
     capacityWh: number;
+    /** True if the capacity was entered in the settings (then it is never replaced by the learned one). */
+    capacityFromSettings: boolean;
     /** Housing temperature [°C] or NaN. */
     temperatureC: number;
     /** Short note for the status display (throttling, calibration …), empty = nothing special. */
