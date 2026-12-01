@@ -7,9 +7,11 @@
 export interface ZendureDeviceConfig {
     enabled: boolean;
     name: string;
-    /** MQTT prefix of the device in ioBroker, e.g. "mqtt.0.Zendure". */
+    /** Device chosen in the settings: "<MQTT folder>.<device id>", e.g. "mqtt.2.Zendure.ANACVCDLP272418". */
+    device: string;
+    /** MQTT prefix of the device in ioBroker, e.g. "mqtt.0.Zendure" (derived from device). */
     mqttBase: string;
-    /** Device id / serial number as it appears below select./number./sensor. */
+    /** Device id / serial number as it appears below select./number./sensor (derived from device). */
     deviceId: string;
     /** Capacity of ONE battery pack [Wh], e.g. 2880 (AB3000). */
     packCapacityWh: number;

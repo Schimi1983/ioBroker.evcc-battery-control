@@ -118,32 +118,26 @@
                             "type": "checkbox",
                             "attr": "enabled",
                             "title": "col_enabled",
-                            "width": "6%",
+                            "width": "7%",
                             "default": true
                         },
                         {
                             "type": "text",
                             "attr": "name",
                             "title": "col_name",
-                            "width": "14%",
+                            "width": "16%",
                             "default": "Zendure",
                             "validator": "!!data.name",
                             "validatorNoSaveOnError": true
                         },
                         {
-                            "type": "text",
-                            "attr": "mqttBase",
-                            "title": "col_mqttBase",
-                            "tooltip": "tip_mqttBase",
-                            "width": "16%",
-                            "default": "mqtt.0.Zendure"
-                        },
-                        {
-                            "type": "text",
-                            "attr": "deviceId",
-                            "title": "col_deviceId",
-                            "tooltip": "tip_deviceId",
-                            "width": "16%",
+                            "type": "autocompleteSendTo",
+                            "attr": "device",
+                            "title": "col_device",
+                            "tooltip": "tip_device",
+                            "width": "30%",
+                            "command": "getZendureDevices",
+                            "freeSolo": true,
                             "default": ""
                         },
                         {
@@ -385,11 +379,14 @@
                     "md": 6,
                     "lg": 4,
                     "xl": 4,
-                    "type": "text",
+                    "type": "autocompleteSendTo",
                     "label": "label_evccBase",
                     "help": "help_evccBase",
                     "newLine": true,
-                    "hidden": "!data.useEvcc"
+                    "hidden": "!data.useEvcc",
+                    "command": "getEvccBases",
+                    "freeSolo": true,
+                    "maxLength": 100
                 },
                 "evccBatteryIndex": {
                     "xs": 12,
@@ -397,12 +394,15 @@
                     "md": 4,
                     "lg": 3,
                     "xl": 2,
-                    "type": "number",
+                    "type": "selectSendTo",
                     "label": "label_evccBatteryIndex",
                     "help": "help_evccBatteryIndex",
-                    "min": 1,
-                    "max": 10,
-                    "hidden": "!data.useEvcc"
+                    "hidden": "!data.useEvcc",
+                    "command": "getEvccBatteries",
+                    "jsonData": "{\"base\": \"${data.evccBase}\"}",
+                    "alsoDependsOn": [
+                        "evccBase"
+                    ]
                 }
             }
         },

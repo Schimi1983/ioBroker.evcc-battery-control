@@ -30,12 +30,12 @@ Connects your home batteries with [evcc](https://evcc.io) and keeps the power at
 1. Install the adapter and open the settings of the instance.
 2. **General:** select the grid meter.
 3. **Zendure** or **Other batteries:** add your batteries (one line each).
-4. Optional **evcc:** tick "Use evcc" and enter the MQTT folder of evcc (the folder that contains `site`).
+4. Optional **evcc:** tick "Use evcc" and choose evcc and its battery from the lists.
 5. Save. In the log you see which batteries were found and what the control does.
 
 ### Zendure
 
-In the object tree of your MQTT adapter there are the folders `select`, `number` and `sensor`; below them is the serial number of your device. Enter the folder above them as **MQTT folder** (e.g. `mqtt.0.Zendure`) and the serial number as **device id**.
+Add a line with **+** and choose your device in the column **Device** - the list shows all Zendure devices found via MQTT, with model and serial number. The lists only fill while the instance is running. If your device is missing, enter it by hand as `<MQTT folder>.<serial number>`, e.g. `mqtt.0.Zendure.ABC123`.
 
 - The maximum power is read from the device. Only enter a value if you want to use less.
 - **Capacity per pack:** AB1000 = 960 Wh, AB2000 = 1920 Wh, AB3000 = 2880 Wh.
@@ -144,6 +144,7 @@ Usually nothing to change: after the self test the control tunes itself ("Tune a
 
 - (Schimi1983) Self test per battery: measures the delay until the grid meter reacts and how much power arrives; the control then tunes itself to the slowest battery
 - (Schimi1983) Other batteries: no charging above Max % / discharging below Min % (before, up to 300 W were still commanded at the limit)
+- (Schimi1983) Settings: Zendure devices, evcc and its battery are chosen from lists
 - (Schimi1983) Zendure: model, firmware, battery pack values (assigned to the right device), remaining time, cell voltage difference and the hints "heating" / "bypass" are shown
 
 ### 0.0.1 (2026-12-01)

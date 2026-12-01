@@ -13,7 +13,7 @@ declare global {
             /** MQTT prefix of evcc in ioBroker, e.g. "mqtt.0.evcc". */
             evccBase: string;
             /** Index of the home battery below <evccBase>.site.battery.devices (evcc counts from 1). */
-            evccBatteryIndex: number;
+            evccBatteryIndex: number | string;
             zendureDevices: ZendureDeviceConfig[];
             /** Switch on smartMode of Zendure devices (settings in RAM instead of flash). */
             zendureSmartMode: boolean;

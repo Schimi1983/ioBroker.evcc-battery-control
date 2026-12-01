@@ -3,6 +3,7 @@
  */
 import * as utils from '@iobroker/adapter-core';
 import type { GenericDeviceConfig, ZendureDeviceConfig } from './lib/config';
+import { type Choice, evccBatteryChoices, evccChoices, splitZendureDevice, zendureChoices } from './lib/discovery';
 import { BatteryController, type RuntimeSettings } from './lib/controller';
 import type { BatteryDriver } from './lib/drivers/driver';
 import { GenericDriver } from './lib/drivers/generic';
@@ -422,6 +423,7 @@ class BatteryControl extends utils.Adapter {
         this.on('ready', this.onReady.bind(this));
         this.on('stateChange', this.onStateChange.bind(this));
         this.on('unload', this.onUnload.bind(this));
+        this.on('message', this.onMessage.bind(this));
     }
 
     /** Checks the settings, creates drivers, objects and subscriptions and starts the cycle. */
@@ -436,7 +438,10 @@ class BatteryControl extends utils.Adapter {
             intervalMs: Math.min(10, Math.max(1, cfg.intervalSec || 2)) * 1000,
         };
 
-        const zendure = (cfg.zendureDevices ?? []).filter(d => d.enabled);
+        // The settings store the chosen device as one value; older entries may still have both fields.
+        const zendure = (cfg.zendureDevices ?? [])
+            .filter(d => d.enabled)
+            .map(d => (d.device ? { ...d, ...splitZendureDevice(d.device) } : d));
         const generic = (cfg.genericDevices ?? []).filter(d => d.enabled);
         const problems = this.validate(zendure, generic);
         if (problems.length) {
@@ -478,7 +483,7 @@ class BatteryControl extends utils.Adapter {
             {
                 gridStateId: cfg.gridStateId,
                 evccBase: cfg.useEvcc ? (cfg.evccBase || '').trim().replace(/\.$/, '') : '',
-                evccBatteryIndex: cfg.evccBatteryIndex > 0 ? cfg.evccBatteryIndex : 1,
+                evccBatteryIndex: Number(cfg.evccBatteryIndex) > 0 ? Number(cfg.evccBatteryIndex) : 1,
                 autoTune: cfg.autoTune !== false,
             },
             this.settings,
@@ -516,7 +521,7 @@ class BatteryControl extends utils.Adapter {
         }
         zendure.forEach((d, i) => {
             if (!d.mqttBase || !d.deviceId) {
-                p.push(`Zendure device ${i + 1} (${d.name || '?'}): MQTT folder and device id are required`);
+                p.push(`Zendure device ${i + 1} (${d.name || '?'}): please choose the device`);
             }
         });
         generic.forEach((d, i) => {
@@ -848,6 +853,46 @@ class BatteryControl extends utils.Adapter {
                 }
             },
         };
+    }
+
+    /**
+     * Answers the selection lists of the settings page.
+     *
+     * @param obj message from the settings page
+     */
+    private async onMessage(obj: ioBroker.Message): Promise<void> {
+        if (!obj?.command || !obj.callback) {
+            return;
+        }
+        let result: Choice[] = [];
+        try {
+            switch (obj.command) {
+                case 'getZendureDevices':
+                    result = zendureChoices(
+                        await this.getForeignStatesAsync('mqtt.*.homeassistant.select.*_acMode.config'),
+                    );
+                    break;
+                case 'getEvccBases':
+                    result = evccChoices(await this.getForeignStatesAsync('mqtt.*.site.grid.power'));
+                    break;
+                case 'getEvccBatteries': {
+                    const msg = obj.message as { base?: unknown } | undefined;
+                    const base = typeof msg?.base === 'string' ? msg.base.trim().replace(/\.$/, '') : '';
+                    if (base) {
+                        result = evccBatteryChoices(
+                            await this.getForeignStatesAsync(`${base}.site.battery.devices.*`),
+                            base,
+                        );
+                    }
+                    break;
+                }
+                default:
+                    return;
+            }
+        } catch (e) {
+            this.log.debug(`${obj.command} failed: ${e instanceof Error ? e.message : String(e)}`);
+        }
+        this.sendTo(obj.from, obj.command, result, obj.callback);
     }
 
     /**

@@ -84,7 +84,8 @@
       {
         "admin": ">=7.6.20"
       }
-    ]
+    ],
+    "messagebox": true
   },
   "native": {
     "gridStateId": "",

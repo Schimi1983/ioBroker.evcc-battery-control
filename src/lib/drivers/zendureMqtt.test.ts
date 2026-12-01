@@ -42,6 +42,7 @@ describe('ZendureMqttDriver', () => {
             {
                 enabled: true,
                 name: 'sf',
+                device: `${B}.${D}`,
                 mqttBase: B,
                 deviceId: D,
                 packCapacityWh: 2880,

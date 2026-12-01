@@ -22,6 +22,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 var utils = __toESM(require("@iobroker/adapter-core"));
+var import_discovery = require("./lib/discovery");
 var import_controller = require("./lib/controller");
 var import_generic = require("./lib/drivers/generic");
 var import_zendureMqtt = require("./lib/drivers/zendureMqtt");
@@ -399,6 +400,7 @@ class BatteryControl extends utils.Adapter {
     this.on("ready", this.onReady.bind(this));
     this.on("stateChange", this.onStateChange.bind(this));
     this.on("unload", this.onUnload.bind(this));
+    this.on("message", this.onMessage.bind(this));
   }
   /** Checks the settings, creates drivers, objects and subscriptions and starts the cycle. */
   async onReady() {
@@ -412,7 +414,7 @@ class BatteryControl extends utils.Adapter {
       deadbandW: cfg.deadbandW >= 0 ? cfg.deadbandW : import_params.DEFAULT_PARAMS.deadbandW,
       intervalMs: Math.min(10, Math.max(1, cfg.intervalSec || 2)) * 1e3
     };
-    const zendure = ((_a = cfg.zendureDevices) != null ? _a : []).filter((d) => d.enabled);
+    const zendure = ((_a = cfg.zendureDevices) != null ? _a : []).filter((d) => d.enabled).map((d) => d.device ? { ...d, ...(0, import_discovery.splitZendureDevice)(d.device) } : d);
     const generic = ((_b = cfg.genericDevices) != null ? _b : []).filter((d) => d.enabled);
     const problems = this.validate(zendure, generic);
     if (problems.length) {
@@ -450,7 +452,7 @@ class BatteryControl extends utils.Adapter {
       {
         gridStateId: cfg.gridStateId,
         evccBase: cfg.useEvcc ? (cfg.evccBase || "").trim().replace(/\.$/, "") : "",
-        evccBatteryIndex: cfg.evccBatteryIndex > 0 ? cfg.evccBatteryIndex : 1,
+        evccBatteryIndex: Number(cfg.evccBatteryIndex) > 0 ? Number(cfg.evccBatteryIndex) : 1,
         autoTune: cfg.autoTune !== false
       },
       this.settings,
@@ -489,7 +491,7 @@ class BatteryControl extends utils.Adapter {
     }
     zendure.forEach((d, i) => {
       if (!d.mqttBase || !d.deviceId) {
-        p.push(`Zendure device ${i + 1} (${d.name || "?"}): MQTT folder and device id are required`);
+        p.push(`Zendure device ${i + 1} (${d.name || "?"}): please choose the device`);
       }
     });
     generic.forEach((d, i) => {
@@ -804,6 +806,45 @@ class BatteryControl extends utils.Adapter {
         }
       }
     };
+  }
+  /**
+   * Answers the selection lists of the settings page.
+   *
+   * @param obj message from the settings page
+   */
+  async onMessage(obj) {
+    if (!(obj == null ? void 0 : obj.command) || !obj.callback) {
+      return;
+    }
+    let result = [];
+    try {
+      switch (obj.command) {
+        case "getZendureDevices":
+          result = (0, import_discovery.zendureChoices)(
+            await this.getForeignStatesAsync("mqtt.*.homeassistant.select.*_acMode.config")
+          );
+          break;
+        case "getEvccBases":
+          result = (0, import_discovery.evccChoices)(await this.getForeignStatesAsync("mqtt.*.site.grid.power"));
+          break;
+        case "getEvccBatteries": {
+          const msg = obj.message;
+          const base = typeof (msg == null ? void 0 : msg.base) === "string" ? msg.base.trim().replace(/\.$/, "") : "";
+          if (base) {
+            result = (0, import_discovery.evccBatteryChoices)(
+              await this.getForeignStatesAsync(`${base}.site.battery.devices.*`),
+              base
+            );
+          }
+          break;
+        }
+        default:
+          return;
+      }
+    } catch (e) {
+      this.log.debug(`${obj.command} failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
+    this.sendTo(obj.from, obj.command, result, obj.callback);
   }
   /**
    * Control states (commands) and cached foreign states.
