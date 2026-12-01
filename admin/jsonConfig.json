@@ -449,9 +449,7 @@
                     "hidden": "!data.useEvcc",
                     "command": "getEvccBatteries",
                     "jsonData": "{\"base\": \"${data.evccBase}\"}",
-                    "alsoDependsOn": [
-                        "evccBase"
-                    ]
+                    "alsoDependsOn": ["evccBase"]
                 }
             }
         },
