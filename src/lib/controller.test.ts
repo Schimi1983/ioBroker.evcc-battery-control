@@ -1,0 +1,171 @@
+import { expect } from 'chai';
+import * as sinon from 'sinon';
+import type { GenericDeviceConfig } from './config';
+import { BatteryController, type RuntimeSettings } from './controller';
+import { GenericDriver } from './drivers/generic';
+import { DEFAULT_PARAMS } from './params';
+import { type ControlIo, StateCache } from './stateCache';
+
+const GRID = 'meter.0.power';
+const SOC = 'battery.0.soc';
+const SET = 'battery.0.setpoint';
+
+/**
+ * Closed loop: house load, a battery that follows its setpoint after a dead time, and a grid meter that reports
+ * every 3 s - like a Zendure device with a Shelly 3EM (measured: 5–6 s from command to meter).
+ */
+class Plant {
+    public loadW = 300;
+    private history: { t: number; w: number }[] = [{ t: 0, w: 0 }];
+    private nextMeter = 0;
+
+    /**
+     * @param cache state cache shared with the controller
+     * @param deadTimeMs time from command to meter
+     */
+    public constructor(
+        private readonly cache: StateCache,
+        private readonly deadTimeMs: number,
+    ) {}
+
+    /**
+     * @param t time [ms]
+     * @returns battery power the meter sees at time t (+ charge / − discharge)
+     */
+    private batteryAt(t: number): number {
+        let w = 0;
+        for (const h of this.history) {
+            if (h.t <= t - this.deadTimeMs) {
+                w = h.w;
+            }
+        }
+        return w;
+    }
+
+    /**
+     * @param t current time [ms]
+     * @returns grid power, NaN if the meter did not report
+     */
+    public tick(t: number): number {
+        const set = this.cache.num(SET, 0);
+        if (this.history[this.history.length - 1]?.w !== set) {
+            this.history.push({ t, w: set });
+        }
+        if (t < this.nextMeter) {
+            return NaN;
+        }
+        this.nextMeter = t + 3000;
+        const grid = Math.round(this.loadW + this.batteryAt(t));
+        this.cache.update(GRID, { val: grid, ts: t, lc: t, ack: true, from: 'test', q: 0 });
+        return grid;
+    }
+}
+
+describe('BatteryController (closed loop)', () => {
+    let clock: sinon.SinonFakeTimers;
+    let cache: StateCache;
+    let controller: BatteryController;
+    let plant: Plant;
+    let published: Map<string, ioBroker.StateValue>;
+
+    beforeEach(() => {
+        clock = sinon.useFakeTimers({ now: 1_000_000, toFake: ['Date'] });
+        cache = new StateCache();
+        published = new Map();
+        const t = Date.now();
+        cache.update(SOC, { val: 50, ts: t, lc: t, ack: true, from: 'test', q: 0 });
+        cache.update(SET, { val: 0, ts: t, lc: t, ack: true, from: 'test', q: 0 });
+        cache.update(GRID, { val: 300, ts: t, lc: t, ack: true, from: 'test', q: 0 });
+        const io: ControlIo = {
+            cache,
+            log: { info: () => undefined, debug: () => undefined, warn: () => undefined },
+            write: (id, val) => cache.setLocal(id, val),
+        };
+        const cfg: GenericDeviceConfig = {
+            enabled: true,
+            name: 'test',
+            socId: SOC,
+            setpointMode: 'signed',
+            setpointId: SET,
+            setpointInvert: false,
+            chargeId: '',
+            dischargeId: '',
+            powerId: '',
+            powerInvert: false,
+            maxChargeW: 2400,
+            maxDischargeW: 2400,
+            capacityWh: 2880,
+            minSoc: 10,
+            maxSoc: 100,
+        };
+        const settings: RuntimeSettings = { enabled: true, followOptimizer: true, switchThresholdW: 100, evccMode: 1 };
+        controller = new BatteryController(
+            [new GenericDriver(cfg, io, DEFAULT_PARAMS)],
+            io,
+            DEFAULT_PARAMS,
+            { gridStateId: GRID, evccBase: '', evccBatteryIndex: 1, autoTune: true },
+            settings,
+            (id, val) => published.set(id, val),
+        );
+        plant = new Plant(cache, 5500);
+        controller.start();
+    });
+
+    afterEach(() => clock.restore());
+
+    /**
+     * Runs the loop and records the grid values the meter reported.
+     *
+     * @param seconds duration
+     * @returns reported grid values
+     */
+    function run(seconds: number): number[] {
+        const seen: number[] = [];
+        const start = Date.now();
+        while (Date.now() - start < seconds * 1000) {
+            clock.tick(1000);
+            const g = plant.tick(Date.now());
+            if (!Number.isNaN(g)) {
+                seen.push(g);
+                controller.onGrid(g, Date.now());
+            }
+            if ((Date.now() - start) % 2000 === 0) {
+                controller.cycle();
+            }
+        }
+        return seen;
+    }
+
+    it('settles the base load at about 0 W', () => {
+        const seen = run(90);
+        expect(Math.abs(seen[seen.length - 1] ?? NaN)).to.be.at.most(30);
+    });
+
+    it('follows a load step of 1000 W without large overshoot', () => {
+        run(90);
+        plant.loadW = 1300;
+        const seen = run(90);
+        expect(Math.abs(seen[seen.length - 1] ?? NaN)).to.be.at.most(30);
+        // feeding into the grid after the step (overshoot) stays small
+        expect(Math.min(...seen)).to.be.greaterThan(-250);
+    });
+
+    it('charges a solar surplus', () => {
+        plant.loadW = -800;
+        run(90);
+        expect(cache.num(SET)).to.be.closeTo(800, 40);
+    });
+
+    it('measures the battery in a self test and derives KI from it', () => {
+        run(60);
+        controller.requestSelfTest('test');
+        run(10 * 60);
+        expect(String(published.get('devices.test.test.state'))).to.match(/^finished/);
+        const response = Number(published.get('devices.test.test.responseTime'));
+        expect(response).to.be.within(5, 9);
+        expect(published.get('status.ki')).to.be.within(0.06, 0.11);
+        // afterwards the normal control takes over again
+        const seen = run(90);
+        expect(Math.abs(seen[seen.length - 1] ?? NaN)).to.be.at.most(30);
+    });
+});

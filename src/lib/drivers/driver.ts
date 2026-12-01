@@ -1,0 +1,74 @@
+import type { ApplyResult, DeviceInfo, DeviceStatus } from '../types';
+
+/**
+ * A battery the controller can set. The controller only knows this interface; everything device specific
+ * (state ids, direction switches, units) lives in the driver.
+ *
+ * Sign convention for power: + charge / − discharge (as the controller output), except batteryPowerW, which uses
+ * evcc's convention (+ discharge / − charge).
+ */
+export interface BatteryDriver {
+    /** Name of the device, used as object id below devices.* and in log lines. */
+    readonly name: string;
+    /** Maximum charge / discharge power from device and configuration [W]. */
+    readonly hwChargeW: number;
+    readonly hwDischargeW: number;
+    /** Power commanded in the last cycle [W]. */
+    readonly appliedW: number;
+
+    /** @returns all foreign state ids the driver reads (they are subscribed and cached) */
+    stateIds(): string[];
+
+    /** Slow refresh (every 2 min): hardware limits, settings of the device. */
+    refresh(): void;
+
+    /** Actor watchdog, once per cycle before status(): resends a command the device did not take. */
+    checkFeedback(): void;
+
+    /** @returns the status of the device for this cycle */
+    status(): DeviceStatus;
+
+    /** @returns the power the device is running at right now (+ charge / − discharge), for a bumpless start */
+    currentPowerW(): number;
+
+    /** @returns battery power at the AC side (evcc convention: + discharge / − charge) */
+    batteryPowerW(): number;
+
+    /** @returns DC solar input of the device [W] (0 for AC-only devices) */
+    solarW(): number;
+
+    /** @returns false if the device forbids feeding back into the grid (grid discharging impossible) */
+    allowsGridDischarge(): boolean;
+
+    /**
+     * Sets the device.
+     *
+     * @param targetW target power (+ charge / − discharge)
+     * @param fixed true for fixed targets (grid charging/discharging): no hysteresis, no write threshold
+     * @param switchThresholdW minimum power for a switch charge <-> discharge
+     */
+    apply(targetW: number, fixed: boolean, switchThresholdW: number): ApplyResult;
+
+    /** Sets the device to 0 W (stop, failure, shutdown). */
+    zero(): void;
+
+    /** @returns short text for the debug line: command, feedback, measurement */
+    debugText(): string;
+
+    /** @returns additional information for the display (model, packs …), undefined if the driver has none */
+    info?(): DeviceInfo;
+}
+
+/**
+ * Converts a temperature to °C. zenSDK reports 0.1 K (2981 = 25 °C), the local MQTT bridge Kelvin
+ * (312.1 = 39 °C), other sources °C; they are told apart by the range of the value.
+ *
+ * @param v raw value
+ * @returns °C or NaN
+ */
+export function toCelsius(v: number): number {
+    if (Number.isNaN(v)) {
+        return NaN;
+    }
+    return v > 1000 ? (v - 2731) / 10 : v > 150 ? v - 273.15 : v;
+}

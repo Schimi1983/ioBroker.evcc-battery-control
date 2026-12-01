@@ -1,0 +1,767 @@
+"use strict";
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+var controller_exports = {};
+__export(controller_exports, {
+  BatteryController: () => BatteryController
+});
+module.exports = __toCommonJS(controller_exports);
+var import_distributor = require("./distributor");
+var import_gridWatchdog = require("./gridWatchdog");
+var import_modeSelector = require("./modeSelector");
+var import_piController = require("./piController");
+var import_selfTest = require("./selfTest");
+var import_types = require("./types");
+const REFRESH_MS = 12e4;
+class BatteryController {
+  /**
+   * @param drivers the batteries (order = priority at equal SoC)
+   * @param io state access and logging
+   * @param params tuning
+   * @param sources input states
+   * @param settings runtime settings (read each cycle)
+   * @param publish writes own states
+   */
+  constructor(drivers, io, params, sources, settings, publish) {
+    this.drivers = drivers;
+    this.io = io;
+    this.settings = settings;
+    this.publish = publish;
+    const evcc = sources.evccBase;
+    this.ids = {
+      grid: sources.gridStateId,
+      gridRef: evcc ? `${evcc}.site.grid.power` : "",
+      automatic: evcc ? `${evcc}.site.optimizerAutomatic` : "",
+      suggestion: evcc ? `${evcc}.site.battery.devices.${sources.evccBatteryIndex}.suggestion` : ""
+    };
+    this.params = { ...params };
+    this.configuredKi = params.ki;
+    this.configuredTransitionMs = params.transitionMaxMs;
+    this.autoTune = sources.autoTune;
+    this.pi = new import_piController.PiController(this.params, 0, 0);
+    this.distributor = new import_distributor.Distributor(this.params);
+    this.watchdog = new import_gridWatchdog.GridWatchdog(this.params);
+  }
+  pi;
+  distributor;
+  watchdog;
+  evccPresent = false;
+  evccChecked = false;
+  lastStatusKey = "";
+  lastAppliedW = 0;
+  /** Plan following: filtered surplus in front of the battery [W]; NaN = not active. */
+  surplusW = NaN;
+  /** True if a fixed target (grid charging/discharging) was set in the last cycle. */
+  fixedBefore = false;
+  /** Transition after a fixed target: hold until holdUntil [ms] or until the meter shows the step. */
+  holdUntil = 0;
+  holdGridW = 0;
+  holdStepW = 0;
+  lastCycleMs = 0;
+  lastRefreshMs = 0;
+  wasDisabled = false;
+  /** Running self test (one device at a time). */
+  test = null;
+  /** Device a self test was requested for (started in the next cycle, after the checks). */
+  testRequest = "";
+  /** Self test results per device name. */
+  results = /* @__PURE__ */ new Map();
+  /** KI from the settings, used without (complete) self test results. */
+  configuredKi;
+  configuredTransitionMs;
+  autoTune;
+  params;
+  ids;
+  /** @returns all foreign state ids the controller and the drivers read */
+  stateIds() {
+    const own = [this.ids.grid];
+    if (this.ids.suggestion) {
+      own.push(
+        this.ids.gridRef,
+        this.ids.automatic,
+        `${this.ids.suggestion}.action`,
+        `${this.ids.suggestion}.charge`,
+        `${this.ids.suggestion}.discharge`,
+        `${this.ids.suggestion}.grid`
+      );
+    }
+    return [...own, ...this.drivers.flatMap((d) => d.stateIds())];
+  }
+  /** @returns the id of the suggestion action (a change triggers a cycle right away), "" without evcc */
+  get suggestionActionId() {
+    return this.ids.suggestion ? `${this.ids.suggestion}.action` : "";
+  }
+  /** @returns sum of the maximum charge powers of all devices [W] */
+  get maxChargeTotal() {
+    return this.drivers.reduce((s, d) => s + d.hwChargeW, 0);
+  }
+  /** @returns sum of the maximum discharge powers of all devices [W] */
+  get maxDischargeTotal() {
+    return this.drivers.reduce((s, d) => s + d.hwDischargeW, 0);
+  }
+  /** Bumpless start: preloads the integral with the power the batteries are running at right now. */
+  start() {
+    this.applyTuning(false);
+    this.refresh();
+    const now = this.drivers.reduce((s, d) => s + d.currentPowerW(), 0);
+    this.pi.preload(now);
+    this.watchdog.reset(Date.now());
+    this.io.log.info(
+      `Batteries: ${this.drivers.map((d) => `${d.name} ${Math.round(d.currentPowerW())}W`).join(", ")}. Controller preloaded.`
+    );
+  }
+  /** Slow refresh: hardware limits and settings of the devices, evcc detection. */
+  refresh() {
+    this.lastRefreshMs = Date.now();
+    this.drivers.forEach((d) => d.refresh());
+    this.pi.setRange(this.maxChargeTotal, this.maxDischargeTotal);
+    this.checkEvcc();
+  }
+  /** Detects evcc by its grid power (not by the suggestion: with the optimizer off there is none). */
+  checkEvcc() {
+    const present = !!this.ids.gridRef && this.io.cache.exists(this.ids.gridRef);
+    if (present === this.evccPresent && this.evccChecked) {
+      return;
+    }
+    this.evccChecked = true;
+    this.evccPresent = present;
+    this.lastStatusKey = "";
+    if (this.ids.gridRef) {
+      this.io.log.info(
+        present ? "evcc found." : "evcc not found - pure zero feed-in. Once evcc appears, it is detected within two minutes."
+      );
+    }
+  }
+  /** Forces the status line to be logged again (e.g. after a settings change). */
+  statusChanged() {
+    this.lastStatusKey = "";
+  }
+  /** @returns why evcc counts as failed, "" if alive */
+  evccSilent() {
+    const heart = this.io.cache.get(this.ids.gridRef);
+    if (!heart) {
+      return "evcc sends no grid power";
+    }
+    if (Date.now() - heart.ts > this.params.evccMaxAgeMs) {
+      return "evcc sends no current data (connection lost?)";
+    }
+    return "";
+  }
+  /** @returns the suggestion for the current time or the reason why there is none */
+  readSuggestion() {
+    const c = this.io.cache;
+    const action = c.text(`${this.ids.suggestion}.action`);
+    if (!action) {
+      return "evcc delivers no suggestion";
+    }
+    const grid = c.num(`${this.ids.suggestion}.grid`, NaN);
+    return {
+      action: (0, import_modeSelector.normalizeAction)(action),
+      chargeW: Math.max(0, c.num(`${this.ids.suggestion}.charge`)),
+      dischargeW: Math.max(0, c.num(`${this.ids.suggestion}.discharge`)),
+      gridW: Number.isFinite(grid) ? grid : null
+    };
+  }
+  /** @returns the target of this cycle */
+  determineTarget() {
+    const automatic = this.io.cache.text(this.ids.automatic).toLowerCase();
+    const { target, unknownAction } = (0, import_modeSelector.selectTarget)({
+      evccPresent: this.evccPresent,
+      evccSilent: this.evccPresent ? this.evccSilent() : "",
+      evccAutomatic: automatic !== "" && automatic !== "off",
+      suggestion: this.evccPresent ? this.readSuggestion() : "no evcc",
+      evccModeNumber: this.settings.evccMode,
+      followOptimizer: this.settings.followOptimizer,
+      maxChargeTotalW: this.maxChargeTotal,
+      maxDischargeTotalW: this.maxDischargeTotal,
+      planThresholdW: this.params.planThresholdW
+    });
+    this.io.log.warn("action", unknownAction);
+    if (target.mode === import_types.BatteryMode.DISCHARGE) {
+      this.io.log.warn(
+        "backflow",
+        this.drivers.some((d) => !d.allowsGridDischarge()) ? "Grid discharging requested, but at least one device forbids feeding back into the grid (gridReverse)." : ""
+      );
+    }
+    return target;
+  }
+  /** One control cycle. Never throws. */
+  cycle() {
+    try {
+      const now = Date.now();
+      if (now - this.lastRefreshMs >= REFRESH_MS) {
+        this.refresh();
+      }
+      this.drivers.forEach((d) => d.checkFeedback());
+      const status = this.drivers.map((d) => d.status());
+      this.reportDevices(status);
+      if (!this.settings.enabled) {
+        if (this.test) {
+          this.test.run.abort("control was switched off");
+          this.finishSelfTest();
+        }
+        this.testRequest = "";
+        if (!this.wasDisabled) {
+          this.wasDisabled = true;
+          this.drivers.forEach((d) => d.zero());
+          this.lastAppliedW = 0;
+          this.io.log.info("Control switched off - all batteries set to 0 W.");
+        }
+        this.publishStatus("", "off", "Control switched off", 0, 0, 0);
+        return;
+      }
+      if (this.wasDisabled) {
+        this.wasDisabled = false;
+        this.pi.preload(0);
+        this.lastStatusKey = "";
+        this.io.log.info("Control switched on.");
+      }
+      const target = this.determineTarget();
+      const canCharge = status.reduce((s, z) => s + z.canChargeW, 0);
+      const canDischarge = status.reduce((s, z) => s + z.canDischargeW, 0);
+      this.logStatusChange(target);
+      const grid = this.io.cache.num(this.ids.grid, NaN);
+      const refSt = this.ids.gridRef ? this.io.cache.get(this.ids.gridRef) : null;
+      const ref = refSt && now - refSt.ts < this.params.gridRefMaxAgeMs ? this.io.cache.num(this.ids.gridRef, NaN) : NaN;
+      const fault = this.watchdog.check(grid, this.lastAppliedW, ref, now);
+      this.reportGridFault(fault.key, fault.msg);
+      if (this.testRequest) {
+        this.startSelfTest(this.testRequest, status, target, fault.key);
+      }
+      if (this.test && (fault.key || target.mode !== "normal" || target.minChargeW > 0 || target.minDischargeW > 0)) {
+        this.test.run.abort(
+          fault.key ? "the grid sensor is not plausible" : "evcc requested a fixed battery mode"
+        );
+        this.finishSelfTest();
+      }
+      if (this.test) {
+        this.runSelfTest(now, status);
+        return;
+      }
+      if (fault.key) {
+        const fixed = target.minChargeW > 0 ? Math.min(target.minChargeW, canCharge) : target.minDischargeW > 0 ? -Math.min(target.minDischargeW, canDischarge) : 0;
+        const applied2 = this.applyAll(fixed, fixed !== 0, status);
+        this.lastAppliedW = applied2.sum;
+        this.pi.preload(applied2.sum);
+        this.surplusW = NaN;
+        this.fixedBefore = false;
+        this.publishStatus(target.source, target.mode, target.info, applied2.sum, 0, 0);
+        return;
+      }
+      this.applyPlanFollowing(target, grid);
+      const maxCharge = Math.min(target.maxChargeW, canCharge);
+      const maxDischarge = Math.min(target.maxDischargeW, canDischarge);
+      const floorCharge = Math.min(target.minChargeW, maxCharge);
+      const floorDischarge = Math.min(target.minDischargeW, maxDischarge);
+      const fixedNow = floorCharge > 0 || floorDischarge > 0;
+      if (this.fixedBefore && !fixedNow) {
+        const start = Math.max(-maxDischarge, Math.min(maxCharge, this.lastAppliedW - grid));
+        this.pi.preload(start);
+        this.holdStepW = Math.abs(this.lastAppliedW - start);
+        this.holdGridW = grid;
+        this.holdUntil = this.holdStepW >= 100 ? now + this.params.transitionMaxMs : 0;
+        this.io.log.debug(
+          "transition",
+          `End of fixed target: battery before ${Math.round(this.lastAppliedW)}W, grid ${grid}W -> start ${Math.round(start)}W`
+        );
+      }
+      const hold = !fixedNow && now < this.holdUntil && Math.abs(grid - this.holdGridW) < this.params.transitionShare * this.holdStepW;
+      if (!hold) {
+        this.holdUntil = 0;
+      }
+      const interval = this.params.intervalMs;
+      const dtS = (this.lastCycleMs > 0 ? Math.max(0, Math.min(interval, now - this.lastCycleMs)) : interval) / 1e3;
+      this.lastCycleMs = now;
+      const r = this.pi.step(
+        grid,
+        dtS,
+        {
+          maxChargeW: maxCharge,
+          maxDischargeW: maxDischarge,
+          floorChargeW: floorCharge,
+          floorDischargeW: floorDischarge
+        },
+        hold
+      );
+      const applied = this.applyAll(r.outW, r.fixed, status);
+      this.io.log.debug(
+        "pi",
+        `PI: grid=${grid}W | err=${r.error.toFixed(1)} | P=${r.pShare.toFixed(1)} | I=${r.iShare.toFixed(1)} | raw=${r.raw.toFixed(1)}${hold ? " | dead time" : ""} | limit C/D=${Math.round(maxCharge)}/${Math.round(maxDischarge)}W | set=${Math.round(applied.sum)}W | ${this.drivers.map((d) => d.debugText()).join(" | ")}`
+      );
+      this.lastAppliedW = applied.sum;
+      this.fixedBefore = fixedNow;
+      if (applied.blocked) {
+        this.pi.preload(applied.sum);
+      }
+      this.publishStatus(target.source, target.mode, target.info, applied.sum, maxCharge, maxDischarge);
+    } catch (e) {
+      this.io.log.warn("cycle", `Error in the control cycle: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  /**
+   * Distributes the total power and sets all devices. A device that first has to switch its direction stands at
+   * 0 W until the load-free switch (up to about 25 s); its share is taken over by devices already set to the
+   * matching direction (up to their limit), without an extra relay switch.
+   *
+   * @param totalW total power (+ charge / − discharge)
+   * @param fixed true for fixed targets (no hysteresis/write threshold)
+   * @param status device status
+   * @returns sum of the applied power and whether a device was blocked by the switch lock
+   */
+  applyAll(totalW, fixed, status) {
+    var _a, _b;
+    const targets = this.distributor.distribute(totalW, status);
+    const direction = Math.sign(totalW);
+    const wanted = direction > 0 ? "charge" : "discharge";
+    let sum = 0;
+    let blocked = false;
+    let missing = 0;
+    const needsSwitch = (i) => {
+      var _a2;
+      const s = status[i];
+      const w = (_a2 = targets[i]) != null ? _a2 : 0;
+      return !!s && s.online && w !== 0 && s.direction !== null && s.direction !== (w > 0 ? "charge" : "discharge");
+    };
+    const applyOne = (i, w) => {
+      const d = this.drivers[i];
+      const s = status[i];
+      if (!d) {
+        return 0;
+      }
+      if (!s || !s.online) {
+        if (d.appliedW !== 0) {
+          d.zero();
+        }
+        this.publish(`devices.${d.name}.power`, 0);
+        return 0;
+      }
+      const r = d.apply(w, fixed, this.settings.switchThresholdW);
+      sum += r.appliedW;
+      if (r.blocked && w !== 0) {
+        blocked = true;
+      }
+      this.publish(`devices.${d.name}.power`, Math.round(r.appliedW));
+      return r.appliedW;
+    };
+    const idx = this.drivers.map((_, i) => i);
+    for (const i of idx.filter(needsSwitch)) {
+      const w = (_a = targets[i]) != null ? _a : 0;
+      missing += Math.abs(w) - Math.abs(applyOne(i, w));
+    }
+    for (const i of idx.filter((i2) => !needsSwitch(i2))) {
+      let w = (_b = targets[i]) != null ? _b : 0;
+      const s = status[i];
+      if (missing > 0 && direction !== 0 && s && s.online && (s.direction === wanted || s.direction === null)) {
+        const possible = direction > 0 ? s.canChargeW : s.canDischargeW;
+        const more = Math.max(0, Math.min(possible - Math.abs(w), missing));
+        w += direction * more;
+        missing -= more;
+      }
+      applyOne(i, Math.round(w));
+    }
+    if (this.drivers.length > 1) {
+      this.io.log.debug("distribution", `Distribution ${Math.round(totalW)}W -> ${targets.join(" / ")}W`);
+    }
+    return { sum, blocked };
+  }
+  /**
+   * Reports device failures/returns and writes the device states and the sums for evcc.
+   *
+   * @param status device status
+   */
+  reportDevices(status) {
+    let cap = 0;
+    let socCap = 0;
+    let power = 0;
+    let pv = 0;
+    let maxC = 0;
+    let maxD = 0;
+    let minCap = 0;
+    let maxCap = 0;
+    let capControllable = 0;
+    let onlineCount = 0;
+    this.drivers.forEach((d, i) => {
+      const s = status[i];
+      if (!s) {
+        return;
+      }
+      const b = `devices.${d.name}`;
+      this.io.log.warn(
+        `device_${d.name}`,
+        s.online ? "" : `${d.name} is not reachable - not controlled until it returns.`,
+        `${d.name} reachable again.`
+      );
+      const state = !s.online ? "offline" : s.calibrating ? "calibrating" : s.soc >= s.maxSoc ? "full" : s.soc <= s.minSoc ? "empty" : "ready";
+      this.publish(`${b}.status`, s.online && s.note && !s.calibrating ? `${state}, ${s.note}` : state);
+      this.publish(`${b}.soc`, Math.round(s.soc));
+      this.publish(`${b}.chargeLimit`, Math.round(s.canChargeW));
+      this.publish(`${b}.dischargeLimit`, Math.round(s.canDischargeW));
+      if (!Number.isNaN(s.temperatureC)) {
+        this.publish(`${b}.temperature`, Math.round(s.temperatureC));
+      }
+      this.reportInfo(d);
+      if (!s.online) {
+        return;
+      }
+      onlineCount++;
+      cap += s.capacityWh;
+      socCap += s.soc * s.capacityWh;
+      if (!s.calibrating) {
+        maxC += s.maxChargeW;
+        maxD += s.maxDischargeW;
+        minCap += s.minSoc * s.capacityWh;
+        maxCap += s.maxSoc * s.capacityWh;
+        capControllable += s.capacityWh;
+      }
+      power += d.batteryPowerW();
+      pv += d.solarW();
+    });
+    this.publish("info.connection", onlineCount > 0);
+    this.publish("evcc.power", Math.round(power / 5) * 5);
+    this.publish("evcc.soc", cap > 0 ? Math.round(socCap / cap * 10) / 10 : 0);
+    this.publish("evcc.capacity", Math.round(cap / 10) / 100);
+    this.publish("evcc.pvPower", Math.round(pv));
+    if (capControllable > 0) {
+      this.publish("evcc.maxChargePower", Math.round(maxC));
+      this.publish("evcc.maxDischargePower", Math.round(maxD));
+      this.publish("evcc.minSoc", Math.round(minCap / capControllable));
+      this.publish("evcc.maxSoc", Math.round(maxCap / capControllable));
+    }
+  }
+  /**
+   * Writes the additional information of a device (model, packs …) - display only.
+   *
+   * @param d the device
+   */
+  reportInfo(d) {
+    var _a;
+    const info = (_a = d.info) == null ? void 0 : _a.call(d);
+    if (!info) {
+      return;
+    }
+    const b = `devices.${d.name}`;
+    const round = (v, digits) => Number.isFinite(v) ? Math.round(v * 10 ** digits) / 10 ** digits : null;
+    this.publish(`${b}.model`, info.model);
+    this.publish(`${b}.firmware`, info.firmware);
+    this.publish(`${b}.packState`, info.packState);
+    this.publish(`${b}.remainingTime`, round(info.remainingMin, 0));
+    this.publish(`${b}.cellSpread`, round(info.cellSpreadV, 3));
+    this.publish(`${b}.packTempMin`, round(info.packTempMinC, 1));
+    this.publish(`${b}.packTempMax`, round(info.packTempMaxC, 1));
+    this.io.log.warn(
+      `cells_${d.name}`,
+      info.cellSpreadV > 0.15 ? `${d.name}: the cell voltages differ by ${info.cellSpreadV} V - a full charge lets the batteries balance.` : ""
+    );
+    for (const p of info.packs) {
+      const pb = `${b}.packs.${p.sn}`;
+      this.publish(`${pb}.soc`, round(p.soc, 0));
+      this.publish(`${pb}.power`, round(p.powerW, 0));
+      this.publish(`${pb}.state`, p.state);
+      this.publish(`${pb}.temperature`, round(p.temperatureC, 1));
+      this.publish(`${pb}.minCellVoltage`, round(p.minCellV, 3));
+      this.publish(`${pb}.maxCellVoltage`, round(p.maxCellV, 3));
+      this.publish(`${pb}.voltage`, round(p.voltageV, 2));
+      this.publish(`${pb}.current`, round(p.currentA, 1));
+      this.publish(`${pb}.firmware`, p.firmware);
+    }
+  }
+  /**
+   * Plan following: sets the charge cap to max(planned charge, surplus − planned feed-in). The surplus (feed-in
+   * plus current charge power) is filtered; unfiltered, a just raised charge power would raise its own cap.
+   * Errors go in the safe direction: rather charge than feed in.
+   *
+   * @param t target of this cycle (maxChargeW may be lowered)
+   * @param grid current grid power
+   */
+  applyPlanFollowing(t, grid) {
+    var _a, _b, _c;
+    const feedIn = (_a = t.planFeedInW) != null ? _a : 0;
+    if (!(feedIn > 0)) {
+      this.surplusW = NaN;
+      return;
+    }
+    const raw = -grid + this.lastAppliedW;
+    const dtS = this.params.intervalMs / 1e3;
+    const alpha = dtS / (this.params.surplusFilterS + dtS);
+    this.surplusW = Number.isNaN(this.surplusW) ? raw : this.surplusW + alpha * (raw - this.surplusW);
+    const rawCap = Math.max((_b = t.planChargeW) != null ? _b : 0, this.surplusW - feedIn);
+    const cap = Math.max(0, Math.floor(rawCap / this.params.capStepW) * this.params.capStepW);
+    if (cap < t.maxChargeW) {
+      t.maxChargeW = cap;
+    }
+    this.io.log.debug(
+      "plan",
+      `Plan following: surplus ${Math.round(this.surplusW)}W, plan charge ${Math.round((_c = t.planChargeW) != null ? _c : 0)}W / feed in ${Math.round(feedIn)}W -> charge cap ${t.maxChargeW}W`
+    );
+  }
+  /**
+   * Logs a change of the grid sensor state and writes it to status.gridSensor.
+   *
+   * @param key fault key, "" = plausible
+   * @param msg fault text
+   */
+  reportGridFault(key, msg) {
+    this.io.log.warn(
+      "grid",
+      msg ? `${msg}. Control paused, batteries set to a defined state.` : "",
+      "Grid sensor plausible again. Control resumes."
+    );
+    this.publish("status.gridSensor", key ? msg : "OK");
+  }
+  /**
+   * Logs a change of source, mode or limits (only on change).
+   *
+   * @param t current target
+   */
+  logStatusChange(t) {
+    const key = [
+      t.source,
+      t.mode,
+      Math.round(t.minChargeW),
+      Math.round(t.maxChargeW),
+      Math.round(t.minDischargeW),
+      Math.round(t.maxDischargeW),
+      t.planFeedInW ? "PF" : ""
+    ].join("|");
+    if (key === this.lastStatusKey) {
+      return;
+    }
+    this.lastStatusKey = key;
+    this.io.log.info(`[${t.source}] ${t.info}`);
+  }
+  /**
+   * Writes the status states (only on change).
+   *
+   * @param source source of the target
+   * @param mode battery mode
+   * @param info status text
+   * @param appliedW applied total power
+   * @param maxCharge effective charge limit
+   * @param maxDischarge effective discharge limit
+   */
+  publishStatus(source, mode, info, appliedW, maxCharge, maxDischarge) {
+    this.publish("status.source", source);
+    this.publish("status.mode", mode);
+    this.publish("status.info", info);
+    this.publish("status.power", Math.round(appliedW));
+    this.publish("status.chargeLimit", Math.round(maxCharge));
+    this.publish("status.dischargeLimit", Math.round(maxDischarge));
+  }
+  /**
+   * Requests a self test of a device; it starts with the next cycle if the conditions are met.
+   *
+   * @param name device name
+   */
+  requestSelfTest(name) {
+    var _a, _b;
+    if (this.test) {
+      this.io.log.warn("selftest", `Self test of ${(_b = (_a = this.drivers[this.test.idx]) == null ? void 0 : _a.name) != null ? _b : "?"} is still running.`);
+      return;
+    }
+    this.testRequest = name;
+    this.publish(`devices.${name}.test.state`, "requested");
+  }
+  /**
+   * Stops a running self test.
+   *
+   * @param name device name
+   */
+  abortSelfTest(name) {
+    var _a;
+    if (this.test && ((_a = this.drivers[this.test.idx]) == null ? void 0 : _a.name) === name) {
+      this.test.run.abort("stopped by the user");
+      this.finishSelfTest();
+    } else if (this.testRequest === name) {
+      this.testRequest = "";
+      this.publish(`devices.${name}.test.state`, "aborted: stopped by the user");
+    }
+  }
+  /**
+   * Stores a known result (e.g. from the states at the start), without applying the tuning yet.
+   *
+   * @param name device name
+   * @param r result
+   */
+  setSelfTestResult(name, r) {
+    this.results.set(name, r);
+  }
+  /**
+   * Feeds a new grid meter value to a running self test (event driven for exact timing).
+   *
+   * @param w grid power
+   * @param ts time of the value
+   */
+  onGrid(w, ts) {
+    var _a;
+    (_a = this.test) == null ? void 0 : _a.run.onGrid(w, ts);
+  }
+  /**
+   * Checks the conditions and starts a requested self test.
+   *
+   * @param name device name
+   * @param status device status of this cycle
+   * @param target target of this cycle
+   * @param faultKey grid sensor fault ("" = plausible)
+   */
+  startSelfTest(name, status, target, faultKey) {
+    this.testRequest = "";
+    const idx = this.drivers.findIndex((d) => d.name === name);
+    const s = status[idx];
+    const refuse = (why) => {
+      this.publish(`devices.${name}.test.state`, `not started: ${why}`);
+      this.io.log.warn("selftest", `Self test of ${name} not started: ${why}.`);
+    };
+    if (idx < 0 || !s) {
+      return;
+    }
+    if (!s.online || s.calibrating) {
+      return refuse("the device is offline or calibrating");
+    }
+    if (faultKey) {
+      return refuse("the grid sensor is not plausible");
+    }
+    if (target.mode !== "normal" || target.minChargeW > 0 || target.minDischargeW > 0) {
+      return refuse("evcc requested a fixed battery mode");
+    }
+    const run = new import_selfTest.SelfTest(Date.now(), s.canChargeW, s.canDischargeW);
+    if (run.isDone) {
+      return refuse(run.error);
+    }
+    this.io.log.warn("selftest", "");
+    this.io.log.info(
+      `Self test of ${name} started: small power steps, the other batteries keep their power. This takes a few minutes.`
+    );
+    this.test = { idx, run, applied: false };
+  }
+  /**
+   * One cycle of the running self test: only the tested device gets new targets, the others keep their power.
+   *
+   * @param now current time
+   * @param status device status of this cycle
+   */
+  runSelfTest(now, status) {
+    var _a;
+    const t = this.test;
+    if (!t) {
+      return;
+    }
+    const d = this.drivers[t.idx];
+    if (!d || !((_a = status[t.idx]) == null ? void 0 : _a.online)) {
+      t.run.abort("the device went offline");
+      this.finishSelfTest();
+      return;
+    }
+    const cmd = t.run.cycle(now, t.applied);
+    const r = d.apply(cmd.targetW, true, 0);
+    t.applied = !r.blocked && r.appliedW === cmd.targetW;
+    this.publish(`devices.${d.name}.power`, Math.round(r.appliedW));
+    this.publish(`devices.${d.name}.test.state`, t.run.statusText);
+    this.lastAppliedW = this.drivers.reduce((sum, x) => sum + x.appliedW, 0);
+    this.publishStatus("", "self test", `Self test of ${d.name}: ${t.run.statusText}`, this.lastAppliedW, 0, 0);
+    this.io.log.debug("selftest", `Self test ${d.name}: ${t.run.statusText}`);
+    if (cmd.done) {
+      this.finishSelfTest();
+    }
+  }
+  /** Ends the self test: stores the result, sets the tuning, hands back to the controller bumplessly. */
+  finishSelfTest() {
+    const t = this.test;
+    if (!t) {
+      return;
+    }
+    this.test = null;
+    const d = this.drivers[t.idx];
+    if (!d) {
+      return;
+    }
+    const b = `devices.${d.name}.test`;
+    const r = t.run.error ? null : t.run.result();
+    if (r) {
+      this.results.set(d.name, r);
+      this.publish(`${b}.deadTime`, r.deadTimeS);
+      this.publish(`${b}.responseTime`, r.responseTimeS);
+      this.publish(`${b}.settleTime`, r.settleTimeS);
+      this.publish(`${b}.gain`, r.gainPct);
+      this.publish(`${b}.switchTime`, r.switchTimeS);
+      this.publish(`${b}.stepPower`, r.stepW);
+      this.publish(`${b}.lastRun`, Date.now());
+      this.publish(
+        `${b}.state`,
+        `finished: response ${r.responseTimeS} s, dead time ${r.deadTimeS} s, gain ${r.gainPct} %`
+      );
+      this.io.log.info(
+        `Self test of ${d.name} finished: dead time ${r.deadTimeS} s, response (63 %) ${r.responseTimeS} s, 90 % after ${r.settleTimeS} s, gain ${r.gainPct} %${r.switchTimeS ? `, direction switch ${r.switchTimeS} s` : ""}.`
+      );
+      if (r.gainPct < 80 || r.gainPct > 120) {
+        this.io.log.warn(
+          `gain_${d.name}`,
+          `${d.name}: the meter only saw ${r.gainPct} % of the commanded power - check the sign/unit of the states or the device limits.`
+        );
+      } else {
+        this.io.log.warn(`gain_${d.name}`, "");
+      }
+      this.applyTuning(true);
+    } else {
+      this.publish(`${b}.state`, t.run.statusText);
+      this.io.log.info(`Self test of ${d.name} ${t.run.statusText}.`);
+    }
+    this.pi.preload(this.drivers.reduce((s, x) => s + x.appliedW, 0));
+    this.lastStatusKey = "";
+  }
+  /**
+   * Sets KI from the slowest measured response time of all devices (only if every device was measured), so
+   * a slow device doesn't make the control oscillate. Without (complete) results the configured KI applies.
+   *
+   * @param log log a change
+   */
+  applyTuning(log) {
+    const known = this.drivers.map((d) => this.results.get(d.name));
+    const complete = this.autoTune && known.every((r) => r && r.responseTimeS > 0);
+    const slowest = complete ? Math.max(...known.map((r) => {
+      var _a;
+      return (_a = r == null ? void 0 : r.responseTimeS) != null ? _a : 0;
+    })) : NaN;
+    const settle = complete ? Math.max(...known.map((r) => {
+      var _a;
+      return (_a = r == null ? void 0 : r.settleTimeS) != null ? _a : 0;
+    })) : NaN;
+    const ki = complete ? (0, import_selfTest.kiForResponseTime)(slowest) : this.configuredKi;
+    const before = this.params.ki;
+    this.params.ki = Number.isFinite(ki) ? ki : this.configuredKi;
+    this.params.transitionMaxMs = complete ? Math.max(this.configuredTransitionMs, Math.round(settle * 2e3)) : this.configuredTransitionMs;
+    this.pi.setRange(this.maxChargeTotal, this.maxDischargeTotal);
+    this.publish("status.ki", this.params.ki);
+    this.publish(
+      "status.tuning",
+      complete ? `automatic: KI ${this.params.ki} from the slowest response time ${slowest} s` : this.autoTune ? `settings: KI ${this.params.ki} (run the self test of every battery for automatic tuning)` : `settings: KI ${this.params.ki} (automatic tuning switched off)`
+    );
+    if (log && before !== this.params.ki) {
+      this.io.log.info(`Control tuning: KI ${before} -> ${this.params.ki}.`);
+    }
+  }
+  /** Sets all batteries to 0 W (the devices have no dead man's switch). */
+  shutdown() {
+    this.drivers.forEach((d) => d.zero());
+    this.io.log.info("Control stopped. Batteries set to 0 W.");
+  }
+}
+// Annotate the CommonJS export names for ESM import in node:
+0 && (module.exports = {
+  BatteryController
+});
+//# sourceMappingURL=controller.js.map

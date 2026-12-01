@@ -1,0 +1,161 @@
+import { expect } from 'chai';
+import * as sinon from 'sinon';
+import { DEFAULT_PARAMS } from '../params';
+import { type ControlIo, StateCache } from '../stateCache';
+import { packsFromDiscovery, ZendureMqttDriver } from './zendureMqtt';
+
+const B = 'mqtt.0.Zendure';
+const D = 'SN123';
+
+describe('ZendureMqttDriver', () => {
+    let clock: sinon.SinonFakeTimers;
+    let cache: StateCache;
+    let writes: [string, ioBroker.StateValue][];
+    let driver: ZendureMqttDriver;
+
+    const set = (id: string, val: ioBroker.StateValue): void => {
+        const t = Date.now();
+        cache.update(id, { val, ts: t, lc: t, ack: true, from: 'test', q: 0 });
+    };
+
+    beforeEach(() => {
+        clock = sinon.useFakeTimers({ now: 10_000_000, toFake: ['Date'] });
+        cache = new StateCache();
+        writes = [];
+        const io: ControlIo = {
+            cache,
+            log: { info: () => undefined, debug: () => undefined, warn: () => undefined },
+            write: (id, val) => {
+                writes.push([id, val]);
+                cache.setLocal(id, val);
+            },
+        };
+        set(`${B}.select.${D}.acMode`, 'Output mode');
+        set(`${B}.sensor.${D}.electricLevel`, 60);
+        set(`${B}.number.${D}.outputLimit.set`, 500);
+        set(`${B}.number.${D}.inputLimit.set`, 0);
+        set(`${B}.sensor.${D}.outputHomePower`, 500);
+        set(`${B}.sensor.${D}.gridInputPower`, 0);
+        set(`mqtt.0.homeassistant.number.${D}_inputLimit.config`, JSON.stringify({ max: 2400 }));
+        set(`mqtt.0.homeassistant.number.${D}_outputLimit.config`, JSON.stringify({ max: 2400 }));
+        driver = new ZendureMqttDriver(
+            {
+                enabled: true,
+                name: 'sf',
+                mqttBase: B,
+                deviceId: D,
+                packCapacityWh: 2880,
+                ip: '',
+                maxChargeW: 0,
+                maxDischargeW: 0,
+            },
+            io,
+            DEFAULT_PARAMS,
+            false,
+        );
+        driver.refresh();
+    });
+
+    afterEach(() => clock.restore());
+
+    it('reads the maximum power from the device description', () => {
+        expect(driver.hwChargeW).to.equal(2400);
+        expect(driver.status().canDischargeW).to.equal(2400);
+    });
+
+    it('sets the discharge limit in output mode', () => {
+        const r = driver.apply(-800, false, 100);
+        expect(r).to.deep.equal({ blocked: false, appliedW: -800 });
+        expect(writes).to.deep.include([`${B}.number.${D}.outputLimit.set`, '800']);
+    });
+
+    it('skips small changes (write threshold) in free control', () => {
+        driver.apply(-510, false, 100);
+        expect(writes).to.have.length(0);
+    });
+
+    it('switches the relay only without load', () => {
+        // wants to charge: first the discharge limit goes to 0 W, the mode stays
+        let r = driver.apply(800, false, 100);
+        expect(r.blocked).to.equal(true);
+        expect(writes).to.deep.equal([[`${B}.number.${D}.outputLimit.set`, '0']]);
+        // the device still delivers 500 W: no switch, even after the minimum wait
+        clock.tick(10_000);
+        r = driver.apply(800, false, 100);
+        expect(writes.some(([id]) => id.endsWith('acMode.set'))).to.equal(false);
+        // the device ramped down: now the mode is switched
+        set(`${B}.sensor.${D}.outputHomePower`, 0);
+        clock.tick(2000);
+        r = driver.apply(800, false, 100);
+        expect(writes).to.deep.include([`${B}.select.${D}.acMode.set`, 'Input mode']);
+        expect(r.blocked).to.equal(true);
+        // next cycle: the charge limit follows
+        set(`${B}.select.${D}.acMode`, 'Input mode');
+        clock.tick(2000);
+        r = driver.apply(800, false, 100);
+        expect(r).to.deep.equal({ blocked: false, appliedW: 800 });
+    });
+
+    it('does not switch for a small demand below the switch threshold', () => {
+        const r = driver.apply(60, false, 100);
+        expect(r.appliedW).to.equal(0);
+        expect(writes.some(([id]) => id.endsWith('acMode.set'))).to.equal(false);
+    });
+
+    it('treats an unreadable mode as blocked', () => {
+        set(`${B}.select.${D}.acMode`, '');
+        expect(driver.apply(-500, false, 100)).to.deep.equal({ blocked: true, appliedW: 0 });
+    });
+
+    it('shows model, firmware, packs and notes', () => {
+        set(
+            `mqtt.0.homeassistant.number.${D}_inputLimit.config`,
+            JSON.stringify({ max: 3000, dev: { ids: D, mdl: 'solarFlow3000MixAC+', sw_version: '2.0.65' } }),
+        );
+        set(`${B}.sensor.PACK1.PACK1_socLevel`, 32);
+        set(`${B}.sensor.PACK1.PACK1_maxTemp`, 287);
+        set(`${B}.sensor.PACK1.PACK1_minVol`, 3.17);
+        set(`${B}.sensor.PACK1.PACK1_maxVol`, 3.18);
+        set(`${B}.sensor.PACK1.PACK1_batcur`, -70.9);
+        // a pack without values for two days (e.g. of a replaced device) is not shown
+        cache.update(`${B}.sensor.OLD.OLD_socLevel`, {
+            val: 70,
+            ts: Date.now() - 48 * 3600_000,
+            lc: 0,
+            ack: true,
+            from: 'test',
+            q: 0,
+        });
+        set(`${B}.sensor.${D}.heatState`, 'heating');
+        driver.setPacks(['OLD', 'PACK1']);
+        const info = driver.info();
+        expect(info.model).to.equal('solarFlow3000MixAC+');
+        expect(info.firmware).to.equal('2.0.65');
+        expect(info.packs.map(p => p.sn)).to.deep.equal(['PACK1']);
+        expect(info.packs[0]?.temperatureC).to.be.closeTo(13.85, 0.01);
+        expect(info.cellSpreadV).to.equal(0.01);
+        expect(driver.status().note).to.equal('heating');
+    });
+});
+
+describe('packsFromDiscovery', () => {
+    const cfg = (pack: string, device: string): ioBroker.State =>
+        ({
+            val: JSON.stringify({
+                dev: { ids: device },
+                stat_t: `Zendure/sensor/${pack}/${pack}_socLevel`,
+            }),
+        }) as ioBroker.State;
+
+    it('assigns packs by the device id of the discovery, not by their name', () => {
+        const configs = {
+            a: cfg('BEAAVCDLA272419', 'ANACVCDLP272418'),
+            b: cfg('FO4NHN4N2501441', 'HOA1NPN3N210791'),
+            c: cfg('FO4NHN4N2502450', 'HOA1NPN3N210791'),
+            d: { val: 'no json' } as ioBroker.State,
+            e: null,
+        };
+        expect(packsFromDiscovery(configs, 'ANACVCDLP272418')).to.deep.equal(['BEAAVCDLA272419']);
+        expect(packsFromDiscovery(configs, 'HOA1NPN3N210791')).to.deep.equal(['FO4NHN4N2501441', 'FO4NHN4N2502450']);
+    });
+});

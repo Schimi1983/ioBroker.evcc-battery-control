@@ -1,0 +1,151 @@
+{
+  "common": {
+    "name": "evcc-battery-control",
+    "version": "0.0.1",
+    "news": {
+      "0.0.1": {
+        "en": "initial release",
+        "de": "Erstveröffentlichung",
+        "ru": "Первоначальный выпуск",
+        "pt": "lançamento inicial",
+        "nl": "Eerste uitgave",
+        "fr": "Première version",
+        "it": "Versione iniziale",
+        "es": "Versión inicial",
+        "pl": "Pierwsze wydanie",
+        "uk": "Початковий випуск",
+        "zh-cn": "首次发布"
+      }
+    },
+    "titleLang": {
+      "en": "evcc Battery Control",
+      "de": "evcc Akkusteuerung",
+      "ru": "evcc управление аккумулятором",
+      "pt": "evcc controle de bateria",
+      "nl": "evcc batterijbesturing",
+      "fr": "evcc contrôle de batterie",
+      "it": "evcc controllo batteria",
+      "es": "evcc control de batería",
+      "pl": "evcc sterowanie akumulatorem",
+      "uk": "evcc керування акумулятором",
+      "zh-cn": "evcc 电池控制"
+    },
+    "desc": {
+      "en": "Zero feed-in for one or more home batteries at the grid meter, controlled by evcc's battery modes and optimizer - also works without evcc",
+      "de": "Nulleinspeisung für einen oder mehrere Hausakkus am Netzzähler, gesteuert über die Akkumodi und den Optimizer von evcc – funktioniert auch ohne evcc",
+      "ru": "Регулирование нулевой подачи в сеть для одного или нескольких домашних аккумуляторов по сетевому счётчику, опционально с режимами evcc",
+      "pt": "Controle de injeção zero para uma ou mais baterias domésticas no medidor da rede, opcionalmente com os modos de bateria do evcc",
+      "nl": "Nul-teruglevering-regeling voor een of meer thuisbatterijen aan de netmeter, optioneel met de batterijmodi van evcc",
+      "fr": "Régulation d'injection zéro pour une ou plusieurs batteries domestiques au compteur réseau, avec les modes batterie evcc en option",
+      "it": "Regolazione a immissione zero per una o più batterie domestiche al contatore di rete, opzionalmente con le modalità batteria di evcc",
+      "es": "Control de inyección cero para una o varias baterías domésticas en el contador de red, opcionalmente con los modos de batería de evcc",
+      "pl": "Regulacja zerowego oddawania do sieci dla jednego lub kilku akumulatorów domowych przy liczniku sieciowym, opcjonalnie z trybami evcc",
+      "uk": "Регулювання нульової подачі в мережу для одного або кількох домашніх акумуляторів за мережевим лічильником, опційно з режимами evcc",
+      "zh-cn": "在电网电表处为一个或多个家用电池实现零馈网控制，可选 evcc 电池模式"
+    },
+    "authors": [
+      "Schimi <github@world-mg.de>"
+    ],
+    "keywords": [
+      "battery",
+      "home battery",
+      "zero feed-in",
+      "nulleinspeisung",
+      "evcc",
+      "energy storage",
+      "balcony power plant",
+      "zendure"
+    ],
+    "licenseInformation": {
+      "type": "free",
+      "license": "MIT"
+    },
+    "platform": "Javascript/Node.js",
+    "icon": "evcc-battery-control.png",
+    "enabled": true,
+    "extIcon": "https://raw.githubusercontent.com/Schimi1983/ioBroker.evcc-battery-control/main/admin/evcc-battery-control.png",
+    "readme": "https://github.com/Schimi1983/ioBroker.evcc-battery-control/blob/main/README.md",
+    "loglevel": "info",
+    "tier": 3,
+    "mode": "daemon",
+    "type": "energy",
+    "compact": true,
+    "connectionType": "local",
+    "dataSource": "push",
+    "adminUI": {
+      "config": "json"
+    },
+    "dependencies": [
+      {
+        "js-controller": ">=6.0.11"
+      }
+    ],
+    "globalDependencies": [
+      {
+        "admin": ">=7.6.20"
+      }
+    ]
+  },
+  "native": {
+    "gridStateId": "",
+    "intervalSec": 2,
+    "useEvcc": false,
+    "evccBase": "mqtt.0.evcc",
+    "evccBatteryIndex": 1,
+    "zendureDevices": [],
+    "zendureSmartMode": true,
+    "genericDevices": [],
+    "kp": 0.3,
+    "ki": 0.1,
+    "deadbandW": 15,
+    "autoTune": true
+  },
+  "objects": [],
+  "instanceObjects": [
+    {
+      "_id": "info",
+      "type": "channel",
+      "common": {
+        "name": {
+          "en": "Information",
+          "de": "Informationen",
+          "ru": "Информация",
+          "pt": "Informações",
+          "nl": "Informatie",
+          "fr": "Informations",
+          "it": "Informazioni",
+          "es": "Información",
+          "pl": "Informacje",
+          "uk": "Інформація",
+          "zh-cn": "信息"
+        }
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.connection",
+      "type": "state",
+      "common": {
+        "role": "indicator.connected",
+        "name": {
+          "en": "Batteries reachable",
+          "de": "Akkus erreichbar",
+          "ru": "Аккумуляторы доступны",
+          "pt": "Baterias acessíveis",
+          "nl": "Batterijen bereikbaar",
+          "fr": "Batteries joignables",
+          "it": "Batterie raggiungibili",
+          "es": "Baterías accesibles",
+          "pl": "Akumulatory osiągalne",
+          "uk": "Акумулятори доступні",
+          "zh-cn": "电池可访问"
+        },
+        "type": "boolean",
+        "read": true,
+        "write": false,
+        "def": false
+      },
+      "native": {}
+    }
+  ]
+}
