@@ -1,0 +1,5 @@
+chore: release v0.2.0
+
+- (Schimi1983) The capacity is no longer learned: enter the usable capacity of the whole device with its unit (kWh or Wh, comma or point).
+- (Schimi1983) The self test no longer reports `switchTime` (it was always 0); its folder now says that the results are needed.
+- (Schimi1983) Settings page translated into all languages; evcc example with `minsoc`, `maxsoc` and `batterymodes`.

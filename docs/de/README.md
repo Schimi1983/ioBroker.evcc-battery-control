@@ -10,7 +10,7 @@ Verbindet deine Hausakkus mit [evcc](https://evcc.io) und hält die Leistung an 
 
 - Einen **Netzzähler** in ioBroker, der die Leistung am Hausanschluss in Watt zeigt: **positiv = Bezug, negativ = Einspeisung** (z. B. Gesamtleistung des Shelly 3EM). Zeigt dein Zähler es andersherum, hakst du daneben **Vorzeichen umkehren** an.
 - Einen oder mehrere **Akkus, deren Leistung sich in ioBroker einstellen lässt**:
-    - **Zendure** (SolarFlow 2400 AC / AC+, 800 Pro, Hyper 2000 …) lokal per MQTT angebunden, oder
+    - **Zendure** (SolarFlow 2400 AC / AC+, 800 Pro, Hyper 2000 …) lokal per MQTT angebunden: In der Zendure-App die lokale MQTT-Verbindung (Home Assistant) einschalten und auf einen MQTT-Broker in ioBroker zeigen lassen (z. B. den MQTT-Adapter als Server). Der Adapter nutzt nur diese Schnittstelle – keine Cloud, kein Zendure-Konto. Zendure kann sie mit einem Firmware-Update ändern, oder
     - **jeder andere Akku**, dessen Adapter einen Sollwert anbietet (ein Wert + Laden / − Entladen oder je ein Wert für Lade- und Entladeleistung) und den Ladestand liefert.
 - Optional: **evcc**, per MQTT mit ioBroker verbunden.
 

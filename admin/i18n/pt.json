@@ -15,7 +15,7 @@
     "label_intervalSec": "Ciclo de regulação (segundos)",
     "help_intervalSec": "2 segundos servem para a maioria das instalações",
     "text_safety": "Segurança: se o contador da rede deixar de fornecer valores, o adaptador coloca as baterias em 0 W. Quando o adaptador para, as baterias também são colocadas em 0 W.",
-    "text_zendure": "Dispositivos Zendure ligados localmente por MQTT (p. ex. SolarFlow 2400 AC, 800 Pro, Hyper 2000). Adicione uma linha com + e escolha o dispositivo na lista. A lista só é preenchida enquanto a instância está em execução.",
+    "text_zendure": "Dispositivos Zendure ligados localmente por MQTT (p. ex. SolarFlow 2400 AC, 800 Pro, Hyper 2000). Adicione uma linha com + e escolha o dispositivo na lista. A lista só é preenchida enquanto a instância está em execução. O MQTT local tem de estar ativado na app Zendure.",
     "label_zendureDevices": "Dispositivos Zendure",
     "col_enabled": "Ativo",
     "col_name": "Nome",

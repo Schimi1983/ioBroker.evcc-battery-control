@@ -15,7 +15,7 @@
     "label_intervalSec": "Control cycle (seconds)",
     "help_intervalSec": "2 seconds fits most systems",
     "text_safety": "Safety: if the grid meter stops delivering values, the adapter sets the batteries to 0 W. When the adapter stops, the batteries are set to 0 W as well.",
-    "text_zendure": "Zendure devices connected locally via MQTT (e.g. SolarFlow 2400 AC, 800 Pro, Hyper 2000). Add a line with + and choose the device from the list. The list only fills while the instance is running.",
+    "text_zendure": "Zendure devices connected locally via MQTT (e.g. SolarFlow 2400 AC, 800 Pro, Hyper 2000). Add a line with + and choose the device from the list. The list only fills while the instance is running. Local MQTT has to be switched on in the Zendure app.",
     "label_zendureDevices": "Zendure devices",
     "col_enabled": "Active",
     "col_name": "Name",

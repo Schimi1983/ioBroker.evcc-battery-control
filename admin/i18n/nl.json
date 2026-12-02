@@ -15,7 +15,7 @@
     "label_intervalSec": "Regelcyclus (seconden)",
     "help_intervalSec": "2 seconden past bij de meeste installaties",
     "text_safety": "Veiligheid: levert de netmeter geen waarden meer, dan zet de adapter de accu's op 0 W. Ook bij het stoppen van de adapter worden de accu's op 0 W gezet.",
-    "text_zendure": "Zendure-apparaten die lokaal via MQTT verbonden zijn (bijv. SolarFlow 2400 AC, 800 Pro, Hyper 2000). Voeg met + een regel toe en kies het apparaat uit de lijst. De lijst vult zich alleen terwijl de instantie draait.",
+    "text_zendure": "Zendure-apparaten die lokaal via MQTT verbonden zijn (bijv. SolarFlow 2400 AC, 800 Pro, Hyper 2000). Voeg met + een regel toe en kies het apparaat uit de lijst. De lijst vult zich alleen terwijl de instantie draait. Lokale MQTT moet in de Zendure-app ingeschakeld zijn.",
     "label_zendureDevices": "Zendure-apparaten",
     "col_enabled": "Actief",
     "col_name": "Naam",

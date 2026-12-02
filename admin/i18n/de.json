@@ -15,7 +15,7 @@
     "label_intervalSec": "Regeltakt (Sekunden)",
     "help_intervalSec": "2 Sekunden passen für die meisten Anlagen",
     "text_safety": "Sicherheit: Liefert der Netzzähler keine Werte mehr, stellt der Adapter die Akkus auf 0 W. Beim Beenden des Adapters ebenfalls.",
-    "text_zendure": "Zendure-Geräte, die lokal per MQTT angebunden sind (z. B. SolarFlow 2400 AC, 800 Pro, Hyper 2000). Mit + eine Zeile anlegen und das Gerät aus der Liste wählen. Die Liste füllt sich nur, wenn die Instanz läuft.",
+    "text_zendure": "Zendure-Geräte, die lokal per MQTT angebunden sind (z. B. SolarFlow 2400 AC, 800 Pro, Hyper 2000). Mit + eine Zeile anlegen und das Gerät aus der Liste wählen. Die Liste füllt sich nur, wenn die Instanz läuft. Dafür muss in der Zendure-App die lokale MQTT-Verbindung eingeschaltet sein.",
     "label_zendureDevices": "Zendure-Geräte",
     "col_enabled": "Aktiv",
     "col_name": "Name",

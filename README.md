@@ -21,7 +21,7 @@ Connects your home batteries with [evcc](https://evcc.io) and keeps the power at
 
 - A **grid meter** in ioBroker that shows the power at the house connection in watts: **positive = drawing from the grid, negative = feeding in** (e.g. Shelly 3EM "total power"). If your meter shows it the other way round, tick **Invert sign** next to it.
 - One or more **batteries whose power can be set in ioBroker**:
-    - **Zendure** (SolarFlow 2400 AC / AC+, 800 Pro, Hyper 2000 …) connected locally via MQTT, or
+    - **Zendure** (SolarFlow 2400 AC / AC+, 800 Pro, Hyper 2000 …) connected locally via MQTT: switch on the local MQTT connection (Home Assistant) in the Zendure app and let it point to an MQTT broker in ioBroker (e.g. the MQTT adapter as server). The adapter only uses this interface - no cloud, no Zendure account. Zendure can change it with a firmware update, or
     - **any other battery** whose adapter offers a setpoint (one value + charge / − discharge, or one value each for charge and discharge power) and the state of charge.
 - Optional: **evcc** connected to ioBroker via MQTT.
 
@@ -158,6 +158,10 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) README and settings: local MQTT has to be switched on in the Zendure app.
+
 ### 0.2.0 (2026-12-02)
 
 - (Schimi1983) The capacity is no longer learned: enter the usable capacity of the whole device with its unit (kWh or Wh, comma or point).

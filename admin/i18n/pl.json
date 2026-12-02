@@ -15,7 +15,7 @@
     "label_intervalSec": "Cykl regulacji (sekundy)",
     "help_intervalSec": "2 sekundy pasują do większości instalacji",
     "text_safety": "Bezpieczeństwo: gdy licznik sieciowy przestaje dostarczać wartości, adapter ustawia akumulatory na 0 W. Przy zatrzymaniu adaptera akumulatory również są ustawiane na 0 W.",
-    "text_zendure": "Urządzenia Zendure połączone lokalnie przez MQTT (np. SolarFlow 2400 AC, 800 Pro, Hyper 2000). Dodaj wiersz przyciskiem + i wybierz urządzenie z listy. Lista wypełnia się tylko, gdy instancja działa.",
+    "text_zendure": "Urządzenia Zendure połączone lokalnie przez MQTT (np. SolarFlow 2400 AC, 800 Pro, Hyper 2000). Dodaj wiersz przyciskiem + i wybierz urządzenie z listy. Lista wypełnia się tylko, gdy instancja działa. Lokalne MQTT musi być włączone w aplikacji Zendure.",
     "label_zendureDevices": "Urządzenia Zendure",
     "col_enabled": "Aktywne",
     "col_name": "Nazwa",

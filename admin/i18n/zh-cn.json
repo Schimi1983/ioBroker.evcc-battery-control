@@ -15,7 +15,7 @@
     "label_intervalSec": "调节周期（秒）",
     "help_intervalSec": "2 秒适合大多数系统",
     "text_safety": "安全：如果电网电表不再提供数值，适配器会将电池设为 0 W。适配器停止时，电池也会被设为 0 W。",
-    "text_zendure": "通过 MQTT 本地连接的 Zendure 设备（例如 SolarFlow 2400 AC、800 Pro、Hyper 2000）。用 + 添加一行并从列表中选择设备。仅在实例运行时列表才会填充。",
+    "text_zendure": "通过 MQTT 本地连接的 Zendure 设备（例如 SolarFlow 2400 AC、800 Pro、Hyper 2000）。用 + 添加一行并从列表中选择设备。仅在实例运行时列表才会填充。 需要在 Zendure 应用中开启本地 MQTT。",
     "label_zendureDevices": "Zendure 设备",
     "col_enabled": "启用",
     "col_name": "名称",
