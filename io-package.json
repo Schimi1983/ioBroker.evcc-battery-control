@@ -1,9 +1,9 @@
 {
   "common": {
     "name": "evcc-battery-control",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "news": {
-      "NEXT": {
+      "0.1.1": {
         "en": "Grid meter: new option \"Invert sign\"; a meter with swapped sign is detected via evcc and the batteries are stopped\nLearning the capacity: a measurement is completed when the battery is (almost) full or empty and is kept when the adapter stops\nCell voltage warning only for a lasting difference in the middle range (no more warnings while the battery is full)\nSettings and README: how to support the development",
         "de": "Netzzähler: neue Option „Vorzeichen umkehren“; ein Zähler mit vertauschtem Vorzeichen wird über evcc erkannt und die Akkus werden gestoppt\nKapazität lernen: eine Messung wird abgeschlossen, sobald der Akku (fast) voll oder leer ist, und bleibt beim Stoppen des Adapters erhalten\nWarnung zur Zellspannung nur noch bei dauerhafter Abweichung im mittleren Ladebereich (keine Warnungen mehr bei vollem Akku)\nEinstellungen und README: wie man die Entwicklung unterstützen kann",
         "ru": "Счётчик сети: новая опция «Инвертировать знак»; счётчик с перепутанным знаком распознаётся через evcc, и аккумуляторы останавливаются\nОпределение ёмкости: измерение завершается, когда аккумулятор (почти) полон или пуст, и сохраняется при остановке адаптера\nПредупреждение о напряжении ячеек только при длительной разнице в среднем диапазоне заряда\nНастройки и README: как поддержать разработку",
