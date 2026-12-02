@@ -71,10 +71,10 @@ Alle Werte stehen im Objektbaum unter `evcc-battery-control.0`:
 
 Jeder Akku reagiert unterschiedlich schnell – ein lokal angebundenes Gerät in Sekunden, ein über die Cloud gesteuerter Akku viel langsamer. Das Einmessen misst das, und der Adapter stellt die Regelung danach passend zum **langsamsten** Akku ein, damit sie nicht schwingt.
 
-1. Einen ruhigen Moment wählen: nicht kochen, waschen oder das Auto laden, evcc nicht in einem festen Modus (z. B. Netzladen).
+1. Einen ruhigen Moment wählen: nicht kochen, waschen oder das Auto laden. Hält evcc den Akku in einem festen Modus (z. B. hold), `control.followOptimizer` für den Test aus- und danach wieder einschalten.
 2. `devices.<Name>.test.start` drücken (ein Akku nach dem anderen).
 3. Der Akku lädt und entlädt ein paarmal mit kleiner Leistung (bis 400 W, höchstens die Hälfte dessen, was er kann); die anderen Akkus behalten ihre Leistung. Das dauert etwa 5–10 Minuten. `devices.<Name>.test.state` zeigt den Fortschritt.
-4. Die Ergebnisse stehen unter `devices.<Name>.test.*`. Sind **alle** Akkus eingemessen, nutzt die Regelung sie automatisch (`status.tuning`).
+4. Die Ergebnisse stehen unter `devices.<Name>.test.*`. Sind **alle** Akkus eingemessen, nutzt die Regelung sie automatisch (`status.tuning`). Den Ordner nicht löschen: ohne die Ergebnisse nimmt die Regelung wieder den Wert aus den Einstellungen.
 
 | Ergebnis | Bedeutung |
 |---|---|
@@ -82,7 +82,6 @@ Jeder Akku reagiert unterschiedlich schnell – ein lokal angebundenes Gerät in
 | `responseTime` | Sekunden, bis der Zähler etwa zwei Drittel zeigt – damit wird die Regelung eingestellt |
 | `settleTime` | Sekunden bis 90 % |
 | `gain` | wie viel der befohlenen Leistung am Zähler ankommt (etwa 100 % ist richtig; deutlich weniger: Grenzen, Einheit oder Vorzeichen prüfen) |
-| `switchTime` | Sekunden für einen Wechsel zwischen Laden und Entladen (0 = keiner nötig) |
 
 Der Test bricht von selbst ab, wenn mehrmals ein Verbraucher dazwischenfunkt, der Netzzähler nicht plausibel ist, evcc einen festen Modus verlangt oder die Regelung ausgeschaltet wird. `devices.<Name>.test.stop` bricht ihn von Hand ab. Nach einem Firmware-Update oder einem neuen Netzzähler wiederholen.
 

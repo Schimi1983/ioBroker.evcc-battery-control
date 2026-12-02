@@ -83,10 +83,10 @@ All values are in the object tree under `evcc-battery-control.0`:
 
 Every battery reacts with a different delay - a local device within seconds, a battery controlled via a cloud much slower. The self test measures this, and the adapter then sets up the control to suit the **slowest** battery, so it does not oscillate.
 
-1. Choose a quiet moment: no cooking, washing or car charging, and evcc not in a fixed mode (e.g. grid charging).
+1. Choose a quiet moment: no cooking, washing or car charging. If evcc keeps the battery in a fixed mode (e.g. hold), switch `control.followOptimizer` off for the test and on again afterwards.
 2. Press `devices.<name>.test.start` (one battery after another).
 3. The battery charges and discharges a few times with a small power (up to 400 W, at most half of what it can do); the other batteries keep their power. This takes about 5–10 minutes. `devices.<name>.test.state` shows the progress.
-4. The results are in `devices.<name>.test.*`. Once **all** batteries are measured, the control uses them automatically (`status.tuning`).
+4. The results are in `devices.<name>.test.*`. Once **all** batteries are measured, the control uses them automatically (`status.tuning`). Do not delete this folder: without the results the control falls back to the value from the settings.
 
 | Result | Meaning |
 |---|---|
@@ -94,7 +94,6 @@ Every battery reacts with a different delay - a local device within seconds, a b
 | `responseTime` | seconds until the meter shows about two thirds - the control is tuned with this value |
 | `settleTime` | seconds until 90 % |
 | `gain` | how much of the commanded power arrives at the meter (about 100 % is right; much less: check limits, units or sign) |
-| `switchTime` | seconds for a switch between charging and discharging (0 = none was needed) |
 
 The test stops on its own if a consumer switches on several times, the grid meter is not plausible, evcc requests a fixed mode or the control is switched off. `devices.<name>.test.stop` stops it by hand. Repeat it after a firmware update or when you change the grid meter.
 
@@ -124,12 +123,19 @@ meters:
       source: mqtt
       topic: evcc-battery-control/0/evcc/soc
     capacity: 5.76 # kWh, see evcc-battery-control.0.evcc.capacity
+    minsoc:
+      source: mqtt
+      topic: evcc-battery-control/0/evcc/minSoc
+    maxsoc:
+      source: mqtt
+      topic: evcc-battery-control/0/evcc/maxSoc
     batterymode:
       source: mqtt
       topic: evcc-battery-control/0/control/evccMode
+    batterymodes: [normal, hold, charge, holdcharge, discharge]
 ```
 
-The topics depend on the settings of your MQTT adapter. If evcc complains that the battery mode has no supported modes, declare the modes as described in the evcc documentation (`batterymodes`).
+The topics depend on the settings of your MQTT adapter. `batterymodes` tells evcc which modes the battery offers (needed for an MQTT battery mode, see the [evcc documentation](https://docs.evcc.io/en/user-defined-devices)). Remove `discharge` if your device must not feed into the grid.
 
 Further values for evcc: `evcc.maxChargePower`, `evcc.maxDischargePower`, `evcc.minSoc`, `evcc.maxSoc`, `evcc.pvPower`.
 
@@ -155,6 +161,8 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 ### **WORK IN PROGRESS**
 
 - (Schimi1983) The capacity is no longer learned: enter the usable capacity of the whole device with its unit (kWh or Wh, comma or point).
+- (Schimi1983) The self test no longer reports `switchTime` (it was always 0); its folder now says that the results are needed.
+- (Schimi1983) Settings page translated into all languages; evcc example with `minsoc`, `maxsoc` and `batterymodes`.
 
 ### 0.1.1 (2026-12-02)
 

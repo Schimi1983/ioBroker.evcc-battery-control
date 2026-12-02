@@ -23,6 +23,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var utils = __toESM(require("@iobroker/adapter-core"));
 var import_capacity = require("./lib/capacity");
+var import_controlStates = require("./lib/controlStates");
 var import_discovery = require("./lib/discovery");
 var import_controller = require("./lib/controller");
 var import_generic = require("./lib/drivers/generic");
@@ -237,13 +238,6 @@ function deviceStates(name) {
       unit: "%"
     },
     {
-      id: `${t}.switchTime`,
-      name: { en: "Time for a switch charge/discharge", de: "Dauer Wechsel Laden/Entladen" },
-      type: "number",
-      role: "value.interval",
-      unit: "s"
-    },
-    {
       id: `${t}.stepPower`,
       name: { en: "Test step", de: "Pr\xFCfsprung" },
       type: "number",
@@ -432,7 +426,10 @@ class BatteryControl extends utils.Adapter {
       deadbandW: cfg.deadbandW >= 0 ? cfg.deadbandW : import_params.DEFAULT_PARAMS.deadbandW,
       intervalMs: Math.min(10, Math.max(1, cfg.intervalSec || 2)) * 1e3
     };
-    const zendure = ((_a = cfg.zendureDevices) != null ? _a : []).filter((d) => d.enabled).map((d) => d.device ? { ...d, ...(0, import_discovery.splitZendureDevice)(d.device) } : d);
+    const zendure = ((_a = cfg.zendureDevices) != null ? _a : []).filter((d) => d.enabled).map((d) => {
+      var _a2;
+      return { ...d, ...(0, import_discovery.splitZendureDevice)((_a2 = d.device) != null ? _a2 : "") };
+    });
     const generic = ((_b = cfg.genericDevices) != null ? _b : []).filter((d) => d.enabled);
     const problems = this.validate(zendure, generic);
     if (problems.length) {
@@ -575,7 +572,13 @@ class BatteryControl extends utils.Adapter {
       await this.extendObject(`devices.${name}`, { type: "channel", common: { name }, native: {} });
       await this.extendObject(`devices.${name}.test`, {
         type: "channel",
-        common: { name: { en: "Self test", de: "Einmessen" } },
+        common: {
+          // The stored results give the control tuning after a restart, so the name warns against deleting.
+          name: {
+            en: "Self test (results are needed by the control, do not delete)",
+            de: "Einmessen (Ergebnisse werden f\xFCr die Regelung gebraucht, nicht l\xF6schen)"
+          }
+        },
         native: {}
       });
     }
@@ -705,7 +708,6 @@ class BatteryControl extends utils.Adapter {
         responseTimeS,
         settleTimeS: await num("settleTime"),
         gainPct: await num("gain"),
-        switchTimeS: await num("switchTime"),
         stepW: await num("stepPower")
       });
     }
@@ -749,35 +751,19 @@ class BatteryControl extends utils.Adapter {
    * @returns the value as stored (after clamping), undefined if the id is unknown
    */
   applySetting(id, val) {
-    const asBool = val !== false && val !== 0 && val !== "false" && val !== "0" && val !== null;
     switch (id) {
       case "control.enabled":
-        this.settings.enabled = asBool;
-        return asBool;
+        this.settings.enabled = (0, import_controlStates.parseSwitch)(val);
+        return this.settings.enabled;
       case "control.followOptimizer":
-        this.settings.followOptimizer = asBool;
-        return asBool;
-      case "control.switchThreshold": {
-        const n = Number(val);
-        const w = Number.isFinite(n) ? Math.max(import_params.SWITCH_THRESHOLD_MIN_W, Math.min(import_params.SWITCH_THRESHOLD_MAX_W, n)) : 100;
-        this.settings.switchThresholdW = w;
-        return w;
-      }
-      case "control.evccMode": {
-        const byName = {
-          normal: 1,
-          hold: 2,
-          holddischarge: 2,
-          charge: 3,
-          holdcharge: 4,
-          discharge: 5
-        };
-        const text = typeof val === "string" ? val.trim().toLowerCase() : "";
-        const n = text in byName ? byName[text] : Math.round(Number(val));
-        const m = n >= 1 && n <= 5 ? n : 1;
-        this.settings.evccMode = m;
-        return m;
-      }
+        this.settings.followOptimizer = (0, import_controlStates.parseSwitch)(val);
+        return this.settings.followOptimizer;
+      case "control.switchThreshold":
+        this.settings.switchThresholdW = (0, import_controlStates.parseSwitchThreshold)(val);
+        return this.settings.switchThresholdW;
+      case "control.evccMode":
+        this.settings.evccMode = (0, import_controlStates.parseEvccMode)(val);
+        return this.settings.evccMode;
       default:
         return void 0;
     }
@@ -959,7 +945,7 @@ class BatteryControl extends utils.Adapter {
       return;
     }
     if (id.startsWith(`${this.namespace}.control.`)) {
-      if (!state || state.ack && state.from === `system.adapter.${this.namespace}`) {
+      if (!state || (0, import_controlStates.isOwnConfirmation)(state, this.namespace)) {
         return;
       }
       const rel = id.substring(this.namespace.length + 1);

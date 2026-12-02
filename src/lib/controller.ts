@@ -847,7 +847,6 @@ export class BatteryController {
             this.publish(`${b}.responseTime`, r.responseTimeS);
             this.publish(`${b}.settleTime`, r.settleTimeS);
             this.publish(`${b}.gain`, r.gainPct);
-            this.publish(`${b}.switchTime`, r.switchTimeS);
             this.publish(`${b}.stepPower`, r.stepW);
             this.publish(`${b}.lastRun`, Date.now());
             this.publish(
@@ -855,7 +854,7 @@ export class BatteryController {
                 `finished: response ${r.responseTimeS} s, dead time ${r.deadTimeS} s, gain ${r.gainPct} %`,
             );
             this.io.log.info(
-                `Self test of ${d.name} finished: dead time ${r.deadTimeS} s, response (63 %) ${r.responseTimeS} s, 90 % after ${r.settleTimeS} s, gain ${r.gainPct} %${r.switchTimeS ? `, direction switch ${r.switchTimeS} s` : ''}.`,
+                `Self test of ${d.name} finished: dead time ${r.deadTimeS} s, response (63 %) ${r.responseTimeS} s, 90 % after ${r.settleTimeS} s, gain ${r.gainPct} %.`,
             );
             if (r.gainPct < 80 || r.gainPct > 120) {
                 this.io.log.warn(

@@ -8,8 +8,6 @@ export interface SelfTestResult {
     settleTimeS: number;
     /** Step seen at the meter / commanded step [%] (100 = the device delivers exactly what it is told). */
     gainPct: number;
-    /** Time from the request until a direction switch was done and the new power commanded (0 = no switch). */
-    switchTimeS: number;
     /** Step size used [W]. */
     stepW: number;
 }
@@ -92,8 +90,6 @@ export class SelfTest {
     private baseline = 0;
     /** Time the step command was actually given to the device (after a possible direction switch). */
     private commandAt = 0;
-    private requestAt = 0;
-    private switchMs = 0;
     private reached: { dead?: number; response?: number; settle?: number } = {};
     private readonly samples: Record<string, StepSample[]> = { 1: [], '-1': [] };
     private disturbed = 0;
@@ -250,7 +246,6 @@ export class SelfTest {
                 if (recent.length >= 2 && spread <= limit) {
                     this.baseline = median(recent.map(v => v.w));
                     this.toPhase('step', now);
-                    this.requestAt = now;
                     this.commandAt = 0;
                     this.lastCommandChange = now;
                 }
@@ -260,7 +255,6 @@ export class SelfTest {
                 if (this.commandAt === 0 && applied) {
                     // The step only starts when the device took the command (a direction switch may take a while).
                     this.commandAt = now;
-                    this.switchMs = Math.max(this.switchMs, now - this.requestAt > 3000 ? now - this.requestAt : 0);
                 }
                 this.statusText = `${label} step ${this.rep + 1}/${this.params.repeats}: ${this.stepW} W, waiting for the meter`;
                 if (this.commandAt > 0 && now - this.commandAt > this.params.stepTimeoutMs) {
@@ -337,7 +331,6 @@ export class SelfTest {
             responseTimeS: s(median(all.map(x => x.responseMs))),
             settleTimeS: s(median(all.map(x => x.settleMs))),
             gainPct: Math.round(median(all.map(x => x.gain)) * 100),
-            switchTimeS: s(this.switchMs),
             stepW: this.stepW,
         };
     }

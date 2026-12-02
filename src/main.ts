@@ -4,6 +4,7 @@
 import * as utils from '@iobroker/adapter-core';
 import { capacityProblem } from './lib/capacity';
 import type { GenericDeviceConfig, ZendureDeviceConfig } from './lib/config';
+import { isOwnConfirmation, parseEvccMode, parseSwitch, parseSwitchThreshold } from './lib/controlStates';
 import { type Choice, evccBatteryChoices, evccChoices, splitZendureDevice, zendureChoices } from './lib/discovery';
 import { BatteryController, type RuntimeSettings } from './lib/controller';
 import type { BatteryDriver } from './lib/drivers/driver';
@@ -244,13 +245,6 @@ function deviceStates(name: string): OwnState[] {
             unit: '%',
         },
         {
-            id: `${t}.switchTime`,
-            name: { en: 'Time for a switch charge/discharge', de: 'Dauer Wechsel Laden/Entladen' },
-            type: 'number',
-            role: 'value.interval',
-            unit: 's',
-        },
-        {
             id: `${t}.stepPower`,
             name: { en: 'Test step', de: 'Prüfsprung' },
             type: 'number',
@@ -456,10 +450,10 @@ class BatteryControl extends utils.Adapter {
             intervalMs: Math.min(10, Math.max(1, cfg.intervalSec || 2)) * 1000,
         };
 
-        // The settings store the chosen device as one value; older entries may still have both fields.
+        // The settings store the chosen device as one value "<MQTT folder>.<serial number>".
         const zendure = (cfg.zendureDevices ?? [])
             .filter(d => d.enabled)
-            .map(d => (d.device ? { ...d, ...splitZendureDevice(d.device) } : d));
+            .map(d => ({ ...d, ...splitZendureDevice(d.device ?? '') }));
         const generic = (cfg.genericDevices ?? []).filter(d => d.enabled);
         const problems = this.validate(zendure, generic);
         if (problems.length) {
@@ -612,7 +606,13 @@ class BatteryControl extends utils.Adapter {
             await this.extendObject(`devices.${name}`, { type: 'channel', common: { name }, native: {} });
             await this.extendObject(`devices.${name}.test`, {
                 type: 'channel',
-                common: { name: { en: 'Self test', de: 'Einmessen' } },
+                common: {
+                    // The stored results give the control tuning after a restart, so the name warns against deleting.
+                    name: {
+                        en: 'Self test (results are needed by the control, do not delete)',
+                        de: 'Einmessen (Ergebnisse werden für die Regelung gebraucht, nicht löschen)',
+                    },
+                },
                 native: {},
             });
         }
@@ -743,7 +743,6 @@ class BatteryControl extends utils.Adapter {
                 responseTimeS,
                 settleTimeS: await num('settleTime'),
                 gainPct: await num('gain'),
-                switchTimeS: await num('switchTime'),
                 stepW: await num('stepPower'),
             });
         }
@@ -789,38 +788,19 @@ class BatteryControl extends utils.Adapter {
      * @returns the value as stored (after clamping), undefined if the id is unknown
      */
     private applySetting(id: string, val: ioBroker.StateValue): ioBroker.StateValue | undefined {
-        const asBool = val !== false && val !== 0 && val !== 'false' && val !== '0' && val !== null;
         switch (id) {
             case 'control.enabled':
-                this.settings.enabled = asBool;
-                return asBool;
+                this.settings.enabled = parseSwitch(val);
+                return this.settings.enabled;
             case 'control.followOptimizer':
-                this.settings.followOptimizer = asBool;
-                return asBool;
-            case 'control.switchThreshold': {
-                const n = Number(val);
-                const w = Number.isFinite(n)
-                    ? Math.max(SWITCH_THRESHOLD_MIN_W, Math.min(SWITCH_THRESHOLD_MAX_W, n))
-                    : 100;
-                this.settings.switchThresholdW = w;
-                return w;
-            }
-            case 'control.evccMode': {
-                // evcc publishes numbers; names are accepted as well (e.g. set by hand or by a script).
-                const byName: Record<string, number> = {
-                    normal: 1,
-                    hold: 2,
-                    holddischarge: 2,
-                    charge: 3,
-                    holdcharge: 4,
-                    discharge: 5,
-                };
-                const text = typeof val === 'string' ? val.trim().toLowerCase() : '';
-                const n = text in byName ? byName[text] : Math.round(Number(val));
-                const m = n >= 1 && n <= 5 ? n : 1;
-                this.settings.evccMode = m;
-                return m;
-            }
+                this.settings.followOptimizer = parseSwitch(val);
+                return this.settings.followOptimizer;
+            case 'control.switchThreshold':
+                this.settings.switchThresholdW = parseSwitchThreshold(val);
+                return this.settings.switchThresholdW;
+            case 'control.evccMode':
+                this.settings.evccMode = parseEvccMode(val);
+                return this.settings.evccMode;
             default:
                 return undefined;
         }
@@ -1014,9 +994,7 @@ class BatteryControl extends utils.Adapter {
             return;
         }
         if (id.startsWith(`${this.namespace}.control.`)) {
-            // The MQTT adapter writes what evcc publishes (control.evccMode) with ack = true. So only the own
-            // confirmations are skipped, not every acknowledged value.
-            if (!state || (state.ack && state.from === `system.adapter.${this.namespace}`)) {
+            if (!state || isOwnConfirmation(state, this.namespace)) {
                 return;
             }
             const rel = id.substring(this.namespace.length + 1);

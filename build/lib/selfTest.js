@@ -73,8 +73,6 @@ class SelfTest {
   baseline = 0;
   /** Time the step command was actually given to the device (after a possible direction switch). */
   commandAt = 0;
-  requestAt = 0;
-  switchMs = 0;
   reached = {};
   samples = { 1: [], "-1": [] };
   disturbed = 0;
@@ -187,7 +185,6 @@ class SelfTest {
         if (recent.length >= 2 && spread <= limit) {
           this.baseline = median(recent.map((v) => v.w));
           this.toPhase("step", now);
-          this.requestAt = now;
           this.commandAt = 0;
           this.lastCommandChange = now;
         }
@@ -196,7 +193,6 @@ class SelfTest {
       case "step": {
         if (this.commandAt === 0 && applied) {
           this.commandAt = now;
-          this.switchMs = Math.max(this.switchMs, now - this.requestAt > 3e3 ? now - this.requestAt : 0);
         }
         this.statusText = `${label} step ${this.rep + 1}/${this.params.repeats}: ${this.stepW} W, waiting for the meter`;
         if (this.commandAt > 0 && now - this.commandAt > this.params.stepTimeoutMs) {
@@ -270,7 +266,6 @@ class SelfTest {
       responseTimeS: s(median(all.map((x) => x.responseMs))),
       settleTimeS: s(median(all.map((x) => x.settleMs))),
       gainPct: Math.round(median(all.map((x) => x.gain)) * 100),
-      switchTimeS: s(this.switchMs),
       stepW: this.stepW
     };
   }
