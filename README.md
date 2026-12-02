@@ -109,7 +109,7 @@ With evcc the batteries follow evcc's battery modes:
 | holdcharge | no charging, the home consumption is still covered |
 | discharge | discharge into the grid (the device must allow feeding back) |
 
-The adapter shows all batteries to evcc as **one** battery (`evcc-battery-control.0.evcc.*`). Let your MQTT adapter publish the states of `evcc-battery-control.0.*` and add a battery meter in evcc, for example:
+The adapter shows all batteries to evcc as **one** battery (`evcc-battery-control.0.evcc.*`): powers and capacities are added up, the charge level is the mean weighted by capacity (all count equally while a capacity is missing). Let your MQTT adapter publish the states of `evcc-battery-control.0.*` and add a battery meter in evcc, for example:
 
 ```yaml
 meters:
@@ -160,6 +160,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 -->
 ### **WORK IN PROGRESS**
 
+- (Schimi1983) Several batteries: while one capacity is missing, all count equally in the charge level for evcc (before, a battery without capacity hardly counted).
 - (Schimi1983) README and settings: local MQTT has to be switched on in the Zendure app.
 - (Schimi1983) Test libraries come from @iobroker/testing (repository checker W0063).
 - (Schimi1983) Zendure: smartMode is always switched on (the option is gone - without it every control step wears out the flash); with the IP address the adapter also checks it directly at the device.

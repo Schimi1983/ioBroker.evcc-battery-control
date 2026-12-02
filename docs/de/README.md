@@ -97,7 +97,7 @@ Mit evcc folgen die Akkus den Akkumodi von evcc:
 | holdcharge | nicht laden, der Hausverbrauch wird weiter gedeckt |
 | discharge | ins Netz entladen (das Gerät muss Rückspeisung erlauben) |
 
-Gegenüber evcc erscheinen alle Akkus als **ein** Akku (`evcc-battery-control.0.evcc.*`). Lass deinen MQTT-Adapter die Datenpunkte von `evcc-battery-control.0.*` veröffentlichen und lege in evcc einen Akkuzähler an – das Beispiel steht in der [englischen Anleitung](../../README.md#evcc). Die Topics hängen von den Einstellungen deines MQTT-Adapters ab.
+Gegenüber evcc erscheinen alle Akkus als **ein** Akku (`evcc-battery-control.0.evcc.*`): Leistungen und Kapazitäten werden addiert, der Ladestand ist der nach Kapazität gewichtete Mittelwert (solange eine Kapazität fehlt, zählen alle gleich). Lass deinen MQTT-Adapter die Datenpunkte von `evcc-battery-control.0.*` veröffentlichen und lege in evcc einen Akkuzähler an – das Beispiel steht in der [englischen Anleitung](../../README.md#evcc). Die Topics hängen von den Einstellungen deines MQTT-Adapters ab.
 
 ## Experten-Einstellungen
 

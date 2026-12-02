@@ -176,3 +176,90 @@ describe('BatteryController (closed loop)', () => {
         expect(published.get('evcc.capacity')).to.equal(2.88);
     });
 });
+
+describe('BatteryController (values for evcc with several batteries)', () => {
+    /**
+     * Runs one cycle with two batteries and returns the published values.
+     *
+     * @param a capacity, unit and SoC of battery A
+     * @param b capacity, unit and SoC of battery B
+     * @returns published values
+     */
+    function publishWith(
+        a: { capacity: number | string; soc: number },
+        b: { capacity: number | string; soc: number },
+    ): Map<string, ioBroker.StateValue> {
+        const clock = sinon.useFakeTimers({ now: 1_000_000, toFake: ['Date'] });
+        try {
+            const cache = new StateCache();
+            const published = new Map<string, ioBroker.StateValue>();
+            const t = Date.now();
+            const set = (id: string, val: number): void =>
+                cache.update(id, { val, ts: t, lc: t, ack: true, from: 'test', q: 0 });
+            set(GRID, 0);
+            const io: ControlIo = {
+                cache,
+                log: { info: () => undefined, debug: () => undefined, warn: () => undefined },
+                write: (id, val) => cache.setLocal(id, val),
+            };
+            const drivers = [
+                ['a', a],
+                ['b', b],
+            ].map(([name, v]) => {
+                const d = v as { capacity: number | string; soc: number };
+                set(`${String(name)}.soc`, d.soc);
+                set(`${String(name)}.set`, 0);
+                const cfg: GenericDeviceConfig = {
+                    enabled: true,
+                    name: String(name),
+                    socId: `${String(name)}.soc`,
+                    setpointMode: 'signed',
+                    setpointId: `${String(name)}.set`,
+                    setpointInvert: false,
+                    chargeId: '',
+                    dischargeId: '',
+                    powerId: '',
+                    powerInvert: false,
+                    maxChargeW: 1000,
+                    maxDischargeW: 1000,
+                    capacity: d.capacity,
+                    capacityUnit: 'kWh',
+                    minSoc: 10,
+                    maxSoc: 100,
+                };
+                return new GenericDriver(cfg, io, DEFAULT_PARAMS);
+            });
+            const settings: RuntimeSettings = {
+                enabled: true,
+                followOptimizer: true,
+                switchThresholdW: 100,
+                evccMode: 1,
+            };
+            const controller = new BatteryController(
+                drivers,
+                io,
+                DEFAULT_PARAMS,
+                { gridStateId: GRID, evccBase: '', evccBatteryIndex: 1, autoTune: true },
+                settings,
+                (id, val) => published.set(id, val),
+            );
+            controller.start();
+            clock.tick(2000);
+            controller.cycle();
+            return published;
+        } finally {
+            clock.restore();
+        }
+    }
+
+    it('weights the state of charge with the capacity', () => {
+        const p = publishWith({ capacity: 8, soc: 80 }, { capacity: 4, soc: 20 });
+        expect(p.get('evcc.soc')).to.equal(60);
+        expect(p.get('evcc.capacity')).to.equal(12);
+    });
+
+    it('counts all batteries equally while one capacity is missing', () => {
+        const p = publishWith({ capacity: 8, soc: 80 }, { capacity: '', soc: 20 });
+        expect(p.get('evcc.soc')).to.equal(50);
+    });
+});

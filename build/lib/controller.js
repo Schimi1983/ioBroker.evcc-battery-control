@@ -403,6 +403,7 @@ class BatteryController {
     let maxCap = 0;
     let capControllable = 0;
     let onlineCount = 0;
+    const equalWeights = this.drivers.some((d) => !(Number.isFinite(d.capacityWh) && d.capacityWh > 0));
     this.drivers.forEach((d, i) => {
       const s = status[i];
       if (!s) {
@@ -428,7 +429,7 @@ class BatteryController {
         return;
       }
       onlineCount++;
-      const weight = Number.isFinite(s.capacityWh) && s.capacityWh > 0 ? s.capacityWh : 1;
+      const weight = equalWeights ? 1 : s.capacityWh;
       cap += Number.isFinite(s.capacityWh) ? s.capacityWh : 0;
       socCap += s.soc * weight;
       weightSum += weight;

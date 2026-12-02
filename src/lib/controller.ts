@@ -482,6 +482,10 @@ export class BatteryController {
         let maxCap = 0;
         let capControllable = 0;
         let onlineCount = 0;
+        // Capacity weighting only works if every device has one: a device without would count like 1 Wh and
+        // vanish from the mean (8 kWh at 80 % + unknown at 20 % would give 80 %). Until all are entered, all
+        // count equally (a warning at the start asks for the missing value).
+        const equalWeights = this.drivers.some(d => !(Number.isFinite(d.capacityWh) && d.capacityWh > 0));
         this.drivers.forEach((d, i) => {
             const s = status[i];
             if (!s) {
@@ -515,8 +519,7 @@ export class BatteryController {
                 return;
             }
             onlineCount++;
-            // Without a capacity a device still counts in the mean SoC and the limits, with equal weight.
-            const weight = Number.isFinite(s.capacityWh) && s.capacityWh > 0 ? s.capacityWh : 1;
+            const weight = equalWeights ? 1 : s.capacityWh;
             cap += Number.isFinite(s.capacityWh) ? s.capacityWh : 0;
             socCap += s.soc * weight;
             weightSum += weight;
