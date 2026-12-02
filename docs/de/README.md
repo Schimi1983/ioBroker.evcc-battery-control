@@ -28,8 +28,8 @@ Mit **+** eine Zeile anlegen und in der Spalte **Gerät** dein Gerät wählen �
 
 - Die Höchstleistung liest der Adapter aus dem Gerät. Nur eintragen, wenn weniger genutzt werden soll.
 - **Kapazität:** nutzbare Kapazität des ganzen Geräts mit allen Akkupacks, wie sie in der Zendure-App oder im Datenblatt steht (z. B. `8,04` kWh – Komma oder Punkt, beides geht). Daneben kWh oder Wh wählen. Zendure meldet die Kapazität nicht; evcc plant mit diesem Wert.
-- **IP-Adresse** (empfohlen): Dann beachtet der Adapter eine in der Zendure-App gesenkte Ladeleistung (das Gerät meldet sie nicht per MQTT) und prüft alle 2 Minuten, ob smartMode wirklich an ist – MQTT zeigt manchmal weiter ON, obwohl das Gerät ihn ausgeschaltet hat.
-- **smartMode** (empfohlen): Das Gerät hält die Einstellungen im Arbeitsspeicher und nutzt seinen Flash-Speicher nicht ab.
+- **IP-Adresse** (empfohlen): Dann beachtet der Adapter eine in der Zendure-App gesenkte Ladeleistung (das Gerät meldet sie nicht per MQTT) und prüft direkt am Gerät, ob smartMode an bleibt.
+- **smartMode** schaltet der Adapter selbst ein: Das Gerät hält die häufigen Änderungen dann im Arbeitsspeicher und nutzt seinen Flash-Speicher nicht ab.
 - **Was du zusätzlich siehst** unter `devices.<Name>`: Modell und Firmware, Akkuzustand und Restlaufzeit laut Gerät, kältestes/wärmstes Akkupack und den Unterschied der Zellspannungen. Unter `devices.<Name>.packs.<Seriennummer>` stehen die Werte jedes Akkupacks (Ladestand, Leistung, Temperatur, Zellspannungen, Strom, Firmware). Die Packs werden automatisch dem richtigen Gerät zugeordnet, auch bei mehreren Geräten. Diese Werte dienen nur der Anzeige, die Regelung nutzt sie nicht. Meldet das Gerät „Heizen“ oder „Bypass“, steht das im Zustand.
 
 ### Andere Akkus

@@ -27,8 +27,6 @@
     "col_maxChargeW": "Max. laden (W)",
     "col_maxDischargeW": "Max. ontladen (W)",
     "tip_maxOptional": "0 = wat het apparaat kan. Vul alleen een waarde in om minder te gebruiken.",
-    "label_zendureSmartMode": "smartMode van de apparaten inschakelen (aanbevolen)",
-    "help_zendureSmartMode": "De instellingen blijven dan in het werkgeheugen van het apparaat en slijten het flashgeheugen niet",
     "text_generic": "Elke andere accu waarvan het vermogen in ioBroker ingesteld kan worden (bijv. via een eigen adapter). Nodig zijn de laadtoestand en óf één instelwaarde (+ laden / - ontladen) óf elk één state voor laad- en ontlaadvermogen.",
     "label_genericDevices": "Andere accu's",
     "col_socId": "Laadtoestand",

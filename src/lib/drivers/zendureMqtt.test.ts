@@ -53,7 +53,6 @@ describe('ZendureMqttDriver', () => {
             },
             io,
             DEFAULT_PARAMS,
-            false,
         );
         driver.refresh();
     });

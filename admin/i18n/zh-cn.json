@@ -27,8 +27,6 @@
     "col_maxChargeW": "最大充电 (W)",
     "col_maxDischargeW": "最大放电 (W)",
     "tip_maxOptional": "0 = 设备的最大能力。仅当想使用更少时才输入数值。",
-    "label_zendureSmartMode": "开启设备的 smartMode（推荐）",
-    "help_zendureSmartMode": "这样设置只保存在设备的工作内存中，不会磨损其闪存",
     "text_generic": "任何可在 ioBroker 中设置功率的其他电池（例如通过其自身的适配器）。需要其荷电状态，以及一个设定值（+ 充电 / - 放电）或分别用于充电和放电功率的两个状态。",
     "label_genericDevices": "其他电池",
     "col_socId": "荷电状态",

@@ -210,13 +210,11 @@ export class ZendureMqttDriver implements BatteryDriver {
      * @param cfg device configuration
      * @param io state access and logging
      * @param params tuning
-     * @param smartMode switch on smartMode (settings in RAM instead of flash)
      */
     public constructor(
         private readonly cfg: ZendureDeviceConfig,
         private readonly io: ControlIo,
         private readonly params: ControlParams,
-        private readonly smartMode: boolean,
     ) {
         this.name = cfg.name;
         this.id = buildIds(cfg.mqttBase, cfg.deviceId);
@@ -312,11 +310,11 @@ export class ZendureMqttDriver implements BatteryDriver {
 
     /**
      * Switches on smartMode if it is off. Without it the device writes every change to its flash (Zendure zenSDK
-     * recommends it for frequent changes; the controller writes up to 250 times per hour). After a device restart
-     * the flash values apply; the actor watchdog then resends.
+     * recommends it for frequent changes; the controller writes up to 250 times per hour), so it is not optional.
+     * After a device restart the flash values apply; the actor watchdog then resends.
      */
     private ensureSmartMode(): void {
-        if (!this.smartMode || !this.io.cache.exists(this.id.smart)) {
+        if (!this.io.cache.exists(this.id.smart)) {
             return;
         }
         const v = this.io.cache.text(this.id.smart).toUpperCase();
@@ -341,9 +339,9 @@ export class ZendureMqttDriver implements BatteryDriver {
 
     /**
      * Reads the local REST interface: the charge limit set in the app (chargeMaxLimit - the discharge limit
-     * inverseMaxPower comes via MQTT, the charge limit does not) and smartMode. The Home Assistant MQTT state of
-     * smartMode can keep showing ON while the device has switched it off (seen 02.12.2026), so the REST value is the
-     * reliable one. If the query fails, the last values stay.
+     * inverseMaxPower comes via MQTT, the charge limit does not) and smartMode. The device itself is the reliable
+     * source for smartMode: if its Home Assistant MQTT state stays stale (e.g. after a device restart), the MQTT check
+     * alone would not notice. If the query fails, the last values stay.
      */
     private readRest(): void {
         const ip = this.cfg.ip?.trim();
@@ -399,7 +397,7 @@ export class ZendureMqttDriver implements BatteryDriver {
      * @param on smartMode as reported via REST
      */
     private checkRestSmartMode(on: boolean | undefined): void {
-        if (!this.smartMode || on !== false) {
+        if (on !== false) {
             return;
         }
         this.io.write(this.id.smartSet, 'ON');

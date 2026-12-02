@@ -250,17 +250,6 @@
                             "min": 0
                         }
                     ]
-                },
-                "zendureSmartMode": {
-                    "xs": 12,
-                    "sm": 12,
-                    "md": 12,
-                    "lg": 12,
-                    "xl": 12,
-                    "type": "checkbox",
-                    "label": "label_zendureSmartMode",
-                    "help": "help_zendureSmartMode",
-                    "newLine": true
                 }
             }
         },

@@ -27,8 +27,6 @@
     "col_maxChargeW": "Max. charge (W)",
     "col_maxDischargeW": "Max. discharge (W)",
     "tip_maxOptional": "0 = what the device can do. Enter a value only to use less.",
-    "label_zendureSmartMode": "Switch on smartMode of the devices (recommended)",
-    "help_zendureSmartMode": "Settings then stay in the working memory of the device and do not wear out its flash memory",
     "text_generic": "Any other battery whose power can be set in ioBroker (e.g. via its own adapter). You need its state of charge and either one setpoint (+ charge / - discharge) or one state each for charge and discharge power.",
     "label_genericDevices": "Other batteries",
     "col_socId": "State of charge",

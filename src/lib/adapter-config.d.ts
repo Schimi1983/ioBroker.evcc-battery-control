@@ -16,8 +16,6 @@ declare global {
             /** Index of the home battery below <evccBase>.site.battery.devices (evcc counts from 1). */
             evccBatteryIndex: number | string;
             zendureDevices: ZendureDeviceConfig[];
-            /** Switch on smartMode of Zendure devices (settings in RAM instead of flash). */
-            zendureSmartMode: boolean;
             genericDevices: GenericDeviceConfig[];
             kp: number;
             ki: number;

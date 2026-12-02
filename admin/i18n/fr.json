@@ -27,8 +27,6 @@
     "col_maxChargeW": "Charge max. (W)",
     "col_maxDischargeW": "Décharge max. (W)",
     "tip_maxOptional": "0 = ce que l'appareil peut faire. Saisissez une valeur uniquement pour utiliser moins.",
-    "label_zendureSmartMode": "Activer le smartMode des appareils (recommandé)",
-    "help_zendureSmartMode": "Les réglages restent alors dans la mémoire de travail de l'appareil et n'usent pas sa mémoire flash",
     "text_generic": "Toute autre batterie dont la puissance peut être réglée dans ioBroker (p. ex. via son propre adaptateur). Il faut son état de charge et soit une consigne (+ charge / - décharge), soit un état chacun pour la puissance de charge et de décharge.",
     "label_genericDevices": "Autres batteries",
     "col_socId": "État de charge",

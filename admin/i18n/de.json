@@ -27,8 +27,6 @@
     "col_maxChargeW": "Max. Laden (W)",
     "col_maxDischargeW": "Max. Entladen (W)",
     "tip_maxOptional": "0 = was das Gerät kann. Nur eintragen, wenn weniger genutzt werden soll.",
-    "label_zendureSmartMode": "smartMode der Geräte einschalten (empfohlen)",
-    "help_zendureSmartMode": "Einstellungen bleiben dann im Arbeitsspeicher des Geräts und nutzen seinen Flash-Speicher nicht ab",
     "text_generic": "Jeder andere Akku, dessen Leistung sich in ioBroker einstellen lässt (z. B. über seinen eigenen Adapter). Du brauchst seinen Ladestand und entweder einen Sollwert (+ Laden / - Entladen) oder je einen Datenpunkt für Lade- und Entladeleistung.",
     "label_genericDevices": "Andere Akkus",
     "col_socId": "Ladestand",

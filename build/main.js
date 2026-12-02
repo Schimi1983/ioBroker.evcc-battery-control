@@ -444,12 +444,7 @@ class BatteryControl extends utils.Adapter {
     };
     const used = /* @__PURE__ */ new Set();
     this.zendureDrivers = zendure.map(
-      (d) => new import_zendureMqtt.ZendureMqttDriver(
-        { ...d, name: this.uniqueName(d.name, used) },
-        io,
-        params,
-        cfg.zendureSmartMode !== false
-      )
+      (d) => new import_zendureMqtt.ZendureMqttDriver({ ...d, name: this.uniqueName(d.name, used) }, io, params)
     );
     const drivers = [
       ...this.zendureDrivers,

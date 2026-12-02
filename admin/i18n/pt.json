@@ -27,8 +27,6 @@
     "col_maxChargeW": "Carga máx. (W)",
     "col_maxDischargeW": "Descarga máx. (W)",
     "tip_maxOptional": "0 = o que o dispositivo consegue. Introduza um valor apenas para usar menos.",
-    "label_zendureSmartMode": "Ligar o smartMode dos dispositivos (recomendado)",
-    "help_zendureSmartMode": "As definições ficam então na memória de trabalho do dispositivo e não desgastam a sua memória flash",
     "text_generic": "Qualquer outra bateria cuja potência possa ser definida no ioBroker (p. ex. através do seu próprio adaptador). É necessário o estado de carga e um valor de referência (+ carga / - descarga) ou um estado para a potência de carga e outro para a de descarga.",
     "label_genericDevices": "Outras baterias",
     "col_socId": "Estado de carga",
