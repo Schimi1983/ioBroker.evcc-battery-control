@@ -10,6 +10,8 @@ import type { ApplyResult, DeviceInfo, DeviceStatus } from '../types';
 export interface BatteryDriver {
     /** Name of the device, used as object id below devices.* and in log lines. */
     readonly name: string;
+    /** Usable capacity as entered in the settings [Wh], NaN if missing. */
+    readonly capacityWh: number;
     /** Maximum charge / discharge power from device and configuration [W]. */
     readonly hwChargeW: number;
     readonly hwDischargeW: number;
@@ -33,12 +35,6 @@ export interface BatteryDriver {
 
     /** @returns battery power at the AC side (evcc convention: + discharge / − charge) */
     batteryPowerW(): number;
-
-    /**
-     * @returns power at the battery itself [W] (+ charge / − discharge), NaN if the device does not report it;
-     * used to learn the capacity (more exact than the AC side, no conversion losses)
-     */
-    dcPowerW?(): number;
 
     /** @returns DC solar input of the device [W] (0 for AC-only devices) */
     solarW(): number;

@@ -32,12 +32,12 @@ __export(zendureMqtt_exports, {
   packsFromDiscovery: () => packsFromDiscovery
 });
 module.exports = __toCommonJS(zendureMqtt_exports);
+var import_capacity = require("../capacity");
 var http = __toESM(require("node:http"));
 var import_driver = require("./driver");
 const AC_INPUT = "Input mode";
 const AC_OUTPUT = "Output mode";
 const DEFAULT_MAX_W = 2400;
-const DEFAULT_PACK_WH = 2880;
 function buildIds(b, d) {
   const ha = `${b.split(".").slice(0, 2).join(".")}.homeassistant.number.${d}`;
   return {
@@ -112,6 +112,7 @@ class ZendureMqttDriver {
     this.smartMode = smartMode;
     this.name = cfg.name;
     this.id = buildIds(cfg.mqttBase, cfg.deviceId);
+    this.capacityWh = (0, import_capacity.parseCapacityWh)(cfg.capacity, cfg.capacityUnit);
   }
   name;
   hwChargeW = DEFAULT_MAX_W;
@@ -143,6 +144,8 @@ class ZendureMqttDriver {
   hwReported = false;
   /** Serial numbers of the packs of this device (from the Home Assistant discovery). */
   packSns = [];
+  /** @inheritdoc */
+  capacityWh;
   /** @inheritdoc */
   stateIds() {
     return [...Object.values(this.id), ...this.packStateIds()];
@@ -379,7 +382,6 @@ class ZendureMqttDriver {
     const controllable = online && !calibrating;
     const reserve = this.params.edgeReserveW;
     const direction = ((_a = this.lastCommandedMode) != null ? _a : mode) === AC_INPUT ? "charge" : ((_b = this.lastCommandedMode) != null ? _b : mode) === AC_OUTPUT ? "discharge" : null;
-    const packWh = this.cfg.packCapacityWh > 0 ? this.cfg.packCapacityWh : DEFAULT_PACK_WH;
     return {
       online,
       soc: Number.isNaN(soc) ? 0 : soc,
@@ -391,8 +393,7 @@ class ZendureMqttDriver {
       calibrating,
       canChargeW: !controllable ? 0 : soc < maxSoc ? limitCharge : Math.min(limitCharge, isCharging + reserve),
       canDischargeW: !controllable ? 0 : soc > minSoc ? limitDischarge : Math.min(limitDischarge, isDischarging + reserve),
-      capacityWh: (packs > 0 ? packs : Math.max(1, this.packsReported)) * packWh,
-      capacityFromSettings: this.cfg.packCapacityWh > 0,
+      capacityWh: this.capacityWh,
       temperatureC: (0, import_driver.toCelsius)(c.num(this.id.temp, NaN)),
       note: [
         calibrating ? `calibration (${calib})` : "",
@@ -467,36 +468,6 @@ class ZendureMqttDriver {
       return c.num(this.id.packOut) - c.num(this.id.packIn);
     }
     return c.num(this.id.homeOut) - c.num(this.id.gridIn) - this.solarW();
-  }
-  /**
-   * Power at the packs. Voltage × current of the packs is what their BMS counts the SoC with; the device's own
-   * pack power values are smoothed and differ by up to 10 % from it (measured 01.12.2026: 572 W vs. 631 W).
-   *
-   * @returns power [W], + charge / − discharge, NaN if unknown
-   */
-  dcPowerW() {
-    const c = this.io.cache;
-    const now = Date.now();
-    const packs = this.packSns.filter((sn) => now - c.ts(this.packId(sn, "socLevel")) < PACK_STALE_MS);
-    if (packs.length) {
-      let sum = 0;
-      for (const sn of packs) {
-        const v = c.num(this.packId(sn, "totalVol"), NaN);
-        const i = c.num(this.packId(sn, "batcur"), NaN);
-        if (!Number.isFinite(v) || !Number.isFinite(i) || now - c.ts(this.packId(sn, "batcur")) > 6e4) {
-          sum = NaN;
-          break;
-        }
-        sum += v * i;
-      }
-      if (Number.isFinite(sum)) {
-        return sum;
-      }
-    }
-    if (!c.exists(this.id.packIn) || !c.exists(this.id.packOut)) {
-      return NaN;
-    }
-    return c.num(this.id.packIn) - c.num(this.id.packOut);
   }
   /** @inheritdoc */
   info() {

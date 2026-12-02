@@ -22,6 +22,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 var utils = __toESM(require("@iobroker/adapter-core"));
+var import_capacity = require("./lib/capacity");
 var import_discovery = require("./lib/discovery");
 var import_controller = require("./lib/controller");
 var import_generic = require("./lib/drivers/generic");
@@ -293,29 +294,10 @@ function deviceStates(name) {
     },
     {
       id: `${b}.capacity`,
-      name: { en: "Capacity in use", de: "Verwendete Kapazit\xE4t" },
+      name: { en: "Capacity (from the settings)", de: "Kapazit\xE4t (aus den Einstellungen)" },
       type: "number",
       role: "value.energy",
       unit: "kWh"
-    },
-    {
-      id: `${b}.capacityLearned`,
-      name: { en: "Learned capacity", de: "Gelernte Kapazit\xE4t" },
-      type: "number",
-      role: "value.energy",
-      unit: "kWh"
-    },
-    {
-      id: `${b}.capacityStatus`,
-      name: { en: "Status of the capacity learning", de: "Status Kapazit\xE4t lernen" },
-      type: "string",
-      role: "text"
-    },
-    {
-      id: `${b}.capacityData`,
-      name: { en: "Capacity measurements (internal)", de: "Kapazit\xE4tsmessungen (intern)" },
-      type: "string",
-      role: "json"
     }
   ];
 }
@@ -442,6 +424,9 @@ class BatteryControl extends utils.Adapter {
   async onReady() {
     var _a, _b;
     await this.setState("info.connection", false, true);
+    if (await this.migrateCapacity()) {
+      return;
+    }
     const cfg = this.config;
     const params = {
       ...import_params.DEFAULT_PARAMS,
@@ -476,6 +461,12 @@ class BatteryControl extends utils.Adapter {
       ...this.zendureDrivers,
       ...generic.map((d) => new import_generic.GenericDriver({ ...d, name: this.uniqueName(d.name, used) }, io, params))
     ];
+    for (const d of drivers) {
+      const problem = (0, import_capacity.capacityProblem)(d.capacityWh);
+      if (problem) {
+        this.log.warn(`${d.name}: capacity - ${problem}. Please check the settings.`);
+      }
+    }
     await this.createObjects(
       drivers.map((d) => d.name),
       cfg.useEvcc
@@ -490,8 +481,7 @@ class BatteryControl extends utils.Adapter {
         gridInvert: cfg.gridInvert === true,
         evccBase: cfg.useEvcc ? (cfg.evccBase || "").trim().replace(/\.$/, "") : "",
         evccBatteryIndex: Number(cfg.evccBatteryIndex) > 0 ? Number(cfg.evccBatteryIndex) : 1,
-        autoTune: cfg.autoTune !== false,
-        learnCapacity: cfg.learnCapacity !== false
+        autoTune: cfg.autoTune !== false
       },
       this.settings,
       (id, val) => this.publish(id, val)
@@ -501,7 +491,6 @@ class BatteryControl extends utils.Adapter {
     this.subscribeStates("devices.*.test.start");
     this.subscribeStates("devices.*.test.stop");
     await this.loadSelfTestResults(drivers.map((d) => d.name));
-    await this.loadCapacityData(drivers.map((d) => d.name));
     await this.discoverPacks();
     this.packTimer = this.setInterval(() => void this.discoverPacks(), PACK_DISCOVERY_MS);
     this.log.info(
@@ -610,6 +599,13 @@ class BatteryControl extends utils.Adapter {
       if (!name.includes(".") && !names.includes(name)) {
         await this.delObjectAsync(`devices.${name}`, { recursive: true });
         this.log.info(`Removed the states of battery "${name}" (no longer in the settings).`);
+      }
+    }
+    for (const name of names) {
+      for (const old of ["capacityLearned", "capacityStatus", "capacityData"]) {
+        if (await this.getObjectAsync(`devices.${name}.${old}`)) {
+          await this.delObjectAsync(`devices.${name}.${old}`);
+        }
       }
     }
     if (!useEvcc && await this.getObjectAsync("evcc")) {
@@ -725,23 +721,52 @@ class BatteryControl extends utils.Adapter {
     }
   }
   /**
-   * Reads the stored capacity measurements, so the learned capacity survives a restart.
+   * Converts the capacity of older settings (0.1.x): Zendure stored the capacity of ONE pack, the generic
+   * batteries a value in Wh. Now the total capacity of the device is entered together with its unit.
    *
-   * @param names device names
+   * @returns true if the settings were changed (the instance then restarts)
    */
-  async loadCapacityData(names) {
-    var _a;
-    for (const name of names) {
-      const st = await this.getStateAsync(`devices.${name}.capacityData`);
-      if (typeof (st == null ? void 0 : st.val) !== "string" || !st.val) {
-        continue;
-      }
-      try {
-        (_a = this.controller) == null ? void 0 : _a.setCapacityData(name, JSON.parse(st.val));
-      } catch {
-        this.log.debug(`${name}: stored capacity measurements unreadable - learning starts again.`);
+  async migrateCapacity() {
+    var _a, _b, _c, _d;
+    const cfg = this.config;
+    let changed = false;
+    const zendure = [];
+    for (const d of (_a = cfg.zendureDevices) != null ? _a : []) {
+      if ((d.capacity === void 0 || d.capacity === "") && ((_b = d.packCapacityWh) != null ? _b : 0) > 0) {
+        const dev = d.device ? (0, import_discovery.splitZendureDevice)(d.device) : d;
+        const st = await this.getForeignStateAsync(`${dev.mqttBase}.sensor.${dev.deviceId}.packNum`);
+        const packs = Math.max(1, Math.round(Number(st == null ? void 0 : st.val)) || 1);
+        const kWh = Math.round(((_c = d.packCapacityWh) != null ? _c : 0) * packs / 10) / 100;
+        this.log.info(
+          `${d.name}: capacity converted to the whole device: ${packs} \xD7 ${d.packCapacityWh} Wh = ${kWh} kWh.`
+        );
+        const { packCapacityWh: _old, ...rest } = d;
+        zendure.push({ ...rest, capacity: kWh, capacityUnit: "kWh" });
+        changed = true;
+      } else {
+        zendure.push(d);
       }
     }
+    const generic = ((_d = cfg.genericDevices) != null ? _d : []).map((d) => {
+      var _a2, _b2;
+      if ((d.capacity === void 0 || d.capacity === "") && ((_a2 = d.capacityWh) != null ? _a2 : 0) > 0) {
+        changed = true;
+        const { capacityWh: _old, ...rest } = d;
+        return { ...rest, capacity: (_b2 = d.capacityWh) != null ? _b2 : 0, capacityUnit: "Wh" };
+      }
+      return d;
+    });
+    const native = cfg;
+    if ("learnCapacity" in native) {
+      changed = true;
+    }
+    if (!changed) {
+      return false;
+    }
+    await this.extendForeignObjectAsync(`system.adapter.${this.namespace}`, {
+      native: { zendureDevices: zendure, genericDevices: generic, learnCapacity: null }
+    });
+    return true;
   }
   /** Reads the control states into the runtime settings; missing values get their default. */
   async loadSettings() {

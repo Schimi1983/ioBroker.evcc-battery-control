@@ -22,7 +22,6 @@ function dev(soc: number, direction: DeviceDirection = null, can = 2400): Device
         canChargeW: can,
         canDischargeW: can,
         capacityWh: 2880,
-        capacityFromSettings: true,
         temperatureC: NaN,
         note: '',
     };

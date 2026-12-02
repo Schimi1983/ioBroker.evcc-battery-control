@@ -2,6 +2,7 @@
  * ioBroker.evcc-battery-control - zero feed-in control for home batteries with optional evcc battery modes.
  */
 import * as utils from '@iobroker/adapter-core';
+import { capacityProblem } from './lib/capacity';
 import type { GenericDeviceConfig, ZendureDeviceConfig } from './lib/config';
 import { type Choice, evccBatteryChoices, evccChoices, splitZendureDevice, zendureChoices } from './lib/discovery';
 import { BatteryController, type RuntimeSettings } from './lib/controller';
@@ -300,29 +301,10 @@ function deviceStates(name: string): OwnState[] {
         },
         {
             id: `${b}.capacity`,
-            name: { en: 'Capacity in use', de: 'Verwendete Kapazität' },
+            name: { en: 'Capacity (from the settings)', de: 'Kapazität (aus den Einstellungen)' },
             type: 'number',
             role: 'value.energy',
             unit: 'kWh',
-        },
-        {
-            id: `${b}.capacityLearned`,
-            name: { en: 'Learned capacity', de: 'Gelernte Kapazität' },
-            type: 'number',
-            role: 'value.energy',
-            unit: 'kWh',
-        },
-        {
-            id: `${b}.capacityStatus`,
-            name: { en: 'Status of the capacity learning', de: 'Status Kapazität lernen' },
-            type: 'string',
-            role: 'text',
-        },
-        {
-            id: `${b}.capacityData`,
-            name: { en: 'Capacity measurements (internal)', de: 'Kapazitätsmessungen (intern)' },
-            type: 'string',
-            role: 'json',
         },
     ];
 }
@@ -465,6 +447,10 @@ class BatteryControl extends utils.Adapter {
     /** Checks the settings, creates drivers, objects and subscriptions and starts the cycle. */
     private async onReady(): Promise<void> {
         await this.setState('info.connection', false, true);
+        if (await this.migrateCapacity()) {
+            // The instance restarts with the converted settings.
+            return;
+        }
         const cfg = this.config;
         const params: ControlParams = {
             ...DEFAULT_PARAMS,
@@ -505,6 +491,13 @@ class BatteryControl extends utils.Adapter {
             ...this.zendureDrivers,
             ...generic.map(d => new GenericDriver({ ...d, name: this.uniqueName(d.name, used) }, io, params)),
         ];
+        // evcc plans with the capacity, so a missing or implausible value is worth a warning at every start.
+        for (const d of drivers) {
+            const problem = capacityProblem(d.capacityWh);
+            if (problem) {
+                this.log.warn(`${d.name}: capacity - ${problem}. Please check the settings.`);
+            }
+        }
 
         await this.createObjects(
             drivers.map(d => d.name),
@@ -522,7 +515,6 @@ class BatteryControl extends utils.Adapter {
                 evccBase: cfg.useEvcc ? (cfg.evccBase || '').trim().replace(/\.$/, '') : '',
                 evccBatteryIndex: Number(cfg.evccBatteryIndex) > 0 ? Number(cfg.evccBatteryIndex) : 1,
                 autoTune: cfg.autoTune !== false,
-                learnCapacity: cfg.learnCapacity !== false,
             },
             this.settings,
             (id, val) => this.publish(id, val),
@@ -532,7 +524,6 @@ class BatteryControl extends utils.Adapter {
         this.subscribeStates('devices.*.test.start');
         this.subscribeStates('devices.*.test.stop');
         await this.loadSelfTestResults(drivers.map(d => d.name));
-        await this.loadCapacityData(drivers.map(d => d.name));
         await this.discoverPacks();
         this.packTimer = this.setInterval(() => void this.discoverPacks(), PACK_DISCOVERY_MS);
 
@@ -649,6 +640,14 @@ class BatteryControl extends utils.Adapter {
                 this.log.info(`Removed the states of battery "${name}" (no longer in the settings).`);
             }
         }
+        // States of the capacity learning (0.1.x), removed in 0.2.0.
+        for (const name of names) {
+            for (const old of ['capacityLearned', 'capacityStatus', 'capacityData']) {
+                if (await this.getObjectAsync(`devices.${name}.${old}`)) {
+                    await this.delObjectAsync(`devices.${name}.${old}`);
+                }
+            }
+        }
         if (!useEvcc && (await this.getObjectAsync('evcc'))) {
             await this.delObjectAsync('evcc', { recursive: true });
         }
@@ -763,22 +762,50 @@ class BatteryControl extends utils.Adapter {
     }
 
     /**
-     * Reads the stored capacity measurements, so the learned capacity survives a restart.
+     * Converts the capacity of older settings (0.1.x): Zendure stored the capacity of ONE pack, the generic
+     * batteries a value in Wh. Now the total capacity of the device is entered together with its unit.
      *
-     * @param names device names
+     * @returns true if the settings were changed (the instance then restarts)
      */
-    private async loadCapacityData(names: string[]): Promise<void> {
-        for (const name of names) {
-            const st = await this.getStateAsync(`devices.${name}.capacityData`);
-            if (typeof st?.val !== 'string' || !st.val) {
-                continue;
-            }
-            try {
-                this.controller?.setCapacityData(name, JSON.parse(st.val));
-            } catch {
-                this.log.debug(`${name}: stored capacity measurements unreadable - learning starts again.`);
+    private async migrateCapacity(): Promise<boolean> {
+        const cfg = this.config;
+        let changed = false;
+        const zendure = [];
+        for (const d of cfg.zendureDevices ?? []) {
+            if ((d.capacity === undefined || d.capacity === '') && (d.packCapacityWh ?? 0) > 0) {
+                const dev = d.device ? splitZendureDevice(d.device) : d;
+                const st = await this.getForeignStateAsync(`${dev.mqttBase}.sensor.${dev.deviceId}.packNum`);
+                const packs = Math.max(1, Math.round(Number(st?.val)) || 1);
+                const kWh = Math.round(((d.packCapacityWh ?? 0) * packs) / 10) / 100;
+                this.log.info(
+                    `${d.name}: capacity converted to the whole device: ${packs} × ${d.packCapacityWh} Wh = ${kWh} kWh.`,
+                );
+                const { packCapacityWh: _old, ...rest } = d;
+                zendure.push({ ...rest, capacity: kWh, capacityUnit: 'kWh' as const });
+                changed = true;
+            } else {
+                zendure.push(d);
             }
         }
+        const generic = (cfg.genericDevices ?? []).map(d => {
+            if ((d.capacity === undefined || d.capacity === '') && (d.capacityWh ?? 0) > 0) {
+                changed = true;
+                const { capacityWh: _old, ...rest } = d;
+                return { ...rest, capacity: d.capacityWh ?? 0, capacityUnit: 'Wh' as const };
+            }
+            return d;
+        });
+        const native = cfg as unknown as Record<string, unknown>;
+        if ('learnCapacity' in native) {
+            changed = true;
+        }
+        if (!changed) {
+            return false;
+        }
+        await this.extendForeignObjectAsync(`system.adapter.${this.namespace}`, {
+            native: { zendureDevices: zendure, genericDevices: generic, learnCapacity: null },
+        });
+        return true;
     }
 
     /** Reads the control states into the runtime settings; missing values get their default. */

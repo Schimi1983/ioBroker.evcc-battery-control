@@ -126,8 +126,7 @@
     "kp": 0.3,
     "ki": 0.1,
     "deadbandW": 15,
-    "autoTune": true,
-    "learnCapacity": true
+    "autoTune": true
   },
   "objects": [],
   "instanceObjects": [

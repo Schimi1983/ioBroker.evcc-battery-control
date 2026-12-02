@@ -21,6 +21,7 @@ __export(generic_exports, {
   GenericDriver: () => GenericDriver
 });
 module.exports = __toCommonJS(generic_exports);
+var import_capacity = require("../capacity");
 class GenericDriver {
   /**
    * @param cfg device configuration
@@ -34,6 +35,7 @@ class GenericDriver {
     this.name = cfg.name;
     this.hwChargeW = Math.max(0, cfg.maxChargeW || 0);
     this.hwDischargeW = Math.max(0, cfg.maxDischargeW || 0);
+    this.capacityWh = (0, import_capacity.parseCapacityWh)(cfg.capacity, cfg.capacityUnit);
   }
   name;
   hwChargeW;
@@ -41,6 +43,8 @@ class GenericDriver {
   appliedW = 0;
   /** Failure detection: since when a power other than 0 W is set (0 = at 0 W). */
   activeSince = 0;
+  /** @inheritdoc */
+  capacityWh;
   /** True for one setpoint with sign, false for separate charge/discharge states. */
   get signed() {
     return this.cfg.setpointMode !== "split";
@@ -95,8 +99,7 @@ class GenericDriver {
       calibrating: false,
       canChargeW: online && soc < maxSoc ? this.hwChargeW : 0,
       canDischargeW: online && soc > minSoc ? this.hwDischargeW : 0,
-      capacityWh: Math.max(0, this.cfg.capacityWh || 0),
-      capacityFromSettings: this.cfg.capacityWh > 0,
+      capacityWh: this.capacityWh,
       temperatureC: NaN,
       note: ""
     };

@@ -1,4 +1,3 @@
-import { CapacityLearner, type CapacityData } from './capacityLearner';
 import { Distributor } from './distributor';
 import type { BatteryDriver } from './drivers/driver';
 import { GridWatchdog } from './gridWatchdog';
@@ -31,8 +30,6 @@ export interface ControllerSources {
     gridInvert?: boolean;
     /** Derive KI from the self test results (slowest device); false = always the configured KI. */
     autoTune: boolean;
-    /** Learn the capacity of the devices in operation and use it instead of the configured one. */
-    learnCapacity?: boolean;
 }
 
 /** Writes an own state (relative id) only when the value changed. */
@@ -74,11 +71,8 @@ export class BatteryController {
     private readonly configuredKi: number;
     private readonly configuredTransitionMs: number;
     private readonly autoTune: boolean;
-    private readonly learnCapacity: boolean;
     /** +1, or −1 for a grid meter with swapped sign. */
     private readonly gridSign: number;
-    /** Capacity learners per device name. */
-    private readonly learners = new Map<string, CapacityLearner>();
     /** Since when the cell spread of a device is too large (in the middle range of the SoC). */
     private readonly cellSpreadSince = new Map<string, number>();
     private readonly params: ControlParams;
@@ -117,9 +111,7 @@ export class BatteryController {
         this.configuredKi = params.ki;
         this.configuredTransitionMs = params.transitionMaxMs;
         this.autoTune = sources.autoTune;
-        this.learnCapacity = sources.learnCapacity !== false;
         this.gridSign = sources.gridInvert ? -1 : 1;
-        drivers.forEach(d => this.learners.set(d.name, new CapacityLearner()));
         this.pi = new PiController(this.params, 0, 0);
         this.distributor = new Distributor(this.params);
         this.watchdog = new GridWatchdog(this.params);
@@ -263,7 +255,6 @@ export class BatteryController {
             }
             this.drivers.forEach(d => d.checkFeedback());
             const status = this.drivers.map(d => d.status());
-            this.learnCapacities(now, status);
             this.reportDevices(status, now);
 
             if (!this.settings.enabled) {
@@ -481,6 +472,7 @@ export class BatteryController {
      */
     private reportDevices(status: DeviceStatus[], now: number): void {
         let cap = 0;
+        let weightSum = 0;
         let socCap = 0;
         let power = 0;
         let pv = 0;
@@ -517,19 +509,23 @@ export class BatteryController {
             if (!Number.isNaN(s.temperatureC)) {
                 this.publish(`${b}.temperature`, Math.round(s.temperatureC));
             }
+            this.publish(`${b}.capacity`, Number.isFinite(s.capacityWh) ? Math.round(s.capacityWh / 10) / 100 : null);
             this.reportInfo(d, s.soc, now);
             if (!s.online) {
                 return;
             }
             onlineCount++;
-            cap += s.capacityWh;
-            socCap += s.soc * s.capacityWh;
+            // Without a capacity a device still counts in the mean SoC and the limits, with equal weight.
+            const weight = Number.isFinite(s.capacityWh) && s.capacityWh > 0 ? s.capacityWh : 1;
+            cap += Number.isFinite(s.capacityWh) ? s.capacityWh : 0;
+            socCap += s.soc * weight;
+            weightSum += weight;
             if (!s.calibrating) {
                 maxC += s.maxChargeW;
                 maxD += s.maxDischargeW;
-                minCap += s.minSoc * s.capacityWh;
-                maxCap += s.maxSoc * s.capacityWh;
-                capControllable += s.capacityWh;
+                minCap += s.minSoc * weight;
+                maxCap += s.maxSoc * weight;
+                capControllable += weight;
             }
             power += d.batteryPowerW();
             pv += d.solarW();
@@ -537,7 +533,7 @@ export class BatteryController {
         this.publish('info.connection', onlineCount > 0);
         // 5 W steps: evcc needs no watt resolution; unrounded it were ~1200 MQTT writes per hour.
         this.publish('evcc.power', Math.round(power / 5) * 5);
-        this.publish('evcc.soc', cap > 0 ? Math.round((socCap / cap) * 10) / 10 : 0);
+        this.publish('evcc.soc', weightSum > 0 ? Math.round((socCap / weightSum) * 10) / 10 : 0);
         this.publish('evcc.capacity', Math.round(cap / 10) / 100);
         this.publish('evcc.pvPower', Math.round(pv));
         // evcc reads power and SoC limits with every optimizer run; with several devices the sum or the capacity
@@ -753,58 +749,6 @@ export class BatteryController {
     }
 
     /**
-     * Sets the capacity measurements stored by an earlier run.
-     *
-     * @param name device name
-     * @param data stored measurements
-     */
-    public setCapacityData(name: string, data: Partial<CapacityData>): void {
-        if (this.learners.has(name)) {
-            this.learners.set(name, new CapacityLearner(data));
-        }
-    }
-
-    /**
-     * Learns the capacity of every device and, once learned, uses it if no capacity was entered in the settings.
-     *
-     * @param now time [ms]
-     * @param status status of the devices (capacityWh is replaced by the learned value if none was entered)
-     */
-    private learnCapacities(now: number, status: DeviceStatus[]): void {
-        this.drivers.forEach((d, i) => {
-            const s = status[i];
-            const learner = this.learners.get(d.name);
-            if (!learner) {
-                return;
-            }
-            const b = `devices.${d.name}`;
-            if (!this.learnCapacity) {
-                this.publish(`${b}.capacity`, Math.round(s.capacityWh / 10) / 100);
-                return;
-            }
-            const dc = d.dcPowerW?.() ?? NaN;
-            // Without a DC value the AC side is used: the geometric mean of charging and discharging cancels the
-            // conversion losses (see CapacityLearner.capacityWh).
-            const power = Number.isFinite(dc) ? dc : -d.batteryPowerW();
-            const wh = learner.update(now, s.soc, power, s.online && !s.calibrating);
-            const learned = learner.capacityWh;
-            if (Number.isFinite(wh)) {
-                this.io.log.info(
-                    `${d.name}: capacity measured ${(wh / 1000).toFixed(2)} kWh - learned capacity now ${(learned / 1000).toFixed(2)} kWh.`,
-                );
-                this.publish(`${b}.capacityData`, JSON.stringify(learner.measurements));
-            }
-            // A capacity entered by the user always wins; the learned value is shown for comparison only.
-            if (Number.isFinite(learned) && !s.capacityFromSettings) {
-                s.capacityWh = learned;
-            }
-            this.publish(`${b}.capacity`, Math.round(s.capacityWh / 10) / 100);
-            this.publish(`${b}.capacityLearned`, Number.isFinite(learned) ? Math.round(learned / 10) / 100 : null);
-            this.publish(`${b}.capacityStatus`, learner.statusText());
-        });
-    }
-
-    /**
      * Feeds a new grid meter value to a running self test (event driven for exact timing).
      *
      * @param w grid power
@@ -967,13 +911,6 @@ export class BatteryController {
     /** Sets all batteries to 0 W (the devices have no dead man's switch). */
     public shutdown(): void {
         this.drivers.forEach(d => d.zero());
-        // A measurement that is still open counts up to its last edge - otherwise an update would lose hours of
-        // measuring.
-        this.learners.forEach((l, name) => {
-            if (Number.isFinite(l.flush())) {
-                this.publish(`devices.${name}.capacityData`, JSON.stringify(l.measurements));
-            }
-        });
         this.io.log.info('Control stopped. Batteries set to 0 W.');
     }
 }

@@ -1,3 +1,4 @@
+import { parseCapacityWh } from '../capacity';
 import * as http from 'node:http';
 import type { ZendureDeviceConfig } from '../config';
 import type { ControlParams } from '../params';
@@ -11,8 +12,6 @@ const AC_OUTPUT = 'Output mode';
 
 /** Fallback power if the device description is missing [W]. */
 const DEFAULT_MAX_W = 2400;
-/** Default capacity of one pack (AB3000) [Wh]. */
-const DEFAULT_PACK_WH = 2880;
 
 /**
  * Builds the state ids of a Zendure device in the local MQTT tree (Home Assistant format).
@@ -179,6 +178,9 @@ export class ZendureMqttDriver implements BatteryDriver {
     /** Serial numbers of the packs of this device (from the Home Assistant discovery). */
     private packSns: string[] = [];
 
+    /** @inheritdoc */
+    public readonly capacityWh: number;
+
     /**
      * @param cfg device configuration
      * @param io state access and logging
@@ -193,6 +195,7 @@ export class ZendureMqttDriver implements BatteryDriver {
     ) {
         this.name = cfg.name;
         this.id = buildIds(cfg.mqttBase, cfg.deviceId);
+        this.capacityWh = parseCapacityWh(cfg.capacity, cfg.capacityUnit);
     }
 
     /** @inheritdoc */
@@ -471,7 +474,6 @@ export class ZendureMqttDriver implements BatteryDriver {
                 : (this.lastCommandedMode ?? mode) === AC_OUTPUT
                   ? 'discharge'
                   : null;
-        const packWh = this.cfg.packCapacityWh > 0 ? this.cfg.packCapacityWh : DEFAULT_PACK_WH;
         return {
             online,
             soc: Number.isNaN(soc) ? 0 : soc,
@@ -487,8 +489,7 @@ export class ZendureMqttDriver implements BatteryDriver {
                 : soc > minSoc
                   ? limitDischarge
                   : Math.min(limitDischarge, isDischarging + reserve),
-            capacityWh: (packs > 0 ? packs : Math.max(1, this.packsReported)) * packWh,
-            capacityFromSettings: this.cfg.packCapacityWh > 0,
+            capacityWh: this.capacityWh,
             temperatureC: toCelsius(c.num(this.id.temp, NaN)),
             note: [
                 calibrating ? `calibration (${calib})` : '',
@@ -580,37 +581,6 @@ export class ZendureMqttDriver implements BatteryDriver {
             return c.num(this.id.packOut) - c.num(this.id.packIn);
         }
         return c.num(this.id.homeOut) - c.num(this.id.gridIn) - this.solarW();
-    }
-
-    /**
-     * Power at the packs. Voltage × current of the packs is what their BMS counts the SoC with; the device's own
-     * pack power values are smoothed and differ by up to 10 % from it (measured 01.12.2026: 572 W vs. 631 W).
-     *
-     * @returns power [W], + charge / − discharge, NaN if unknown
-     */
-    public dcPowerW(): number {
-        const c = this.io.cache;
-        const now = Date.now();
-        const packs = this.packSns.filter(sn => now - c.ts(this.packId(sn, 'socLevel')) < PACK_STALE_MS);
-        if (packs.length) {
-            let sum = 0;
-            for (const sn of packs) {
-                const v = c.num(this.packId(sn, 'totalVol'), NaN);
-                const i = c.num(this.packId(sn, 'batcur'), NaN);
-                if (!Number.isFinite(v) || !Number.isFinite(i) || now - c.ts(this.packId(sn, 'batcur')) > 60000) {
-                    sum = NaN;
-                    break;
-                }
-                sum += v * i;
-            }
-            if (Number.isFinite(sum)) {
-                return sum;
-            }
-        }
-        if (!c.exists(this.id.packIn) || !c.exists(this.id.packOut)) {
-            return NaN;
-        }
-        return c.num(this.id.packIn) - c.num(this.id.packOut);
     }
 
     /** @inheritdoc */

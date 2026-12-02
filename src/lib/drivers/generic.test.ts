@@ -17,7 +17,8 @@ const cfg: GenericDeviceConfig = {
     powerInvert: false,
     maxChargeW: 1000,
     maxDischargeW: 800,
-    capacityWh: 2000,
+    capacity: '2.0',
+    capacityUnit: 'kWh',
     minSoc: 10,
     maxSoc: 90,
 };

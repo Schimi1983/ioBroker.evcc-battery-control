@@ -76,10 +76,8 @@ export interface DeviceStatus {
     canChargeW: number;
     /** Discharge power the device may deliver right now [W] (0 when empty or offline). */
     canDischargeW: number;
-    /** Usable capacity [Wh]. */
+    /** Usable capacity as entered in the settings [Wh], NaN if missing. */
     capacityWh: number;
-    /** True if the capacity was entered in the settings (then it is never replaced by the learned one). */
-    capacityFromSettings: boolean;
     /** Housing temperature [°C] or NaN. */
     temperatureC: number;
     /** Short note for the status display (throttling, calibration …), empty = nothing special. */

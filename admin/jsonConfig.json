@@ -194,25 +194,41 @@
                             "attr": "device",
                             "title": "col_device",
                             "tooltip": "tip_device",
-                            "width": "30%",
+                            "width": "27%",
                             "command": "getZendureDevices",
                             "freeSolo": true,
                             "default": ""
                         },
                         {
-                            "type": "number",
-                            "attr": "packCapacityWh",
-                            "title": "col_packCapacityWh",
-                            "tooltip": "tip_packCapacityWh",
-                            "width": "10%",
-                            "min": 0
+                            "type": "text",
+                            "attr": "capacity",
+                            "title": "col_capacity",
+                            "tooltip": "tip_capacity",
+                            "width": "8%"
+                        },
+                        {
+                            "type": "select",
+                            "attr": "capacityUnit",
+                            "title": "col_capacityUnit",
+                            "width": "6%",
+                            "default": "kWh",
+                            "options": [
+                                {
+                                    "label": "kWh",
+                                    "value": "kWh"
+                                },
+                                {
+                                    "label": "Wh",
+                                    "value": "Wh"
+                                }
+                            ]
                         },
                         {
                             "type": "text",
                             "attr": "ip",
                             "title": "col_ip",
                             "tooltip": "tip_ip",
-                            "width": "14%",
+                            "width": "12%",
                             "default": ""
                         },
                         {
@@ -282,7 +298,7 @@
                             "type": "text",
                             "attr": "name",
                             "title": "col_name",
-                            "width": "10%",
+                            "width": "8%",
                             "default": "Akku",
                             "validator": "!!data.name",
                             "validatorNoSaveOnError": true
@@ -334,7 +350,7 @@
                             "attr": "chargeId",
                             "title": "col_chargeId",
                             "tooltip": "tip_chargeId",
-                            "width": "10%",
+                            "width": "9%",
                             "default": ""
                         },
                         {
@@ -342,7 +358,7 @@
                             "attr": "dischargeId",
                             "title": "col_dischargeId",
                             "tooltip": "tip_dischargeId",
-                            "width": "10%",
+                            "width": "9%",
                             "default": ""
                         },
                         {
@@ -350,7 +366,7 @@
                             "attr": "powerId",
                             "title": "col_powerId",
                             "tooltip": "tip_powerId",
-                            "width": "10%",
+                            "width": "9%",
                             "default": ""
                         },
                         {
@@ -378,13 +394,28 @@
                             "min": 0
                         },
                         {
-                            "type": "number",
-                            "attr": "capacityWh",
-                            "title": "col_capacityWh",
-                            "tooltip": "tip_capacityWh",
-                            "width": "7%",
-                            "default": 0,
-                            "min": 0
+                            "type": "text",
+                            "attr": "capacity",
+                            "title": "col_capacity",
+                            "tooltip": "tip_capacity",
+                            "width": "6%"
+                        },
+                        {
+                            "type": "select",
+                            "attr": "capacityUnit",
+                            "title": "col_capacityUnit",
+                            "width": "5%",
+                            "default": "kWh",
+                            "options": [
+                                {
+                                    "label": "kWh",
+                                    "value": "kWh"
+                                },
+                                {
+                                    "label": "Wh",
+                                    "value": "Wh"
+                                }
+                            ]
                         },
                         {
                             "type": "number",
@@ -480,17 +511,6 @@
                     "type": "checkbox",
                     "label": "label_autoTune",
                     "help": "help_autoTune",
-                    "newLine": true,
-                    "xs": 12,
-                    "sm": 12,
-                    "md": 12,
-                    "lg": 12,
-                    "xl": 12
-                },
-                "learnCapacity": {
-                    "type": "checkbox",
-                    "label": "label_learnCapacity",
-                    "help": "help_learnCapacity",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,

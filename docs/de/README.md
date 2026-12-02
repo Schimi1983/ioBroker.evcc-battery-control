@@ -27,7 +27,7 @@ Verbindet deine Hausakkus mit [evcc](https://evcc.io) und hält die Leistung an 
 Mit **+** eine Zeile anlegen und in der Spalte **Gerät** dein Gerät wählen – die Liste zeigt alle per MQTT gefundenen Zendure-Geräte mit Modell und Seriennummer. Die Listen füllen sich nur, wenn die Instanz läuft. Fehlt dein Gerät, trägst du es von Hand als `<MQTT-Ordner>.<Seriennummer>` ein, z. B. `mqtt.0.Zendure.ABC123`.
 
 - Die Höchstleistung liest der Adapter aus dem Gerät. Nur eintragen, wenn weniger genutzt werden soll.
-- **Kapazität je Pack:** AB1000 = 960 Wh, AB2000 = 1920 Wh, AB3000 = 2880 Wh. Zendure meldet die Kapazität nicht. Leer lassen, damit der Adapter sie lernt (siehe [Kapazität](#kapazität)); ein eingetragener Wert gilt immer.
+- **Kapazität:** nutzbare Kapazität des ganzen Geräts mit allen Akkupacks, wie sie in der Zendure-App oder im Datenblatt steht (z. B. `8,04` kWh – Komma oder Punkt, beides geht). Daneben kWh oder Wh wählen. Zendure meldet die Kapazität nicht; evcc plant mit diesem Wert.
 - **IP-Adresse** (optional): nur nötig, wenn du die Ladeleistung in der Zendure-App gesenkt hast – das Gerät meldet sie nicht per MQTT.
 - **smartMode** (empfohlen): Das Gerät hält die Einstellungen im Arbeitsspeicher und nutzt seinen Flash-Speicher nicht ab.
 - **Was du zusätzlich siehst** unter `devices.<Name>`: Modell und Firmware, Akkuzustand und Restlaufzeit laut Gerät, kältestes/wärmstes Akkupack und den Unterschied der Zellspannungen. Unter `devices.<Name>.packs.<Seriennummer>` stehen die Werte jedes Akkupacks (Ladestand, Leistung, Temperatur, Zellspannungen, Strom, Firmware). Die Packs werden automatisch dem richtigen Gerät zugeordnet, auch bei mehreren Geräten. Diese Werte dienen nur der Anzeige, die Regelung nutzt sie nicht. Meldet das Gerät „Heizen“ oder „Bypass“, steht das im Zustand.
@@ -40,7 +40,7 @@ Mit **+** eine Zeile anlegen und in der Spalte **Gerät** dein Gerät wählen �
 | Steuerung über | **ein Sollwert (+/-)**: ein Wert in Watt, + Laden / − Entladen („Umkehren“ anhaken, wenn dein Gerät + Entladen erwartet) – oder **Laden + Entladen**: je ein Wert |
 | Gemessene Leistung | optional, macht die Regelung bei vollem/leerem Akku ruhiger |
 | Max. Laden / Entladen | was der Akku darf, in Watt |
-| Kapazität | in Wh; leer lassen, damit der Adapter sie lernt (siehe [Kapazität](#kapazität)) |
+| Kapazität / Einheit | nutzbare Kapazität, z. B. `5,12` kWh (Komma oder Punkt) |
 | Min. % / Max. % | darunter wird nicht entladen, darüber nicht geladen |
 
 ## Im Alltag
@@ -85,16 +85,6 @@ Jeder Akku reagiert unterschiedlich schnell – ein lokal angebundenes Gerät in
 | `switchTime` | Sekunden für einen Wechsel zwischen Laden und Entladen (0 = keiner nötig) |
 
 Der Test bricht von selbst ab, wenn mehrmals ein Verbraucher dazwischenfunkt, der Netzzähler nicht plausibel ist, evcc einen festen Modus verlangt oder die Regelung ausgeschaltet wird. `devices.<Name>.test.stop` bricht ihn von Hand ab. Nach einem Firmware-Update oder einem neuen Netzzähler wiederholen.
-
-## Kapazität
-
-Die meisten Akkus melden ihre Größe nicht. Der Adapter lernt sie deshalb im normalen Betrieb: Er zählt die Energie, die in den Akku geht oder herauskommt, während sich der Ladestand um mindestens 30 % in eine Richtung ändert, und berechnet daraus die Kapazität. Nach ein paar Lade- und Entladezyklen stimmt der Wert auf wenige Prozent – und die Alterung des Akkus ist mit drin.
-
-- **Eine in den Einstellungen eingetragene Kapazität gilt immer.** Der gelernte Wert wird dann nur zum Vergleich angezeigt (`devices.<Name>.capacityLearned`) – praktisch, um deinen Eintrag zu prüfen oder die Alterung des Akkus zu sehen.
-- Ist das Feld leer, gilt der gelernte Wert, sobald es einen gibt; bis dahin nimmt Zendure 2880 Wh je Pack an, andere Akkus gelten als unbekannt.
-- `devices.<Name>.capacity` zeigt die verwendete Kapazität, `devices.<Name>.capacityStatus` den Fortschritt beim Lernen.
-- Die Kapazität dient dem gemeinsamen Ladestand und der Kapazität, die evcc gemeldet wird. Die Regelung selbst braucht sie nicht.
-- Das Lernen lässt sich unter Experten-Einstellungen („Kapazität im Betrieb lernen“) ganz abschalten.
 
 ## evcc
 

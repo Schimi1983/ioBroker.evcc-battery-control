@@ -38,7 +38,7 @@ Connects your home batteries with [evcc](https://evcc.io) and keeps the power at
 Add a line with **+** and choose your device in the column **Device** - the list shows all Zendure devices found via MQTT, with model and serial number. The lists only fill while the instance is running. If your device is missing, enter it by hand as `<MQTT folder>.<serial number>`, e.g. `mqtt.0.Zendure.ABC123`.
 
 - The maximum power is read from the device. Only enter a value if you want to use less.
-- **Capacity per pack:** AB1000 = 960 Wh, AB2000 = 1920 Wh, AB3000 = 2880 Wh. Zendure does not report the capacity. Leave it empty to let the adapter learn it (see [Capacity](#capacity)); a value you enter always applies.
+- **Capacity:** usable capacity of the whole device with all battery packs, as shown in the Zendure app or the data sheet (e.g. `8.04` kWh – comma or point both work). Choose kWh or Wh next to it. Zendure does not report the capacity; evcc plans with this value.
 - **IP address** (optional): only needed if you lowered the charge power in the Zendure app - the device does not report it via MQTT.
 - **smartMode** (recommended): the device keeps the settings in its working memory and does not wear out its flash.
 - **What you additionally see** under `devices.<name>`: model and firmware, battery state and remaining time as reported by the device, coldest/warmest battery pack and the difference of the cell voltages. Under `devices.<name>.packs.<serial>` there are the values of each battery pack (charge level, power, temperature, cell voltages, current, firmware). The packs are assigned to the right device automatically, also with several devices. These values are for information only; the control does not use them. The status shows "heating" or "bypass" when the device reports it.
@@ -51,7 +51,7 @@ Add a line with **+** and choose your device in the column **Device** - the list
 | Control via | **one setpoint (+/-)**: one value in watts, + charge / − discharge (tick "Invert" if your device expects + discharge) – or **charge + discharge**: one value each |
 | Measured power | optional, makes the control at full/empty batteries smoother |
 | Max. charge / discharge | what the battery may do in watts |
-| Capacity | in Wh; leave empty to let the adapter learn it (see [Capacity](#capacity)) |
+| Capacity / unit | usable capacity, e.g. `5.12` kWh (comma or point) |
 | Min. % / Max. % | the battery is not discharged below / charged above this |
 
 ## Everyday use
@@ -70,7 +70,7 @@ All values are in the object tree under `evcc-battery-control.0`:
 | `devices.<name>.*` | power, charge level, status and limits per battery |
 | `devices.<name>.test.start` | measure this battery (see [Self test](#self-test)) |
 | `status.tuning` | where the control settings come from (self test or settings) |
-| `devices.<name>.capacity` | capacity in use (from the settings, otherwise learned) |
+| `devices.<name>.capacity` | capacity from the settings (kWh) |
 
 ### Safety
 
@@ -97,16 +97,6 @@ Every battery reacts with a different delay - a local device within seconds, a b
 | `switchTime` | seconds for a switch between charging and discharging (0 = none was needed) |
 
 The test stops on its own if a consumer switches on several times, the grid meter is not plausible, evcc requests a fixed mode or the control is switched off. `devices.<name>.test.stop` stops it by hand. Repeat it after a firmware update or when you change the grid meter.
-
-## Capacity
-
-Most batteries do not report their size. The adapter therefore learns it during normal operation: it counts the energy going into or out of the battery while the charge level changes by at least 30 % in one direction, and calculates the capacity from it. After a few charge and discharge cycles the value is accurate to a few percent - and it includes the ageing of the battery.
-
-- **A capacity you entered in the settings always applies.** The learned value is then only shown for comparison (`devices.<name>.capacityLearned`) - useful to check your entry or to see the ageing of the battery.
-- If the field is empty, the learned value is used as soon as there is one; until then Zendure assumes 2880 Wh per pack, other batteries count as unknown.
-- `devices.<name>.capacity` shows the capacity in use, `devices.<name>.capacityStatus` the progress of the learning.
-- The capacity is used for the combined charge level and the capacity reported to evcc. The control itself does not need it.
-- Learning can be switched off completely under Expert settings ("Learn the capacity in operation").
 
 ## evcc
 
@@ -162,6 +152,10 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) The capacity is no longer learned: enter the usable capacity of the whole device with its unit (kWh or Wh, comma or point). Settings of 0.1.x are converted automatically (Zendure: capacity per pack × number of packs)
+
 ### 0.1.1 (2026-12-02)
 
 - (Schimi1983) Settings and README: how to support the development

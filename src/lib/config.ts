@@ -1,3 +1,5 @@
+import type { CapacityUnit } from './capacity';
+
 /**
  * Device configuration as stored in the instance settings (native). Kept separate from the logic so drivers and
  * tests can use it without the adapter.
@@ -13,8 +15,11 @@ export interface ZendureDeviceConfig {
     mqttBase: string;
     /** Device id / serial number as it appears below select./number./sensor (derived from device). */
     deviceId: string;
-    /** Capacity of ONE battery pack [Wh], e.g. 2880 (AB3000). */
-    packCapacityWh: number;
+    /** Usable capacity of the whole device (all packs) as entered, see parseCapacityWh. */
+    capacity: number | string;
+    capacityUnit: CapacityUnit;
+    /** Up to 0.1.x: capacity of ONE pack [Wh]; converted to capacity on the first start. */
+    packCapacityWh?: number;
     /** IP address of the device (optional): reads the charge limit set in the app via the local REST interface. */
     ip: string;
     /** Only use less power than the device can (0 = device value). */
@@ -39,7 +44,11 @@ export interface GenericDeviceConfig {
     powerInvert: boolean;
     maxChargeW: number;
     maxDischargeW: number;
-    capacityWh: number;
+    /** Usable capacity as entered, see parseCapacityWh. */
+    capacity: number | string;
+    capacityUnit: CapacityUnit;
+    /** Up to 0.1.x: capacity [Wh]; converted to capacity on the first start. */
+    capacityWh?: number;
     minSoc: number;
     maxSoc: number;
 }

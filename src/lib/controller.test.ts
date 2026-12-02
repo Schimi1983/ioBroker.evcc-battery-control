@@ -94,7 +94,8 @@ describe('BatteryController (closed loop)', () => {
             powerInvert: false,
             maxChargeW: 2400,
             maxDischargeW: 2400,
-            capacityWh: 2880,
+            capacity: 2.88,
+            capacityUnit: 'kWh',
             minSoc: 10,
             maxSoc: 100,
         };
@@ -169,13 +170,8 @@ describe('BatteryController (closed loop)', () => {
         expect(Math.abs(seen[seen.length - 1] ?? NaN)).to.be.at.most(30);
     });
 
-    it('learns the capacity but keeps the one entered in the settings', () => {
+    it('publishes the capacity from the settings', () => {
         run(4);
-        expect(published.get('devices.test.capacity')).to.equal(2.88);
-        expect(published.get('devices.test.capacityLearned')).to.equal(null);
-        controller.setCapacityData('test', { charge: [5200], discharge: [4800] });
-        run(4);
-        expect(published.get('devices.test.capacityLearned')).to.equal(5);
         expect(published.get('devices.test.capacity')).to.equal(2.88);
         expect(published.get('evcc.capacity')).to.equal(2.88);
     });
