@@ -39,7 +39,7 @@ Add a line with **+** and choose your device in the column **Device** - the list
 
 - The maximum power is read from the device. Only enter a value if you want to use less.
 - **Capacity:** usable capacity of the whole device with all battery packs, as shown in the Zendure app or the data sheet (e.g. `8.04` kWh – comma or point both work). Choose kWh or Wh next to it. Zendure does not report the capacity; evcc plans with this value.
-- **IP address** (optional): only needed if you lowered the charge power in the Zendure app - the device does not report it via MQTT.
+- **IP address** (recommended): the adapter then respects a charge power you lowered in the Zendure app (the device does not report it via MQTT) and checks every 2 minutes that smartMode is really on - MQTT sometimes keeps showing ON while the device has switched it off.
 - **smartMode** (recommended): the device keeps the settings in its working memory and does not wear out its flash.
 - **What you additionally see** under `devices.<name>`: model and firmware, battery state and remaining time as reported by the device, coldest/warmest battery pack and the difference of the cell voltages. Under `devices.<name>.packs.<serial>` there are the values of each battery pack (charge level, power, temperature, cell voltages, current, firmware). The packs are assigned to the right device automatically, also with several devices. These values are for information only; the control does not use them. The status shows "heating" or "bypass" when the device reports it.
 
@@ -162,6 +162,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 
 - (Schimi1983) README and settings: local MQTT has to be switched on in the Zendure app.
 - (Schimi1983) Test libraries come from @iobroker/testing (repository checker W0063).
+- (Schimi1983) Zendure: with the IP address the adapter checks smartMode via the local REST interface and switches it on again (MQTT can keep showing ON while it is off).
 
 ### 0.2.0 (2026-12-02)
 

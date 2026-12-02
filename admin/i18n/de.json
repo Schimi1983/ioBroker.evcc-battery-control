@@ -23,7 +23,7 @@
     "col_capacityUnit": "Einheit",
     "tip_capacity": "Nutzbare Kapazität des ganzen Geräts (alle Akkupacks) laut App oder Datenblatt, z. B. 8,04 kWh. Komma und Punkt sind erlaubt. Wird an evcc gemeldet.",
     "col_ip": "IP-Adresse (optional)",
-    "tip_ip": "Nur nötig, damit eine in der Zendure-App eingestellte Ladegrenze beachtet wird",
+    "tip_ip": "Empfohlen: beachtet eine in der Zendure-App eingestellte Ladegrenze und prüft, ob smartMode an bleibt",
     "col_maxChargeW": "Max. Laden (W)",
     "col_maxDischargeW": "Max. Entladen (W)",
     "tip_maxOptional": "0 = was das Gerät kann. Nur eintragen, wenn weniger genutzt werden soll.",

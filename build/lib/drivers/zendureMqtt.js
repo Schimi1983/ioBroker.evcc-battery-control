@@ -29,7 +29,8 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var zendureMqtt_exports = {};
 __export(zendureMqtt_exports, {
   ZendureMqttDriver: () => ZendureMqttDriver,
-  packsFromDiscovery: () => packsFromDiscovery
+  packsFromDiscovery: () => packsFromDiscovery,
+  parseRestReport: () => parseRestReport
 });
 module.exports = __toCommonJS(zendureMqtt_exports);
 var import_capacity = require("../capacity");
@@ -38,6 +39,16 @@ var import_driver = require("./driver");
 const AC_INPUT = "Input mode";
 const AC_OUTPUT = "Output mode";
 const DEFAULT_MAX_W = 2400;
+function parseRestReport(body) {
+  var _a, _b;
+  const j = JSON.parse(body);
+  const w = Number((_a = j.properties) == null ? void 0 : _a.chargeMaxLimit);
+  const sm = (_b = j.properties) == null ? void 0 : _b.smartMode;
+  return {
+    chargeMaxLimitW: w > 0 ? w : NaN,
+    smartMode: sm === 1 || sm === "1" || sm === true ? true : sm === 0 || sm === "0" || sm === false ? false : void 0
+  };
+}
 function buildIds(b, d) {
   const ha = `${b.split(".").slice(0, 2).join(".")}.homeassistant.number.${d}`;
   return {
@@ -189,7 +200,7 @@ class ZendureMqttDriver {
   refresh() {
     this.readHardware();
     this.ensureSmartMode();
-    this.readAppChargeLimit();
+    this.readRest();
   }
   /**
    * Reads the maximum power from the device description; configured values only lower it.
@@ -251,10 +262,12 @@ class ZendureMqttDriver {
     this.smartReported = true;
   }
   /**
-   * Reads the charge limit set in the app (chargeMaxLimit) via the local REST interface. The discharge limit of
-   * the app (inverseMaxPower) comes via MQTT, the charge limit does not. If the query fails, the last value stays.
+   * Reads the local REST interface: the charge limit set in the app (chargeMaxLimit - the discharge limit
+   * inverseMaxPower comes via MQTT, the charge limit does not) and smartMode. The Home Assistant MQTT state of
+   * smartMode can keep showing ON while the device has switched it off (seen 02.12.2026), so the REST value is the
+   * reliable one. If the query fails, the last values stay.
    */
-  readAppChargeLimit() {
+  readRest() {
     var _a;
     const ip = (_a = this.cfg.ip) == null ? void 0 : _a.trim();
     if (!ip) {
@@ -280,10 +293,10 @@ class ZendureMqttDriver {
       res.setEncoding("utf8");
       res.on("data", (chunk) => data += chunk);
       res.on("end", () => {
-        var _a2;
         try {
-          const j = JSON.parse(data);
-          const w = Number((_a2 = j.properties) == null ? void 0 : _a2.chargeMaxLimit);
+          const r = parseRestReport(data);
+          this.checkRestSmartMode(r.smartMode);
+          const w = r.chargeMaxLimitW;
           if (!(w > 0)) {
             throw new Error("chargeMaxLimit missing");
           }
@@ -300,6 +313,22 @@ class ZendureMqttDriver {
     });
     req.on("timeout", () => req.destroy(new Error("timeout")));
     req.on("error", (e) => fail(e.message));
+  }
+  /**
+   * Switches smartMode on again if the device reports it off via REST, even when MQTT still shows ON.
+   *
+   * @param on smartMode as reported via REST
+   */
+  checkRestSmartMode(on) {
+    if (!this.smartMode || on !== false) {
+      return;
+    }
+    this.io.write(this.id.smartSet, "ON");
+    this.io.log.warn(
+      `smartRest_${this.name}`,
+      `${this.name}: smartMode was off on the device (MQTT showed "${this.io.cache.text(this.id.smart) || "?"}") - switched on again.`
+    );
+    this.io.log.warn(`smartRest_${this.name}`, "");
   }
   /** @inheritdoc */
   currentPowerW() {
@@ -668,6 +697,7 @@ class ZendureMqttDriver {
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   ZendureMqttDriver,
-  packsFromDiscovery
+  packsFromDiscovery,
+  parseRestReport
 });
 //# sourceMappingURL=zendureMqtt.js.map

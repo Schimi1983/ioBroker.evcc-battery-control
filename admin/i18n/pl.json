@@ -23,7 +23,7 @@
     "col_capacityUnit": "Jednostka",
     "tip_capacity": "Pojemność użytkowa całego urządzenia (wszystkich pakietów) według aplikacji lub karty katalogowej, np. 8,04 kWh. Przecinek i kropka są dozwolone. Przekazywana do evcc.",
     "col_ip": "Adres IP (opcjonalnie)",
-    "tip_ip": "Potrzebny tylko, aby respektować limit ładowania ustawiony w aplikacji Zendure",
+    "tip_ip": "Zalecane: respektuje limit ładowania ustawiony w aplikacji Zendure i sprawdza, czy smartMode pozostaje włączony",
     "col_maxChargeW": "Maks. ładowanie (W)",
     "col_maxDischargeW": "Maks. rozładowanie (W)",
     "tip_maxOptional": "0 = tyle, ile potrafi urządzenie. Wpisz wartość tylko, aby używać mniej.",

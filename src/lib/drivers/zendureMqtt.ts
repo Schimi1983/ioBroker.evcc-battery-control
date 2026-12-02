@@ -13,6 +13,31 @@ const AC_OUTPUT = 'Output mode';
 /** Fallback power if the device description is missing [W]. */
 const DEFAULT_MAX_W = 2400;
 
+/** Values of the local REST interface (GET /properties/report) the driver uses. */
+export interface RestReport {
+    /** Charge limit set in the app [W], NaN if missing. */
+    chargeMaxLimitW: number;
+    /** smartMode on the device (true = settings in RAM), undefined if not reported. */
+    smartMode: boolean | undefined;
+}
+
+/**
+ * Picks the used values from the answer of the local REST interface.
+ *
+ * @param body response text
+ * @returns the values; throws if the text is no JSON
+ */
+export function parseRestReport(body: string): RestReport {
+    const j = JSON.parse(body) as { properties?: { chargeMaxLimit?: unknown; smartMode?: unknown } };
+    const w = Number(j.properties?.chargeMaxLimit);
+    const sm = j.properties?.smartMode;
+    return {
+        chargeMaxLimitW: w > 0 ? w : NaN,
+        smartMode:
+            sm === 1 || sm === '1' || sm === true ? true : sm === 0 || sm === '0' || sm === false ? false : undefined,
+    };
+}
+
 /**
  * Builds the state ids of a Zendure device in the local MQTT tree (Home Assistant format).
  *
@@ -248,7 +273,7 @@ export class ZendureMqttDriver implements BatteryDriver {
     public refresh(): void {
         this.readHardware();
         this.ensureSmartMode();
-        this.readAppChargeLimit();
+        this.readRest();
     }
 
     /**
@@ -315,10 +340,12 @@ export class ZendureMqttDriver implements BatteryDriver {
     }
 
     /**
-     * Reads the charge limit set in the app (chargeMaxLimit) via the local REST interface. The discharge limit of
-     * the app (inverseMaxPower) comes via MQTT, the charge limit does not. If the query fails, the last value stays.
+     * Reads the local REST interface: the charge limit set in the app (chargeMaxLimit - the discharge limit
+     * inverseMaxPower comes via MQTT, the charge limit does not) and smartMode. The Home Assistant MQTT state of
+     * smartMode can keep showing ON while the device has switched it off (seen 02.12.2026), so the REST value is the
+     * reliable one. If the query fails, the last values stay.
      */
-    private readAppChargeLimit(): void {
+    private readRest(): void {
         const ip = this.cfg.ip?.trim();
         if (!ip) {
             return;
@@ -345,8 +372,9 @@ export class ZendureMqttDriver implements BatteryDriver {
             res.on('data', chunk => (data += chunk));
             res.on('end', () => {
                 try {
-                    const j = JSON.parse(data) as { properties?: { chargeMaxLimit?: unknown } };
-                    const w = Number(j.properties?.chargeMaxLimit);
+                    const r = parseRestReport(data);
+                    this.checkRestSmartMode(r.smartMode);
+                    const w = r.chargeMaxLimitW;
                     if (!(w > 0)) {
                         throw new Error('chargeMaxLimit missing');
                     }
@@ -363,6 +391,24 @@ export class ZendureMqttDriver implements BatteryDriver {
         });
         req.on('timeout', () => req.destroy(new Error('timeout')));
         req.on('error', e => fail(e.message));
+    }
+
+    /**
+     * Switches smartMode on again if the device reports it off via REST, even when MQTT still shows ON.
+     *
+     * @param on smartMode as reported via REST
+     */
+    private checkRestSmartMode(on: boolean | undefined): void {
+        if (!this.smartMode || on !== false) {
+            return;
+        }
+        this.io.write(this.id.smartSet, 'ON');
+        this.io.log.warn(
+            `smartRest_${this.name}`,
+            `${this.name}: smartMode was off on the device (MQTT showed "${this.io.cache.text(this.id.smart) || '?'}") - switched on again.`,
+        );
+        // Report each new occurrence, not only the first one.
+        this.io.log.warn(`smartRest_${this.name}`, '');
     }
 
     /** @inheritdoc */

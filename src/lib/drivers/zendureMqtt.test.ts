@@ -2,7 +2,7 @@ import { expect } from 'chai';
 import * as sinon from 'sinon';
 import { DEFAULT_PARAMS } from '../params';
 import { type ControlIo, StateCache } from '../stateCache';
-import { packsFromDiscovery, ZendureMqttDriver } from './zendureMqtt';
+import { packsFromDiscovery, parseRestReport, ZendureMqttDriver } from './zendureMqtt';
 
 const B = 'mqtt.0.Zendure';
 const D = 'SN123';
@@ -159,5 +159,27 @@ describe('packsFromDiscovery', () => {
         };
         expect(packsFromDiscovery(configs, 'ANACVCDLP272418')).to.deep.equal(['BEAAVCDLA272419']);
         expect(packsFromDiscovery(configs, 'HOA1NPN3N210791')).to.deep.equal(['FO4NHN4N2501441', 'FO4NHN4N2502450']);
+    });
+});
+
+describe('parseRestReport', () => {
+    it('reads the charge limit and smartMode', () => {
+        const r = parseRestReport('{"properties":{"chargeMaxLimit":2400,"smartMode":1}}');
+        expect(r.chargeMaxLimitW).to.equal(2400);
+        expect(r.smartMode).to.equal(true);
+    });
+
+    it('detects smartMode off', () => {
+        expect(parseRestReport('{"properties":{"chargeMaxLimit":2400,"smartMode":0}}').smartMode).to.equal(false);
+    });
+
+    it('leaves missing values open', () => {
+        const r = parseRestReport('{"properties":{}}');
+        expect(Number.isNaN(r.chargeMaxLimitW)).to.equal(true);
+        expect(r.smartMode).to.equal(undefined);
+    });
+
+    it('throws on a broken answer', () => {
+        expect(() => parseRestReport('<html>')).to.throw();
     });
 });
