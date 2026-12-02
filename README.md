@@ -161,6 +161,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 ### **WORK IN PROGRESS**
 
 - (Schimi1983) README and settings: local MQTT has to be switched on in the Zendure app.
+- (Schimi1983) Test libraries come from @iobroker/testing (repository checker W0063).
 
 ### 0.2.0 (2026-12-02)
 
