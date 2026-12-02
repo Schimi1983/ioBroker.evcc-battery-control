@@ -94,6 +94,8 @@ class BatteryController {
   gridSign;
   /** Capacity learners per device name. */
   learners = /* @__PURE__ */ new Map();
+  /** Since when the cell spread of a device is too large (in the middle range of the SoC). */
+  cellSpreadSince = /* @__PURE__ */ new Map();
   params;
   ids;
   /** @returns all foreign state ids the controller and the drivers read */
@@ -219,7 +221,7 @@ class BatteryController {
       this.drivers.forEach((d) => d.checkFeedback());
       const status = this.drivers.map((d) => d.status());
       this.learnCapacities(now, status);
-      this.reportDevices(status);
+      this.reportDevices(status, now);
       if (!this.settings.enabled) {
         if (this.test) {
           this.test.run.abort("control was switched off");
@@ -394,8 +396,9 @@ class BatteryController {
    * Reports device failures/returns and writes the device states and the sums for evcc.
    *
    * @param status device status
+   * @param now time [ms]
    */
-  reportDevices(status) {
+  reportDevices(status, now) {
     let cap = 0;
     let socCap = 0;
     let power = 0;
@@ -425,7 +428,7 @@ class BatteryController {
       if (!Number.isNaN(s.temperatureC)) {
         this.publish(`${b}.temperature`, Math.round(s.temperatureC));
       }
-      this.reportInfo(d);
+      this.reportInfo(d, s.soc, now);
       if (!s.online) {
         return;
       }
@@ -455,11 +458,45 @@ class BatteryController {
     }
   }
   /**
+   * Warns once about cells that drift apart. Near full and near empty a LiFePO4 pack shows a large spread for a
+   * while (seen at 100 %: up to 0.22 V for a minute) - that is normal and is where the cells get balanced. Only a
+   * spread that lasts in the middle range points to a pack that needs a full charge.
+   *
+   * @param name device name
+   * @param spreadV spread of the cell voltages [V]
+   * @param soc state of charge [%]
+   * @param now time [ms]
+   */
+  checkCellSpread(name, spreadV, soc, now) {
+    var _a;
+    const key = `cells_${name}`;
+    const midRange = soc >= 15 && soc <= 90;
+    if (!Number.isFinite(spreadV) || spreadV < 0.1) {
+      this.cellSpreadSince.delete(name);
+      this.io.log.warn(key, "", `${name}: the cell voltages are close together again.`);
+      return;
+    }
+    if (spreadV <= 0.15 || !midRange) {
+      this.cellSpreadSince.delete(name);
+      return;
+    }
+    const since = (_a = this.cellSpreadSince.get(name)) != null ? _a : now;
+    this.cellSpreadSince.set(name, since);
+    if (now - since >= 10 * 6e4) {
+      this.io.log.warn(
+        key,
+        `${name}: the cell voltages differ by more than 0.15 V for 10 minutes - a full charge lets the cells balance.`
+      );
+    }
+  }
+  /**
    * Writes the additional information of a device (model, packs …) - display only.
    *
    * @param d the device
+   * @param soc state of charge of the device [%]
+   * @param now time [ms]
    */
-  reportInfo(d) {
+  reportInfo(d, soc, now) {
     var _a;
     const info = (_a = d.info) == null ? void 0 : _a.call(d);
     if (!info) {
@@ -474,10 +511,7 @@ class BatteryController {
     this.publish(`${b}.cellSpread`, round(info.cellSpreadV, 3));
     this.publish(`${b}.packTempMin`, round(info.packTempMinC, 1));
     this.publish(`${b}.packTempMax`, round(info.packTempMaxC, 1));
-    this.io.log.warn(
-      `cells_${d.name}`,
-      info.cellSpreadV > 0.15 ? `${d.name}: the cell voltages differ by ${info.cellSpreadV} V - a full charge lets the batteries balance.` : ""
-    );
+    this.checkCellSpread(d.name, info.cellSpreadV, soc, now);
     for (const p of info.packs) {
       const pb = `${b}.packs.${p.sn}`;
       this.publish(`${pb}.soc`, round(p.soc, 0));
@@ -816,6 +850,11 @@ class BatteryController {
   /** Sets all batteries to 0 W (the devices have no dead man's switch). */
   shutdown() {
     this.drivers.forEach((d) => d.zero());
+    this.learners.forEach((l, name) => {
+      if (Number.isFinite(l.flush())) {
+        this.publish(`devices.${name}.capacityData`, JSON.stringify(l.measurements));
+      }
+    });
     this.io.log.info("Control stopped. Batteries set to 0 W.");
   }
 }

@@ -38,10 +38,9 @@ describe('CapacityLearner', () => {
         const l = new CapacityLearner();
         const end = run(l, 8000, 80.5, -2000, 3 * 3600);
         expect(end.soc).to.be.below(10);
-        // Not finished until the direction changes ...
-        expect(l.capacityWh).to.be.NaN;
-        run(l, 8000, end.soc, 1000, 600, end.t);
+        // complete as soon as the SoC leaves the measuring range at the bottom
         expect(l.capacityWh).to.be.closeTo(8000, 80);
+        run(l, 8000, end.soc, 1000, 600, end.t);
         expect(l.measurements.discharge).to.have.length(1);
     });
 
@@ -103,5 +102,22 @@ describe('CapacityLearner', () => {
         const end = run(l, 4000, 90.5, -2000, 3600);
         l.update(end.t + 2000, Math.floor(end.soc), 0, false);
         expect(l.capacityWh).to.be.closeTo(4000, 140);
+    });
+
+    it('completes a charge when it reaches the top end, without waiting for a discharge', () => {
+        const l = new CapacityLearner();
+        // 3000 W into 9000 Wh from 9 % to 100 %, then the battery stays full
+        const end = run(l, 9000, 9.5, 3000, 3 * 3600);
+        expect(end.soc).to.be.above(95);
+        expect(l.measurements.charge).to.have.length(1);
+        expect(l.capacityWh).to.be.closeTo(9000, 130);
+    });
+
+    it('keeps an open measurement on flush (adapter stops)', () => {
+        const l = new CapacityLearner();
+        run(l, 6000, 80.5, -2000, 1.5 * 3600);
+        expect(l.capacityWh).to.be.NaN;
+        expect(l.flush()).to.be.closeTo(6000, 220);
+        expect(l.measurements.discharge).to.have.length(1);
     });
 });

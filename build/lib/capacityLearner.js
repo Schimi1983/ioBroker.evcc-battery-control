@@ -27,8 +27,8 @@ const DEFAULT_CAPACITY_PARAMS = {
   keep: 5,
   maxGapMs: 6e4,
   maxJumpPct: 2,
-  edgeLowPct: 2,
-  edgeHighPct: 98,
+  edgeLowPct: 10,
+  edgeHighPct: 90,
   minWh: 100,
   maxWh: 2e5
 };
@@ -129,10 +129,13 @@ class CapacityLearner {
       this.last = null;
       return result;
     }
-    if (soc <= this.params.edgeLowPct || soc >= this.params.edgeHighPct) {
+    const dir = Math.sign(step);
+    if (soc < this.params.edgeLowPct || soc > this.params.edgeHighPct) {
+      if (this.start && dir === this.start.dir) {
+        result = this.finish();
+      }
       return result;
     }
-    const dir = Math.sign(step);
     const edge = { soc, energyWh: this.energyWh };
     if (this.start && dir !== this.start.dir) {
       result = this.finish();
@@ -142,6 +145,14 @@ class CapacityLearner {
     }
     this.last = edge;
     return result;
+  }
+  /**
+   * Completes the running measurement up to its last edge, e.g. before the adapter stops.
+   *
+   * @returns the completed measurement [Wh] or NaN
+   */
+  flush() {
+    return this.finish();
   }
   /**
    * Ends the running measurement and forgets the last values (gap, device not usable).

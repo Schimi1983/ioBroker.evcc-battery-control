@@ -23,7 +23,7 @@ export interface CapacityLearnerParams {
     maxGapMs: number;
     /** A SoC step larger than this is a correction of the device, not a measurement [%]. */
     maxJumpPct: number;
-    /** SoC values at or beyond these ends are not used: devices correct their SoC there. */
+    /** SoC values beyond these ends are not used: devices correct their SoC there. */
     edgeLowPct: number;
     edgeHighPct: number;
     /** Plausible range of a result [Wh]. */
@@ -37,8 +37,8 @@ export const DEFAULT_CAPACITY_PARAMS: CapacityLearnerParams = {
     keep: 5,
     maxGapMs: 60000,
     maxJumpPct: 2,
-    edgeLowPct: 2,
-    edgeHighPct: 98,
+    edgeLowPct: 10,
+    edgeHighPct: 90,
     minWh: 100,
     maxWh: 200000,
 };
@@ -171,10 +171,16 @@ export class CapacityLearner {
             this.last = null;
             return result;
         }
-        if (soc <= this.params.edgeLowPct || soc >= this.params.edgeHighPct) {
+        const dir = Math.sign(step);
+        if (soc < this.params.edgeLowPct || soc > this.params.edgeHighPct) {
+            // Beyond the range the device corrects its SoC (seen: 92 -> 97 % in half the time at full power).
+            // A measurement running towards that end is complete now - it would otherwise wait for the
+            // direction to change, maybe for days.
+            if (this.start && dir === this.start.dir) {
+                result = this.finish();
+            }
             return result;
         }
-        const dir = Math.sign(step);
         const edge: Edge = { soc, energyWh: this.energyWh };
         if (this.start && dir !== this.start.dir) {
             result = this.finish();
@@ -184,6 +190,15 @@ export class CapacityLearner {
         }
         this.last = edge;
         return result;
+    }
+
+    /**
+     * Completes the running measurement up to its last edge, e.g. before the adapter stops.
+     *
+     * @returns the completed measurement [Wh] or NaN
+     */
+    public flush(): number {
+        return this.finish();
     }
 
     /**

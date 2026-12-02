@@ -79,6 +79,8 @@ export class BatteryController {
     private readonly gridSign: number;
     /** Capacity learners per device name. */
     private readonly learners = new Map<string, CapacityLearner>();
+    /** Since when the cell spread of a device is too large (in the middle range of the SoC). */
+    private readonly cellSpreadSince = new Map<string, number>();
     private readonly params: ControlParams;
     private readonly ids: {
         grid: string;
@@ -262,7 +264,7 @@ export class BatteryController {
             this.drivers.forEach(d => d.checkFeedback());
             const status = this.drivers.map(d => d.status());
             this.learnCapacities(now, status);
-            this.reportDevices(status);
+            this.reportDevices(status, now);
 
             if (!this.settings.enabled) {
                 if (this.test) {
@@ -475,8 +477,9 @@ export class BatteryController {
      * Reports device failures/returns and writes the device states and the sums for evcc.
      *
      * @param status device status
+     * @param now time [ms]
      */
-    private reportDevices(status: DeviceStatus[]): void {
+    private reportDevices(status: DeviceStatus[], now: number): void {
         let cap = 0;
         let socCap = 0;
         let power = 0;
@@ -514,7 +517,7 @@ export class BatteryController {
             if (!Number.isNaN(s.temperatureC)) {
                 this.publish(`${b}.temperature`, Math.round(s.temperatureC));
             }
-            this.reportInfo(d);
+            this.reportInfo(d, s.soc, now);
             if (!s.online) {
                 return;
             }
@@ -549,11 +552,46 @@ export class BatteryController {
     }
 
     /**
+     * Warns once about cells that drift apart. Near full and near empty a LiFePO4 pack shows a large spread for a
+     * while (seen at 100 %: up to 0.22 V for a minute) - that is normal and is where the cells get balanced. Only a
+     * spread that lasts in the middle range points to a pack that needs a full charge.
+     *
+     * @param name device name
+     * @param spreadV spread of the cell voltages [V]
+     * @param soc state of charge [%]
+     * @param now time [ms]
+     */
+    private checkCellSpread(name: string, spreadV: number, soc: number, now: number): void {
+        const key = `cells_${name}`;
+        const midRange = soc >= 15 && soc <= 90;
+        if (!Number.isFinite(spreadV) || spreadV < 0.1) {
+            this.cellSpreadSince.delete(name);
+            this.io.log.warn(key, '', `${name}: the cell voltages are close together again.`);
+            return;
+        }
+        if (spreadV <= 0.15 || !midRange) {
+            this.cellSpreadSince.delete(name);
+            return;
+        }
+        const since = this.cellSpreadSince.get(name) ?? now;
+        this.cellSpreadSince.set(name, since);
+        if (now - since >= 10 * 60000) {
+            // The text stays the same while the warning lasts, so it is logged only once.
+            this.io.log.warn(
+                key,
+                `${name}: the cell voltages differ by more than 0.15 V for 10 minutes - a full charge lets the cells balance.`,
+            );
+        }
+    }
+
+    /**
      * Writes the additional information of a device (model, packs …) - display only.
      *
      * @param d the device
+     * @param soc state of charge of the device [%]
+     * @param now time [ms]
      */
-    private reportInfo(d: BatteryDriver): void {
+    private reportInfo(d: BatteryDriver, soc: number, now: number): void {
         const info = d.info?.();
         if (!info) {
             return;
@@ -568,14 +606,7 @@ export class BatteryController {
         this.publish(`${b}.cellSpread`, round(info.cellSpreadV, 3));
         this.publish(`${b}.packTempMin`, round(info.packTempMinC, 1));
         this.publish(`${b}.packTempMax`, round(info.packTempMaxC, 1));
-        // A spread of more than 0.15 V between the cells of a LiFePO4 pack outside of the top/bottom end usually
-        // means the pack needs balancing (a full charge) - worth a hint, not an intervention.
-        this.io.log.warn(
-            `cells_${d.name}`,
-            info.cellSpreadV > 0.15
-                ? `${d.name}: the cell voltages differ by ${info.cellSpreadV} V - a full charge lets the batteries balance.`
-                : '',
-        );
+        this.checkCellSpread(d.name, info.cellSpreadV, soc, now);
         for (const p of info.packs) {
             const pb = `${b}.packs.${p.sn}`;
             this.publish(`${pb}.soc`, round(p.soc, 0));
@@ -936,6 +967,13 @@ export class BatteryController {
     /** Sets all batteries to 0 W (the devices have no dead man's switch). */
     public shutdown(): void {
         this.drivers.forEach(d => d.zero());
+        // A measurement that is still open counts up to its last edge - otherwise an update would lose hours of
+        // measuring.
+        this.learners.forEach((l, name) => {
+            if (Number.isFinite(l.flush())) {
+                this.publish(`devices.${name}.capacityData`, JSON.stringify(l.measurements));
+            }
+        });
         this.io.log.info('Control stopped. Batteries set to 0 W.');
     }
 }

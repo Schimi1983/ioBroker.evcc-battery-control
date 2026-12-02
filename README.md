@@ -166,6 +166,8 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 
 - (Schimi1983) Settings and README: how to support the development
 - (Schimi1983) Grid meter: option "Invert sign" for meters that show export as positive; a meter with swapped sign is detected via evcc and the batteries are stopped
+- (Schimi1983) Learning the capacity: a measurement is completed when the battery is (almost) full or empty and is kept when the adapter stops
+- (Schimi1983) Cell voltage warning only for a lasting difference in the middle range (no more warnings while the battery is full)
 
 ### 0.1.0 (2026-12-01)
 
