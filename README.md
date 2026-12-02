@@ -154,7 +154,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 -->
 ### **WORK IN PROGRESS**
 
-- (Schimi1983) The capacity is no longer learned: enter the usable capacity of the whole device with its unit (kWh or Wh, comma or point). Settings of 0.1.x are converted automatically (Zendure: capacity per pack × number of packs)
+- (Schimi1983) The capacity is no longer learned: enter the usable capacity of the whole device with its unit (kWh or Wh, comma or point).
 
 ### 0.1.1 (2026-12-02)
 

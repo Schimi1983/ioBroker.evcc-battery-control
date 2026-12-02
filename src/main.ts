@@ -447,10 +447,6 @@ class BatteryControl extends utils.Adapter {
     /** Checks the settings, creates drivers, objects and subscriptions and starts the cycle. */
     private async onReady(): Promise<void> {
         await this.setState('info.connection', false, true);
-        if (await this.migrateCapacity()) {
-            // The instance restarts with the converted settings.
-            return;
-        }
         const cfg = this.config;
         const params: ControlParams = {
             ...DEFAULT_PARAMS,
@@ -640,14 +636,6 @@ class BatteryControl extends utils.Adapter {
                 this.log.info(`Removed the states of battery "${name}" (no longer in the settings).`);
             }
         }
-        // States of the capacity learning (0.1.x), removed in 0.2.0.
-        for (const name of names) {
-            for (const old of ['capacityLearned', 'capacityStatus', 'capacityData']) {
-                if (await this.getObjectAsync(`devices.${name}.${old}`)) {
-                    await this.delObjectAsync(`devices.${name}.${old}`);
-                }
-            }
-        }
         if (!useEvcc && (await this.getObjectAsync('evcc'))) {
             await this.delObjectAsync('evcc', { recursive: true });
         }
@@ -759,55 +747,6 @@ class BatteryControl extends utils.Adapter {
                 stepW: await num('stepPower'),
             });
         }
-    }
-
-    /**
-     * Converts the capacity of older settings (0.1.x): Zendure stored the capacity of ONE pack, the generic
-     * batteries a value in Wh. Now the total capacity of the device is entered together with its unit.
-     *
-     * @returns true if the settings were changed (the instance then restarts)
-     */
-    private async migrateCapacity(): Promise<boolean> {
-        const cfg = this.config;
-        let changed = false;
-        const zendure = [];
-        for (const d of cfg.zendureDevices ?? []) {
-            if ((d.capacity === undefined || d.capacity === '') && (d.packCapacityWh ?? 0) > 0) {
-                const dev = d.device ? splitZendureDevice(d.device) : d;
-                const st = await this.getForeignStateAsync(`${dev.mqttBase}.sensor.${dev.deviceId}.packNum`);
-                const packs = Math.max(1, Math.round(Number(st?.val)) || 1);
-                const kWh = Math.round(((d.packCapacityWh ?? 0) * packs) / 10) / 100;
-                this.log.info(
-                    `${d.name}: capacity converted to the whole device: ${packs} × ${d.packCapacityWh} Wh = ${kWh} kWh.`,
-                );
-                const { packCapacityWh: _old, ...rest } = d;
-                zendure.push({ ...rest, capacity: kWh, capacityUnit: 'kWh' as const });
-                changed = true;
-            } else {
-                zendure.push(d);
-            }
-        }
-        const generic = (cfg.genericDevices ?? []).map(d => {
-            if ((d.capacity === undefined || d.capacity === '') && (d.capacityWh ?? 0) > 0) {
-                changed = true;
-                const { capacityWh: _old, ...rest } = d;
-                return { ...rest, capacity: d.capacityWh ?? 0, capacityUnit: 'Wh' as const };
-            }
-            return d;
-        });
-        // extendObject can't remove a key, only set it to null - so null counts as removed. Checking for the key
-        // alone made the instance restart forever.
-        const native = cfg as unknown as Record<string, unknown>;
-        if (native.learnCapacity !== undefined && native.learnCapacity !== null) {
-            changed = true;
-        }
-        if (!changed) {
-            return false;
-        }
-        await this.extendForeignObjectAsync(`system.adapter.${this.namespace}`, {
-            native: { zendureDevices: zendure, genericDevices: generic, learnCapacity: null },
-        });
-        return true;
     }
 
     /** Reads the control states into the runtime settings; missing values get their default. */
