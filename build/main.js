@@ -757,7 +757,7 @@ class BatteryControl extends utils.Adapter {
       return d;
     });
     const native = cfg;
-    if ("learnCapacity" in native) {
+    if (native.learnCapacity !== void 0 && native.learnCapacity !== null) {
       changed = true;
     }
     if (!changed) {

@@ -795,8 +795,10 @@ class BatteryControl extends utils.Adapter {
             }
             return d;
         });
+        // extendObject can't remove a key, only set it to null - so null counts as removed. Checking for the key
+        // alone made the instance restart forever.
         const native = cfg as unknown as Record<string, unknown>;
-        if ('learnCapacity' in native) {
+        if (native.learnCapacity !== undefined && native.learnCapacity !== null) {
             changed = true;
         }
         if (!changed) {
