@@ -284,7 +284,7 @@ export class ZendureIotBridge {
      * @param name device name for log lines
      * @param gridStandard grid standard (index of GRID_STANDARDS)
      * @param maxDischargeW configured maximum discharge (0 = device value), used if the device does not report its own
-     * @param steps
+     * @param steps smallest power and power steps
      */
     public constructor(
         private readonly t: IotTopics,
