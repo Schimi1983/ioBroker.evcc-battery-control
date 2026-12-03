@@ -44,6 +44,8 @@ Statt über das Home-Assistant-MQTT der App kann ein Zendure-Gerät auch an eine
 
 Unter der Tabelle lassen sich die kleinste Leistung (gesendet wird 0 oder mindestens dieser Wert, Vorgabe 50 W) und die Lade- und Entladeschritte einstellen (Vorgabe 50 und 10 W; der ace 1500 braucht 100-W-Ladeschritte). Der Adapter startet die regelmäßigen Meldungen des Geräts, fragt alle 15 Minuten alle Werte ab, gibt dem Gerät die Uhrzeit (es hat keine eigene Uhr) und schaltet smartMode ein. Diese Anbindung ist neu und erst an wenigen Geräten getestet – Probleme bitte in den GitHub-Issues melden.
 
+**Werte und Einstellungen des Geräts:** Alle Werte, die das Gerät meldet, stehen unter `devices.<Name>.properties` – mit den Namen, die das Gerät sendet. Unter `devices.<Name>.control` lassen sich Einstellungen wie Entlade-/Ladegrenze (`minSoc`, `socSet`), Maximalleistung, Lampe oder Lüfter ändern. `acMode`, `inputLimit`, `outputLimit` und `setAutoInputOutputLimit` (− laden / + entladen) wirken nur bei ausgeschalteter Regelung (`control.enabled` = false) – sonst würden zwei Steuerungen auf einem Akku arbeiten. smartMode, Land und lokale API werden nur angezeigt, nicht hier geändert.
+
 ### Andere Akkus
 
 | Feld | Was eintragen |

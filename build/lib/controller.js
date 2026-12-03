@@ -212,7 +212,9 @@ class BatteryController {
       if (now - this.lastRefreshMs >= REFRESH_MS) {
         this.refresh();
       }
-      this.drivers.forEach((d) => d.checkFeedback());
+      if (this.settings.enabled) {
+        this.drivers.forEach((d) => d.checkFeedback());
+      }
       const status = this.drivers.map((d) => d.status());
       this.reportDevices(status, now);
       if (!this.settings.enabled) {

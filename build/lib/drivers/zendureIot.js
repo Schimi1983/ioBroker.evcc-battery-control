@@ -188,6 +188,7 @@ class ZendureIotBridge {
   firstReportSeen = false;
   firstReportPending = false;
   timers = /* @__PURE__ */ new Set();
+  listener;
   /** @returns the real states to subscribe */
   stateIds() {
     return [reportStateId(this.t), timeSyncStateId(this.t)];
@@ -270,6 +271,46 @@ class ZendureIotBridge {
       queueMicrotask(() => this.flush());
     }
     this.pending[key] = v;
+  }
+  /**
+   * @param cb called after every report with all properties seen so far
+   */
+  onProperties(cb) {
+    this.listener = cb;
+  }
+  /** @returns all properties seen so far */
+  properties() {
+    return this.props;
+  }
+  /**
+   * Sends values chosen by the user (devices.<name>.control). Charge and discharge power are rounded like the
+   * commands of the control, so the device gets values it accepts.
+   *
+   * @param p raw device values
+   */
+  writeProperties(p) {
+    const out = { ...p };
+    if (out.inputLimit !== void 0) {
+      out.inputLimit = roundCharge(out.inputLimit, this.steps);
+    }
+    if (out.outputLimit !== void 0) {
+      out.outputLimit = roundDischarge(out.outputLimit, this.steps);
+    }
+    this.send("properties/write", { properties: out });
+  }
+  /**
+   * Sets charge or discharge power by hand: negative = charge, positive = discharge, 0 = stop.
+   *
+   * @param w power [W]
+   */
+  manualPower(w) {
+    if (w < 0) {
+      this.writeProperties({ acMode: 1, outputLimit: 0, inputLimit: -w });
+    } else if (w > 0) {
+      this.writeProperties({ acMode: 2, inputLimit: 0, outputLimit: w });
+    } else {
+      this.writeProperties({ inputLimit: 0, outputLimit: 0 });
+    }
   }
   /** @returns true once after the first report (the driver then reads the maximum power of the device) */
   takeFirstReport() {
@@ -390,7 +431,7 @@ class ZendureIotBridge {
    * @param now time [ms]
    */
   onReport(text, now) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f;
     let r;
     try {
       r = JSON.parse(text);
@@ -444,6 +485,7 @@ class ZendureIotBridge {
       }
     }
     this.describe(now);
+    (_f = this.listener) == null ? void 0 : _f.call(this, this.props);
     if (!this.firstReportSeen) {
       this.firstReportSeen = true;
       this.firstReportPending = true;
@@ -515,6 +557,28 @@ class ZendureIotDriver extends import_zendureMqtt.ZendureMqttDriver {
   /** @inheritdoc */
   packStateIds() {
     return [];
+  }
+  /**
+   * @param cb called after every report with all properties seen so far
+   */
+  onProperties(cb) {
+    this.bridge.onProperties(cb);
+  }
+  /** @returns all properties seen so far */
+  properties() {
+    return this.bridge.properties();
+  }
+  /**
+   * @param p raw device values chosen by the user
+   */
+  writeProperties(p) {
+    this.bridge.writeProperties(p);
+  }
+  /**
+   * @param w power by hand [W], negative = charge, positive = discharge
+   */
+  manualPower(w) {
+    this.bridge.manualPower(w);
   }
   /** @returns serial numbers of the packs seen in the reports */
   reportedPacks() {

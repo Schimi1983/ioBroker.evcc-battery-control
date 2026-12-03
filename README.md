@@ -55,6 +55,8 @@ Instead of the Home Assistant MQTT of the app, a Zendure device can also report 
 
 Below the table you can set the smallest power (0 or at least this value is sent, default 50 W) and the charge and discharge steps (default 50 and 10 W; the ace 1500 needs 100 W charge steps). The adapter starts the regular reports of the device, asks for all values every 15 minutes, gives the device the time (it has no clock of its own) and switches on smartMode. This connection is new and only tested at a few devices so far – please report problems in the GitHub issues.
 
+**Values and settings of the device:** all values the device reports appear under `devices.<name>.properties`, named as the device sends them. Under `devices.<name>.control` you can change settings like charge/discharge limit (`minSoc`, `socSet`), maximum power, lamp or fan. `acMode`, `inputLimit`, `outputLimit` and `setAutoInputOutputLimit` (− charge / + discharge) only work while the control is off (`control.enabled` = false) – otherwise two controls would work on one battery. smartMode, country and local API are only shown, not changeable here.
+
 ### Other batteries
 
 | Field | What to enter |
@@ -173,6 +175,8 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 ### **WORK IN PROGRESS**
 
 - (Schimi1983) Zendure devices on an own MQTT broker (experimental), based on the work of maxclaudi.
+- (Schimi1983) Own broker: all reported values under devices.<name>.properties, device settings under devices.<name>.control (power settings only while the control is off).
+- (Schimi1983) With the control off, the adapter no longer resends its last command when the device shows other values (it would work against manual control).
 - (Schimi1983) Zendure: commands also reach devices whose command states do not exist in the MQTT adapter (published directly).
 - (Schimi1983) Settings: the device comes first in the Zendure table, the name column is called "Display name" and explains itself; pack values are written only after their objects exist.
 - (Schimi1983) Settings: display name and device are required and must be unique in the table (the page refuses to save otherwise).

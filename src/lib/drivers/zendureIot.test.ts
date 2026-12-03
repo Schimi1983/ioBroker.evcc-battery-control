@@ -223,4 +223,24 @@ describe('ZendureIotDriver', () => {
         clock.tick(130_000);
         expect(driver.status().online).to.equal(false);
     });
+
+    it('passes all properties on and sends values set by hand, rounded', () => {
+        let seen: ReadonlyMap<string, unknown> | undefined;
+        driver.onProperties(p => (seen = p));
+        report({ properties: { electricLevel: 50, lampSwitch: 1, newFirmwareValue: 7 } });
+        driver.status();
+        expect(seen?.get('lampSwitch')).to.equal(1);
+        expect(seen?.get('newFirmwareValue')).to.equal(7);
+        sent = [];
+        driver.writeProperties({ lampSwitch: 0 });
+        driver.manualPower(-1234);
+        driver.manualPower(101);
+        driver.manualPower(0);
+        expect(writesOf()).to.deep.equal([
+            { properties: { lampSwitch: 0 } },
+            { properties: { acMode: 1, outputLimit: 0, inputLimit: 1200 } },
+            { properties: { acMode: 2, inputLimit: 0, outputLimit: 110 } },
+            { properties: { inputLimit: 0, outputLimit: 0 } },
+        ]);
+    });
 });
