@@ -399,6 +399,8 @@ class BatteryControl extends utils.Adapter {
   zendureDrivers = [];
   ownValues = /* @__PURE__ */ new Map();
   pendingWrites = /* @__PURE__ */ new Set();
+  /** Whether the object of a written foreign state exists (checked once per id). */
+  foreignObjectKnown = /* @__PURE__ */ new Map();
   debugLast = /* @__PURE__ */ new Map();
   warnLast = /* @__PURE__ */ new Map();
   settings = {
@@ -809,10 +811,38 @@ class BatteryControl extends utils.Adapter {
    */
   writeForeign(id, val) {
     this.cache.setLocal(id, val);
-    const p = this.setForeignStateAsync(id, val, false).catch(
+    const p = this.writeOrPublish(id, val).catch(
       (e) => this.log.warn(`Could not write ${id}: ${e instanceof Error ? e.message : String(e)}`)
     ).finally(() => this.pendingWrites.delete(p));
     this.pendingWrites.add(p);
+  }
+  /**
+   * Writes a foreign state, or publishes it directly if its object does not exist.
+   *
+   * The MQTT adapter as client only creates objects for topics it receives. The command topics of a Zendure
+   * device (…/set) are never received, so their objects are missing and a written state would not be published
+   * (seen at a broker that the device reports to directly). In that case the value goes out via the MQTT adapter's
+   * sendMessage2Client, with the topic taken from the state id.
+   *
+   * @param id full state id
+   * @param val value
+   */
+  async writeOrPublish(id, val) {
+    let exists = this.foreignObjectKnown.get(id);
+    if (exists === void 0) {
+      exists = !!await this.getForeignObjectAsync(id);
+      this.foreignObjectKnown.set(id, exists);
+    }
+    const m = exists ? null : /^(mqtt\.\d+)\.(.+)$/.exec(id);
+    if (!(m == null ? void 0 : m[1]) || !m[2]) {
+      await this.setForeignStateAsync(id, val, false);
+      return;
+    }
+    this.sendTo(m[1], "sendMessage2Client", {
+      topic: m[2].replace(/\./g, "/"),
+      message: String(val),
+      retain: false
+    });
   }
   /**
    * Writes an own state only when the value changed (the cycle runs every 2 s).

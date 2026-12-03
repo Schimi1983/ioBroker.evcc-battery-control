@@ -173,6 +173,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 ### **WORK IN PROGRESS**
 
 - (Schimi1983) Zendure devices on an own MQTT broker (experimental), based on the work of maxclaudi.
+- (Schimi1983) Zendure: commands also reach devices whose command states do not exist in the MQTT adapter (published directly).
 - (Schimi1983) Several batteries: while one capacity is missing, all count equally in the charge level for evcc (before, a battery without capacity hardly counted).
 - (Schimi1983) README and settings: local MQTT has to be switched on in the Zendure app.
 - (Schimi1983) Test libraries come from @iobroker/testing (repository checker W0063).

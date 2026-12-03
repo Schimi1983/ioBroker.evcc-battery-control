@@ -428,6 +428,8 @@ class BatteryControl extends utils.Adapter {
     private zendureDrivers: ZendureMqttDriver[] = [];
     private readonly ownValues = new Map<string, string>();
     private readonly pendingWrites = new Set<Promise<unknown>>();
+    /** Whether the object of a written foreign state exists (checked once per id). */
+    private readonly foreignObjectKnown = new Map<string, boolean>();
     private readonly debugLast = new Map<string, string>();
     private readonly warnLast = new Map<string, string>();
     private readonly settings: RuntimeSettings = {
@@ -863,12 +865,41 @@ class BatteryControl extends utils.Adapter {
      */
     private writeForeign(id: string, val: ioBroker.StateValue): void {
         this.cache.setLocal(id, val);
-        const p: Promise<unknown> = this.setForeignStateAsync(id, val, false)
+        const p: Promise<unknown> = this.writeOrPublish(id, val)
             .catch((e: unknown) =>
                 this.log.warn(`Could not write ${id}: ${e instanceof Error ? e.message : String(e)}`),
             )
             .finally(() => this.pendingWrites.delete(p));
         this.pendingWrites.add(p);
+    }
+
+    /**
+     * Writes a foreign state, or publishes it directly if its object does not exist.
+     *
+     * The MQTT adapter as client only creates objects for topics it receives. The command topics of a Zendure
+     * device (…/set) are never received, so their objects are missing and a written state would not be published
+     * (seen at a broker that the device reports to directly). In that case the value goes out via the MQTT adapter's
+     * sendMessage2Client, with the topic taken from the state id.
+     *
+     * @param id full state id
+     * @param val value
+     */
+    private async writeOrPublish(id: string, val: ioBroker.StateValue): Promise<void> {
+        let exists = this.foreignObjectKnown.get(id);
+        if (exists === undefined) {
+            exists = !!(await this.getForeignObjectAsync(id));
+            this.foreignObjectKnown.set(id, exists);
+        }
+        const m = exists ? null : /^(mqtt\.\d+)\.(.+)$/.exec(id);
+        if (!m?.[1] || !m[2]) {
+            await this.setForeignStateAsync(id, val, false);
+            return;
+        }
+        this.sendTo(m[1], 'sendMessage2Client', {
+            topic: m[2].replace(/\./g, '/'),
+            message: String(val),
+            retain: false,
+        });
     }
 
     /**
