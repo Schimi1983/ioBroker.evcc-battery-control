@@ -69,5 +69,20 @@
     "header_support": "Steun de ontwikkeling",
     "support_text": "De adapter is gratis. Is hij nuttig voor u, dan kunt u de ontwikkeling vrijwillig steunen.",
     "link_sponsor": "GitHub Sponsors",
-    "link_paypal": "Doneren via PayPal"
+    "link_paypal": "Doneren via PayPal",
+    "header_zendureLocal": "Eigen MQTT-broker (experimenteel)",
+    "text_zendureLocal": "In plaats van via de Home Assistant-MQTT van de app kan een Zendure-apparaat ook melden aan een eigen MQTT-broker (bijv. Mosquitto), als vervanging van de Zendure-cloud. Het apparaat wordt daarvoor omgezet met de zURLtool of de ESP-bridge van maxclaudi, en een MQTT-adapterinstantie (client van die broker) abonneert /<productKey>/<deviceId>/#. Zulke apparaten verschijnen in de lijst als „own broker”. Deze verbinding is nieuw en nog weinig getest. Kennis en ondersteuning: maxclaudi.",
+    "label_gridStandard": "Land (netnorm)",
+    "help_gridStandard": "Alleen voor apparaten op een eigen broker: het apparaat krijgt de netnorm van uw land",
+    "link_zendureLocal": "Topic van maxclaudi op het forum",
+    "opt_gs_0": "Duitsland",
+    "opt_gs_1": "Frankrijk",
+    "opt_gs_2": "Oostenrijk",
+    "opt_gs_3": "Zwitserland",
+    "opt_gs_4": "Nederland",
+    "opt_gs_5": "Spanje",
+    "opt_gs_6": "België",
+    "opt_gs_7": "Griekenland",
+    "opt_gs_8": "Denemarken",
+    "opt_gs_9": "Italië"
 }

@@ -43,6 +43,18 @@ Add a line with **+** and choose your device in the column **Device** - the list
 - **smartMode** is switched on by the adapter itself: the device then keeps the frequent changes in its working memory and does not wear out its flash memory.
 - **What you additionally see** under `devices.<name>`: model and firmware, battery state and remaining time as reported by the device, coldest/warmest battery pack and the difference of the cell voltages. Under `devices.<name>.packs.<serial>` there are the values of each battery pack (charge level, power, temperature, cell voltages, current, firmware). The packs are assigned to the right device automatically, also with several devices. These values are for information only; the control does not use them. The status shows "heating" or "bypass" when the device reports it.
 
+#### Zendure on an own MQTT broker (experimental)
+
+Instead of the Home Assistant MQTT of the app, a Zendure device can also report to an own MQTT broker (e.g. Mosquitto) that replaces the Zendure cloud. This way was worked out by **maxclaudi** – thank you for sharing it! Background, his zURLtool and the ESP bridge: [maxclaudi's thread in the ioBroker forum](https://forum.iobroker.net/topic/82263).
+
+1. Run an MQTT broker, e.g. Mosquitto.
+2. Switch the device over to that broker (zURLtool or ESP bridge, see the thread).
+3. Add an instance of the MQTT adapter as **client** to that broker and let it subscribe `/<productKey>/<deviceId>/#`.
+4. As soon as the device reports, it shows up in the device list as "own broker" – choose it like any other Zendure device.
+5. Choose your **country** below the table: the device needs the grid standard of your country.
+
+The adapter starts the regular reports of the device, asks for all values every 15 minutes, gives the device the time (it has no clock of its own) and switches on smartMode. This connection is new and only tested at a few devices so far – please report problems in the GitHub issues.
+
 ### Other batteries
 
 | Field | What to enter |
@@ -160,6 +172,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 -->
 ### **WORK IN PROGRESS**
 
+- (Schimi1983) Zendure devices on an own MQTT broker (experimental), based on the work of maxclaudi.
 - (Schimi1983) Several batteries: while one capacity is missing, all count equally in the charge level for evcc (before, a battery without capacity hardly counted).
 - (Schimi1983) README and settings: local MQTT has to be switched on in the Zendure app.
 - (Schimi1983) Test libraries come from @iobroker/testing (repository checker W0063).

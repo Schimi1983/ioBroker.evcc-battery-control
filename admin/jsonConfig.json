@@ -250,6 +250,93 @@
                             "min": 0
                         }
                     ]
+                },
+                "_hLocal": {
+                    "type": "header",
+                    "size": 5,
+                    "text": "header_zendureLocal",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_tLocal": {
+                    "type": "staticText",
+                    "text": "text_zendureLocal",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "zendureGridStandard": {
+                    "type": "select",
+                    "label": "label_gridStandard",
+                    "help": "help_gridStandard",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 4,
+                    "lg": 3,
+                    "xl": 3,
+                    "options": [
+                        {
+                            "label": "opt_gs_0",
+                            "value": 0
+                        },
+                        {
+                            "label": "opt_gs_1",
+                            "value": 1
+                        },
+                        {
+                            "label": "opt_gs_2",
+                            "value": 2
+                        },
+                        {
+                            "label": "opt_gs_3",
+                            "value": 3
+                        },
+                        {
+                            "label": "opt_gs_4",
+                            "value": 4
+                        },
+                        {
+                            "label": "opt_gs_5",
+                            "value": 5
+                        },
+                        {
+                            "label": "opt_gs_6",
+                            "value": 6
+                        },
+                        {
+                            "label": "opt_gs_7",
+                            "value": 7
+                        },
+                        {
+                            "label": "opt_gs_8",
+                            "value": 8
+                        },
+                        {
+                            "label": "opt_gs_9",
+                            "value": 9
+                        }
+                    ],
+                    "default": 0
+                },
+                "_lLocal": {
+                    "type": "staticLink",
+                    "text": "link_zendureLocal",
+                    "href": "https://forum.iobroker.net/topic/82263",
+                    "button": true,
+                    "variant": "outlined",
+                    "icon": "info",
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 4,
+                    "lg": 3,
+                    "xl": 3
                 }
             }
         },

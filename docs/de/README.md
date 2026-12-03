@@ -32,6 +32,18 @@ Mit **+** eine Zeile anlegen und in der Spalte **Gerät** dein Gerät wählen �
 - **smartMode** schaltet der Adapter selbst ein: Das Gerät hält die häufigen Änderungen dann im Arbeitsspeicher und nutzt seinen Flash-Speicher nicht ab.
 - **Was du zusätzlich siehst** unter `devices.<Name>`: Modell und Firmware, Akkuzustand und Restlaufzeit laut Gerät, kältestes/wärmstes Akkupack und den Unterschied der Zellspannungen. Unter `devices.<Name>.packs.<Seriennummer>` stehen die Werte jedes Akkupacks (Ladestand, Leistung, Temperatur, Zellspannungen, Strom, Firmware). Die Packs werden automatisch dem richtigen Gerät zugeordnet, auch bei mehreren Geräten. Diese Werte dienen nur der Anzeige, die Regelung nutzt sie nicht. Meldet das Gerät „Heizen“ oder „Bypass“, steht das im Zustand.
 
+#### Zendure am eigenen MQTT-Broker (experimentell)
+
+Statt über das Home-Assistant-MQTT der App kann ein Zendure-Gerät auch an einen eigenen MQTT-Broker (z. B. Mosquitto) melden, der die Zendure-Cloud ersetzt. Diesen Weg hat **maxclaudi** erarbeitet – danke, dass er ihn teilt! Hintergrund, sein zURLtool und die ESP-Bridge: [Thread von maxclaudi im ioBroker-Forum](https://forum.iobroker.net/topic/82263).
+
+1. Einen MQTT-Broker betreiben, z. B. Mosquitto.
+2. Das Gerät auf diesen Broker umstellen (zURLtool oder ESP-Bridge, siehe Thread).
+3. Eine Instanz des MQTT-Adapters als **Client** zu diesem Broker anlegen und `/<productKey>/<deviceId>/#` abonnieren lassen.
+4. Sobald das Gerät meldet, erscheint es in der Geräteliste als „own broker“ – wie jedes andere Zendure-Gerät auswählen.
+5. Unter der Tabelle dein **Land** wählen: Das Gerät braucht die Netznorm deines Landes.
+
+Der Adapter startet die regelmäßigen Meldungen des Geräts, fragt alle 15 Minuten alle Werte ab, gibt dem Gerät die Uhrzeit (es hat keine eigene Uhr) und schaltet smartMode ein. Diese Anbindung ist neu und erst an wenigen Geräten getestet – Probleme bitte in den GitHub-Issues melden.
+
 ### Andere Akkus
 
 | Feld | Was eintragen |

@@ -16,6 +16,8 @@ declare global {
             /** Index of the home battery below <evccBase>.site.battery.devices (evcc counts from 1). */
             evccBatteryIndex: number | string;
             zendureDevices: ZendureDeviceConfig[];
+            /** Grid standard (country) for Zendure devices on an own MQTT broker, 0 = Germany. */
+            zendureGridStandard: number;
             genericDevices: GenericDeviceConfig[];
             kp: number;
             ki: number;

@@ -28,6 +28,7 @@ var import_discovery = require("./lib/discovery");
 var import_controller = require("./lib/controller");
 var import_generic = require("./lib/drivers/generic");
 var import_zendureMqtt = require("./lib/drivers/zendureMqtt");
+var import_zendureIot = require("./lib/drivers/zendureIot");
 var import_params = require("./lib/params");
 var import_stateCache = require("./lib/stateCache");
 const CONTROL_STATES = [
@@ -443,9 +444,25 @@ class BatteryControl extends utils.Adapter {
       write: (id, val) => this.writeForeign(id, val)
     };
     const used = /* @__PURE__ */ new Set();
-    this.zendureDrivers = zendure.map(
-      (d) => new import_zendureMqtt.ZendureMqttDriver({ ...d, name: this.uniqueName(d.name, used) }, io, params)
-    );
+    const gridStandard = Math.min(9, Math.max(0, Math.round(Number(cfg.zendureGridStandard) || 0)));
+    this.zendureDrivers = [];
+    for (const d of zendure) {
+      const c = { ...d, name: this.uniqueName(d.name, used) };
+      const t = (0, import_zendureIot.iotTopics)(d.mqttBase, d.deviceId);
+      const local = t ? await this.getForeignObjectAsync((0, import_zendureIot.reportStateId)(t)) : null;
+      this.zendureDrivers.push(
+        local ? new import_zendureIot.ZendureIotDriver(
+          c,
+          io,
+          params,
+          (instance, topic, message) => this.sendTo(instance, "sendMessage2Client", { topic, message, retain: false }),
+          gridStandard
+        ) : new import_zendureMqtt.ZendureMqttDriver(c, io, params)
+      );
+      if (local) {
+        this.log.info(`${c.name}: connected via an own MQTT broker (experimental).`);
+      }
+    }
     const drivers = [
       ...this.zendureDrivers,
       ...generic.map((d) => new import_generic.GenericDriver({ ...d, name: this.uniqueName(d.name, used) }, io, params))
@@ -482,6 +499,9 @@ class BatteryControl extends utils.Adapter {
     await this.loadSelfTestResults(drivers.map((d) => d.name));
     await this.discoverPacks();
     this.packTimer = this.setInterval(() => void this.discoverPacks(), PACK_DISCOVERY_MS);
+    if (this.zendureDrivers.some((d) => d instanceof import_zendureIot.ZendureIotDriver)) {
+      this.setTimeout(() => void this.discoverPacks(), 3e4);
+    }
     this.log.info(
       `Starting with ${drivers.length} batter${drivers.length === 1 ? "y" : "ies"} (${drivers.map((d) => d.name).join(", ")}), cycle ${params.intervalMs / 1e3} s${cfg.useEvcc ? `, evcc at ${cfg.evccBase}` : ""}.`
     );
@@ -640,8 +660,7 @@ class BatteryControl extends utils.Adapter {
   async discoverPacks() {
     for (const d of this.zendureDrivers) {
       try {
-        const configs = await this.findForeignStates(d.packDiscoveryPattern);
-        const sns = (0, import_zendureMqtt.packsFromDiscovery)(configs, d.deviceId);
+        const sns = d instanceof import_zendureIot.ZendureIotDriver ? d.reportedPacks() : (0, import_zendureMqtt.packsFromDiscovery)(await this.findForeignStates(d.packDiscoveryPattern), d.deviceId);
         if (!d.setPacks(sns)) {
           continue;
         }
@@ -891,9 +910,10 @@ class BatteryControl extends utils.Adapter {
     try {
       switch (obj.command) {
         case "getZendureDevices":
-          result = (0, import_discovery.zendureChoices)(
-            await this.findForeignStates("mqtt.*.homeassistant.select.*_acMode.config")
-          );
+          result = [
+            ...(0, import_discovery.zendureChoices)(await this.findForeignStates("mqtt.*.homeassistant.select.*_acMode.config")),
+            ...(0, import_discovery.zendureIotChoices)(await this.findForeignStates("mqtt.*.*.*.properties.report"))
+          ];
           break;
         case "getEvccBases":
           result = (0, import_discovery.evccChoices)(await this.findForeignStates("mqtt.*.site.grid.power"));
@@ -986,6 +1006,8 @@ class BatteryControl extends utils.Adapter {
         this.clearInterval(this.packTimer);
       }
       (_a = this.controller) == null ? void 0 : _a.shutdown();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      this.zendureDrivers.forEach((d) => d instanceof import_zendureIot.ZendureIotDriver && d.dispose());
       await Promise.race([
         Promise.allSettled([...this.pendingWrites]),
         new Promise((resolve) => setTimeout(resolve, 2e3))

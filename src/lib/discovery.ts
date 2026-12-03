@@ -40,6 +40,24 @@ export function zendureChoices(configs: Record<string, ioBroker.State | null | u
 }
 
 /**
+ * Finds Zendure devices that report to an own MQTT broker ("cloud replacement").
+ *
+ * @param states states <mqtt instance>.<productKey>.<deviceId>.properties.report
+ * @returns choices with the value "<MQTT instance>.<productKey>.<deviceId>", e.g. "mqtt.3.2Qe7C9.AbCd1234"
+ */
+export function zendureIotChoices(states: Record<string, ioBroker.State | null | undefined>): Choice[] {
+    const result: Choice[] = [];
+    for (const id of Object.keys(states)) {
+        const m = /^([^.]+\.\d+)\.([^.]+)\.([^.]+)\.properties\.report$/.exec(id);
+        if (!m || m[2] === 'iot') {
+            continue;
+        }
+        result.push({ label: `Zendure ${m[2]} – ${m[3]} (own broker, ${m[1]})`, value: `${m[1]}.${m[2]}.${m[3]}` });
+    }
+    return result.sort((a, b) => a.label.localeCompare(b.label));
+}
+
+/**
  * Splits the value of a Zendure selection into MQTT folder and device id.
  *
  * @param device "<MQTT folder>.<device id>"

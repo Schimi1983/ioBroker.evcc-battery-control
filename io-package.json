@@ -134,6 +134,7 @@
     "evccBase": "mqtt.0.evcc",
     "evccBatteryIndex": 1,
     "zendureDevices": [],
+    "zendureGridStandard": 0,
     "genericDevices": [],
     "kp": 0.3,
     "ki": 0.1,

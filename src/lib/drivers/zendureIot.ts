@@ -1,0 +1,669 @@
+/**
+ * Zendure devices on an own MQTT broker ("cloud replacement", e.g. Mosquitto) instead of the Zendure cloud.
+ *
+ * The protocol knowledge here (topics, start sequence, time sync, units, power steps, flash protection) comes from
+ * maxclaudi (https://forum.iobroker.net/topic/82263, https://forum.iobroker.net/topic/81079), who shared it for
+ * this adapter. Thank you!
+ *
+ * The device talks JSON on its own topics:
+ * - `/<productKey>/<deviceId>/properties/report`: values, partial updates (every 5 s on newer firmware)
+ * - `iot/<productKey>/<deviceId>/properties/write`: commands `{"properties":{…}}`
+ * - `iot/<productKey>/<deviceId>/properties/read`: `{"properties":["getAll"]}` asks for all values
+ * - `/<productKey>/<deviceId>/time-sync` → `iot/<productKey>/<deviceId>/time-sync/reply`: the device has no clock
+ *   of its own and asks for the time
+ *
+ * The ioBroker MQTT adapter (client to that broker) stores the reports as JSON text; commands are published via
+ * its sendTo command "sendMessage2Client", so no states have to exist for the command topics.
+ *
+ * Instead of a second implementation of the control rules (relay protection, watchdog, SoC edges …), the bridge
+ * translates the JSON into the same virtual state layout the Home Assistant driver reads, and the commands of that
+ * driver back into JSON. ZendureIotDriver is the Home Assistant driver running on these virtual states.
+ */
+
+import type { ZendureDeviceConfig } from '../config';
+import type { ControlParams } from '../params';
+import type { ControlIo } from '../stateCache';
+import type { DeviceStatus } from '../types';
+import { ZendureMqttDriver } from './zendureMqtt';
+
+/** Grid standards of the devices (property gridStandard), as listed by maxclaudi. */
+export const GRID_STANDARDS = [
+    'Germany',
+    'France',
+    'Austria',
+    'Switzerland',
+    'Netherlands',
+    'Spain',
+    'Belgium',
+    'Greece',
+    'Denmark',
+    'Italy',
+] as const;
+
+/** All values again after this time: keeps the device from going to standby and fills gaps (maxclaudi). */
+const GET_ALL_MS = 15 * 60 * 1000;
+/** No report for this long: ask for all values (every SILENT_RETRY_MS). */
+const QUIET_MS = 30 * 1000;
+/** While quiet, ask for all values this often. */
+const SILENT_RETRY_MS = 30 * 1000;
+/** No report for this long despite asking: the device counts as gone; a new start sequence follows. */
+const SILENT_MS = 120 * 1000;
+/** The second step of the start sequence follows this fast (maxclaudi: at most 2 s). */
+const START_STEP_MS = 500;
+
+/** Prefix of the virtual (not existing) state ids the driver reads. */
+const VIRTUAL = 'zendure-local';
+
+/** Ids of the real MQTT states and the topics of one device. */
+export interface IotTopics {
+    /** MQTT adapter instance, e.g. "mqtt.3". */
+    instance: string;
+    productKey: string;
+    deviceId: string;
+}
+
+/**
+ * @param t device
+ * @returns state id of the reports
+ */
+export function reportStateId(t: IotTopics): string {
+    return `${t.instance}.${t.productKey}.${t.deviceId}.properties.report`;
+}
+
+/**
+ * @param t device
+ * @returns state id of the time requests of the device
+ */
+export function timeSyncStateId(t: IotTopics): string {
+    return `${t.instance}.${t.productKey}.${t.deviceId}.time-sync`;
+}
+
+/**
+ * Splits the value of a device selection "<instance>.<productKey>.<deviceId>".
+ *
+ * @param mqttBase "<instance>.<productKey>", e.g. "mqtt.3.2Qe7C9"
+ * @param deviceId device id
+ * @returns topics, null if the value does not fit
+ */
+export function iotTopics(mqttBase: string, deviceId: string): IotTopics | null {
+    const parts = mqttBase.split('.');
+    if (parts.length !== 3 || !parts[2] || !deviceId) {
+        return null;
+    }
+    return { instance: `${parts[0]}.${parts[1]}`, productKey: parts[2], deviceId };
+}
+
+/**
+ * Rounds a charge power the way the device takes it: 50 W steps, rounded down, at least 50 W (maxclaudi).
+ *
+ * @param w charge power [W]
+ * @returns power to send
+ */
+export function roundCharge(w: number): number {
+    if (!(w > 0)) {
+        return 0;
+    }
+    return Math.max(50, Math.floor(w / 50) * 50);
+}
+
+/**
+ * Rounds a discharge power the way the device takes it: below 100 W only 30/60/90/100 W, above 10 W steps rounded
+ * up (maxclaudi).
+ *
+ * @param w discharge power [W]
+ * @returns power to send
+ */
+export function roundDischarge(w: number): number {
+    if (!(w > 0)) {
+        return 0;
+    }
+    if (w <= 30) {
+        return 30;
+    }
+    if (w <= 60) {
+        return 60;
+    }
+    if (w <= 90) {
+        return 90;
+    }
+    if (w <= 100) {
+        return 100;
+    }
+    return Math.ceil(w / 10) * 10;
+}
+
+/** Report of the device as JSON. */
+interface Report {
+    properties?: Record<string, unknown>;
+    packData?: Record<string, unknown>[];
+}
+
+/** Text of the pack and battery states 0/1/2. */
+const PACK_STATE = ['idle', 'charging', 'discharging'];
+
+/**
+ * @param v raw value
+ * @returns the number or NaN
+ */
+function num(v: unknown): number {
+    const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
+    return Number.isFinite(n) ? n : NaN;
+}
+
+/**
+ * Translates one value of the device into the form of the Home Assistant states the driver reads.
+ *
+ * @param key property name
+ * @param v raw value
+ * @returns value for the virtual state, undefined to leave it out
+ */
+export function translateProperty(key: string, v: unknown): ioBroker.StateValue | undefined {
+    const n = num(v);
+    switch (key) {
+        case 'acMode':
+            return n === 1 ? 'Input mode' : n === 2 ? 'Output mode' : undefined;
+        case 'smartMode':
+            return n === 1 ? 'ON' : n === 0 ? 'OFF' : undefined;
+        case 'minSoc':
+        case 'socSet':
+            // the device counts in 0.1 % (95 % = 950)
+            return Number.isNaN(n) ? undefined : n / 10;
+        case 'heatState':
+            return n === 1 ? 'heating' : n === 0 ? 'off' : undefined;
+        case 'packState':
+            return PACK_STATE[n] ?? (Number.isNaN(n) ? undefined : String(n));
+        case 'electricLevel':
+        case 'inputLimit':
+        case 'outputLimit':
+        case 'inverseMaxPower':
+        case 'packInputPower':
+        case 'outputPackPower':
+        case 'gridInputPower':
+        case 'outputHomePower':
+        case 'solarInputPower':
+        case 'packNum':
+        case 'hyperTmp':
+        case 'remainOutTime':
+        case 'pass':
+        case 'socStatus':
+            return Number.isNaN(n) ? undefined : n;
+        default:
+            return undefined;
+    }
+}
+
+/**
+ * Translates one value of a battery pack.
+ *
+ * @param key field name
+ * @param v raw value
+ * @returns value in the units the driver expects, undefined to leave it out
+ */
+export function translatePackField(key: string, v: unknown): ioBroker.StateValue | undefined {
+    const n = num(v);
+    switch (key) {
+        case 'socLevel':
+        case 'power':
+        case 'maxTemp':
+            return Number.isNaN(n) ? undefined : n;
+        case 'state':
+            return PACK_STATE[n] ?? (Number.isNaN(n) ? undefined : String(n));
+        case 'minVol':
+        case 'maxVol':
+        case 'totalVol':
+            // 0.01 V
+            return Number.isNaN(n) ? undefined : n / 100;
+        case 'batcur':
+            // 0.1 A as unsigned 16 bit
+            return Number.isNaN(n) ? undefined : (n > 32767 ? n - 65536 : n) / 10;
+        case 'softVersion':
+            return typeof v === 'string' || typeof v === 'number' ? String(v) : undefined;
+        default:
+            return undefined;
+    }
+}
+
+/**
+ * @param date time
+ * @returns offset of the local time zone, e.g. "+01:00"
+ */
+export function zoneOffset(date: Date): string {
+    const min = -date.getTimezoneOffset();
+    const abs = Math.abs(min);
+    return `${min < 0 ? '-' : '+'}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`;
+}
+
+/** Sends a message to a topic via the MQTT adapter. */
+export type Publish = (instance: string, topic: string, message: string) => void;
+
+/**
+ * Translates between the JSON of the device and the virtual Home Assistant layout of the driver.
+ */
+export class ZendureIotBridge {
+    /** Virtual MQTT prefix and device id for the driver. */
+    public readonly virtualBase: string;
+    private readonly props = new Map<string, unknown>();
+    private readonly packSns = new Set<string>();
+    private lastReportTs = 0;
+    private lastTimeSyncTs = 0;
+    private lastGetAll = 0;
+    private started = false;
+    private startPending = false;
+    private pending: Record<string, number> | null = null;
+    private silentReported = false;
+    private firstReportSeen = false;
+    private firstReportPending = false;
+    private timers = new Set<ReturnType<typeof setTimeout>>();
+
+    /**
+     * @param t device
+     * @param io state access and logging (the shared cache receives the virtual states)
+     * @param publish sends a message via the MQTT adapter
+     * @param name device name for log lines
+     * @param gridStandard grid standard (index of GRID_STANDARDS)
+     * @param maxDischargeW configured maximum discharge (0 = device value), used if the device does not report its own
+     */
+    public constructor(
+        private readonly t: IotTopics,
+        private readonly io: ControlIo,
+        private readonly publish: Publish,
+        private readonly name: string,
+        private readonly gridStandard: number,
+        private readonly maxDischargeW: number,
+    ) {
+        this.virtualBase = `${VIRTUAL}.${t.instance.replace('.', '_')}.${t.productKey}`;
+    }
+
+    /** @returns the real states to subscribe */
+    public stateIds(): string[] {
+        return [reportStateId(this.t), timeSyncStateId(this.t)];
+    }
+
+    /** @returns serial numbers of the packs seen in the reports */
+    public packs(): string[] {
+        return [...this.packSns].sort();
+    }
+
+    /**
+     * @param id state id
+     * @returns true if the id is one of the virtual states of this device
+     */
+    public owns(id: string): boolean {
+        return id.startsWith(`${this.virtualBase}.`);
+    }
+
+    /**
+     * Reads new reports and time requests from the cache. Called every cycle.
+     *
+     * @param now time [ms]
+     */
+    public sync(now: number): void {
+        const c = this.io.cache;
+        const rep = c.get(reportStateId(this.t));
+        if (rep && rep.ts > this.lastReportTs && typeof rep.val === 'string') {
+            this.lastReportTs = rep.ts;
+            this.onReport(rep.val, now);
+        }
+        const ts = c.get(timeSyncStateId(this.t));
+        if (ts && ts.ts > this.lastTimeSyncTs) {
+            const first = this.lastTimeSyncTs === 0 && now - ts.ts > 10_000;
+            this.lastTimeSyncTs = ts.ts;
+            // An old request from before the start is not answered again.
+            if (!first) {
+                this.answerTime(now);
+            }
+        }
+        this.checkSilence(now);
+    }
+
+    /**
+     * Slow refresh (every 2 min): all values every 15 min, the start sequence when needed.
+     *
+     * @param now time [ms]
+     */
+    public refresh(now: number): void {
+        if (now - this.lastGetAll >= GET_ALL_MS) {
+            this.getAll(now);
+        }
+    }
+
+    /**
+     * Translates a command of the driver (Home Assistant set state) into a JSON command. Commands of one cycle are
+     * sent together.
+     *
+     * @param id virtual set state
+     * @param val value
+     */
+    public write(id: string, val: ioBroker.StateValue): void {
+        const d = this.t.deviceId;
+        const b = this.virtualBase;
+        let key = '';
+        let v = NaN;
+        if (id === `${b}.select.${d}.acMode.set`) {
+            key = 'acMode';
+            v = String(val).toLowerCase().includes('input')
+                ? 1
+                : String(val).toLowerCase().includes('output')
+                  ? 2
+                  : NaN;
+        } else if (id === `${b}.number.${d}.inputLimit.set`) {
+            key = 'inputLimit';
+            v = roundCharge(Number(val));
+        } else if (id === `${b}.number.${d}.outputLimit.set`) {
+            key = 'outputLimit';
+            v = roundDischarge(Number(val));
+        } else if (id === `${b}.switch.${d}.smartMode.set`) {
+            key = 'smartMode';
+            v = String(val).toUpperCase() === 'ON' ? 1 : 0;
+        }
+        if (!key || Number.isNaN(v)) {
+            this.io.log.debug(`iotWrite_${this.name}`, `${this.name}: command ${id}=${String(val)} not translated`);
+            return;
+        }
+        // The driver compares the feedback with the command: it has to see the rounded value the device gets.
+        this.io.cache.setLocal(id, key === 'acMode' ? String(val) : key === 'smartMode' ? String(val) : v);
+        if (!this.pending) {
+            this.pending = {};
+            queueMicrotask(() => this.flush());
+        }
+        this.pending[key] = v;
+    }
+
+    /** @returns true once after the first report (the driver then reads the maximum power of the device) */
+    public takeFirstReport(): boolean {
+        const r = this.firstReportPending;
+        this.firstReportPending = false;
+        return r;
+    }
+
+    /** @returns true once the device has reported */
+    public hasReported(): boolean {
+        return this.firstReportSeen;
+    }
+
+    /** Stops the timers (adapter stop). */
+    public dispose(): void {
+        this.timers.forEach(t => clearTimeout(t));
+        this.timers.clear();
+    }
+
+    /** Sends the commands collected in this cycle as one JSON. */
+    private flush(): void {
+        const p = this.pending;
+        this.pending = null;
+        if (p && Object.keys(p).length) {
+            this.send('properties/write', { properties: p });
+        }
+    }
+
+    /**
+     * @param path topic below iot/<productKey>/<deviceId>/
+     * @param body JSON body
+     */
+    private send(path: string, body: unknown): void {
+        this.publish(this.t.instance, `iot/${this.t.productKey}/${this.t.deviceId}/${path}`, JSON.stringify(body));
+    }
+
+    /**
+     * @param now time [ms]
+     */
+    private getAll(now: number): void {
+        this.lastGetAll = now;
+        this.send('properties/read', { properties: ['getAll'] });
+    }
+
+    /**
+     * Answers a time request: the device has no clock of its own and would drift or start at 1970 without the
+     * cloud (maxclaudi).
+     *
+     * @param now time [ms]
+     */
+    private answerTime(now: number): void {
+        this.send('time-sync/reply', {
+            zoneOffset: zoneOffset(new Date(now)),
+            messageId: 10,
+            timestamp: Math.floor(now / 1000),
+        });
+    }
+
+    /**
+     * Starts the regular reports of the device. After connecting it does not report every 5 s by itself; a write
+     * with timestamp, messageId and deviceId starts the timer. maxclaudi's sequence uses outputLimit 200 for that and
+     * sets it back right away (at most 2 s later) so nothing is fed in unintentionally; here the second step sets
+     * the current command again (0 W if none) and smartMode on.
+     *
+     * @param now time [ms]
+     */
+    private start(now: number): void {
+        this.started = true;
+        const inverter = num(this.props.get('inverseMaxPower'));
+        const max = inverter > 0 ? inverter : this.maxDischargeW > 0 ? this.maxDischargeW : NaN;
+        const properties: Record<string, number> = { gridStandard: this.gridStandard, outputLimit: 200 };
+        // inverseMaxPower is the inverter limit set in the app (e.g. 800 W for a balcony power plant); only the
+        // known value is sent again, never a guessed one.
+        if (!Number.isNaN(max)) {
+            properties.inverseMaxPower = max;
+        }
+        this.send('properties/write', {
+            timestamp: Math.floor(now / 1000),
+            messageId: 10,
+            deviceId: this.t.deviceId,
+            properties,
+        });
+        this.startPending = true;
+        const timer = setTimeout(() => {
+            this.timers.delete(timer);
+            this.startPending = false;
+            const current = this.io.cache.num(`${this.virtualBase}.number.${this.t.deviceId}.outputLimit.set`, 0);
+            this.send('properties/write', { properties: { outputLimit: roundDischarge(current), smartMode: 1 } });
+        }, START_STEP_MS);
+        this.timers.add(timer);
+        this.io.log.info(`${this.name}: start sequence sent (regular reports every 5 s).`);
+    }
+
+    /**
+     * Notes the time of the last report and handles a silent device.
+     *
+     * @param now time [ms]
+     */
+    private checkSilence(now: number): void {
+        const avail = `${this.virtualBase}.${this.t.deviceId}.availability`;
+        const quietFor = this.lastReportTs === 0 ? Infinity : now - this.lastReportTs;
+        if (quietFor > QUIET_MS && now - this.lastGetAll >= SILENT_RETRY_MS) {
+            this.getAll(now);
+        }
+        if (quietFor > SILENT_MS) {
+            if (this.io.cache.text(avail) !== 'offline') {
+                this.io.cache.update(avail, { val: 'offline', ts: now, lc: now, ack: true, from: '', q: 0 });
+            }
+            // A device that reconnects needs the start sequence again.
+            this.started = false;
+            if (this.lastReportTs > 0 && !this.silentReported) {
+                this.silentReported = true;
+                this.io.log.warn(
+                    `iotSilent_${this.name}`,
+                    `${this.name}: no report from the device for ${Math.round(SILENT_MS / 1000)} s - is it connected to the broker and does the MQTT adapter subscribe /${this.t.productKey}/${this.t.deviceId}/#?`,
+                );
+            }
+        }
+    }
+
+    /**
+     * Takes a report into the virtual states.
+     *
+     * @param text JSON text of the report
+     * @param now time [ms]
+     */
+    private onReport(text: string, now: number): void {
+        let r: Report;
+        try {
+            r = JSON.parse(text) as Report;
+        } catch {
+            this.io.log.debug(`iotParse_${this.name}`, `${this.name}: report is no JSON`);
+            return;
+        }
+        const c = this.io.cache;
+        const d = this.t.deviceId;
+        const b = this.virtualBase;
+        const set = (id: string, val: ioBroker.StateValue): void => {
+            const old = c.get(id);
+            c.update(id, { val, ts: now, lc: old && old.val === val ? old.lc : now, ack: true, from: '', q: 0 });
+        };
+        if (this.silentReported) {
+            this.silentReported = false;
+            this.io.log.warn(`iotSilent_${this.name}`, '', `${this.name}: reports again.`);
+        }
+        set(`${b}.${d}.availability`, 'online');
+        const idOf: Record<string, string> = {
+            acMode: `${b}.select.${d}.acMode`,
+            smartMode: `${b}.switch.${d}.smartMode`,
+            inputLimit: `${b}.number.${d}.inputLimit`,
+            outputLimit: `${b}.number.${d}.outputLimit`,
+            inverseMaxPower: `${b}.number.${d}.inverseMaxPower`,
+            minSoc: `${b}.number.${d}.minSoc`,
+            socSet: `${b}.number.${d}.socSet`,
+        };
+        for (const [key, raw] of Object.entries(r.properties ?? {})) {
+            this.props.set(key, raw);
+            const v = translateProperty(key, raw);
+            if (v !== undefined) {
+                set(idOf[key] ?? `${b}.sensor.${d}.${key}`, v);
+            }
+        }
+        for (const pack of r.packData ?? []) {
+            const sn = typeof pack.sn === 'string' ? pack.sn : '';
+            if (!sn) {
+                continue;
+            }
+            this.packSns.add(sn);
+            for (const [key, raw] of Object.entries(pack)) {
+                const v = translatePackField(key, raw);
+                if (v !== undefined) {
+                    set(`${b}.sensor.${sn}.${sn}_${key}`, v);
+                }
+            }
+        }
+        this.describe(now);
+        if (!this.firstReportSeen) {
+            this.firstReportSeen = true;
+            this.firstReportPending = true;
+        }
+        if (!this.started && !this.startPending) {
+            this.start(now);
+        }
+    }
+
+    /**
+     * Writes the virtual device description the driver reads for model, firmware and maximum power.
+     *
+     * @param now time [ms]
+     */
+    private describe(now: number): void {
+        const d = this.t.deviceId;
+        const ha = `${this.virtualBase.split('.').slice(0, 2).join('.')}.homeassistant.number.${d}`;
+        const product = this.props.get('product');
+        const firmware = this.props.get('masterSoftVersion') ?? this.props.get('softVersion');
+        const dev = {
+            mdl: typeof product === 'string' && product ? product : `Zendure ${this.t.productKey}`,
+            sw_version: typeof firmware === 'string' || typeof firmware === 'number' ? String(firmware) : '',
+        };
+        const charge = num(this.props.get('chargeMaxLimit'));
+        const discharge = num(this.props.get('inverseMaxPower'));
+        const write = (id: string, max: number): void => {
+            const val = JSON.stringify(Number.isNaN(max) || max <= 0 ? { dev } : { max, dev });
+            if (this.io.cache.text(id) !== val) {
+                this.io.cache.update(id, { val, ts: now, lc: now, ack: true, from: '', q: 0 });
+            }
+        };
+        write(`${ha}_inputLimit.config`, charge);
+        write(`${ha}_outputLimit.config`, discharge);
+    }
+}
+
+/**
+ * A Zendure device on an own MQTT broker: the Home Assistant driver on the virtual states of a ZendureIotBridge.
+ */
+export class ZendureIotDriver extends ZendureMqttDriver {
+    private readonly bridge: ZendureIotBridge;
+
+    /**
+     * @param cfg device configuration (mqttBase "<instance>.<productKey>", deviceId)
+     * @param io state access and logging
+     * @param params tuning
+     * @param publish sends a message via the MQTT adapter
+     * @param gridStandard grid standard (index of GRID_STANDARDS)
+     */
+    public constructor(
+        cfg: ZendureDeviceConfig,
+        io: ControlIo,
+        params: ControlParams,
+        publish: Publish,
+        gridStandard: number,
+    ) {
+        const t = iotTopics(cfg.mqttBase, cfg.deviceId);
+        if (!t) {
+            throw new Error(`${cfg.name}: "${cfg.device}" is no device on an own broker`);
+        }
+        // The bridge is created before super() can run, so it gets the real io and the driver a routed one.
+        const holder: { bridge?: ZendureIotBridge } = {};
+        const routed: ControlIo = {
+            cache: io.cache,
+            log: io.log,
+            write: (id, val) => (holder.bridge?.owns(id) ? holder.bridge.write(id, val) : io.write(id, val)),
+        };
+        const bridge = new ZendureIotBridge(t, io, publish, cfg.name, gridStandard, cfg.maxDischargeW);
+        holder.bridge = bridge;
+        super({ ...cfg, mqttBase: bridge.virtualBase }, routed, params);
+        this.bridge = bridge;
+    }
+
+    /** @inheritdoc */
+    public override stateIds(): string[] {
+        // Only the real states are subscribed; the virtual ones are filled by the bridge.
+        return this.bridge.stateIds();
+    }
+
+    /** @inheritdoc */
+    public override packStateIds(): string[] {
+        return [];
+    }
+
+    /** @returns serial numbers of the packs seen in the reports */
+    public reportedPacks(): string[] {
+        return this.bridge.packs();
+    }
+
+    /** @inheritdoc */
+    public override refresh(): void {
+        this.bridge.refresh(Date.now());
+        // Before the first report the device description is missing; reading it then would only warn.
+        if (this.bridge.hasReported()) {
+            super.refresh();
+        }
+    }
+
+    /** @inheritdoc */
+    public override checkFeedback(): void {
+        this.sync();
+        super.checkFeedback();
+    }
+
+    /** @inheritdoc */
+    public override status(): DeviceStatus {
+        this.sync();
+        return super.status();
+    }
+
+    /** Takes new reports; after the first one the maximum power and smartMode are read. */
+    private sync(): void {
+        this.bridge.sync(Date.now());
+        if (this.bridge.takeFirstReport()) {
+            super.refresh();
+        }
+    }
+
+    /** Stops the timers of the bridge. */
+    public dispose(): void {
+        this.bridge.dispose();
+    }
+}

@@ -5,11 +5,19 @@ import * as utils from '@iobroker/adapter-core';
 import { capacityProblem } from './lib/capacity';
 import type { GenericDeviceConfig, ZendureDeviceConfig } from './lib/config';
 import { isOwnConfirmation, parseEvccMode, parseSwitch, parseSwitchThreshold } from './lib/controlStates';
-import { type Choice, evccBatteryChoices, evccChoices, splitZendureDevice, zendureChoices } from './lib/discovery';
+import {
+    type Choice,
+    evccBatteryChoices,
+    evccChoices,
+    splitZendureDevice,
+    zendureChoices,
+    zendureIotChoices,
+} from './lib/discovery';
 import { BatteryController, type RuntimeSettings } from './lib/controller';
 import type { BatteryDriver } from './lib/drivers/driver';
 import { GenericDriver } from './lib/drivers/generic';
 import { packsFromDiscovery, ZendureMqttDriver } from './lib/drivers/zendureMqtt';
+import { reportStateId, iotTopics, ZendureIotDriver } from './lib/drivers/zendureIot';
 import { type ControlParams, DEFAULT_PARAMS, SWITCH_THRESHOLD_MAX_W, SWITCH_THRESHOLD_MIN_W } from './lib/params';
 import { type ControlIo, type ControlLog, StateCache } from './lib/stateCache';
 
@@ -468,9 +476,29 @@ class BatteryControl extends utils.Adapter {
             write: (id, val) => this.writeForeign(id, val),
         };
         const used = new Set<string>();
-        this.zendureDrivers = zendure.map(
-            d => new ZendureMqttDriver({ ...d, name: this.uniqueName(d.name, used) }, io, params),
-        );
+        const gridStandard = Math.min(9, Math.max(0, Math.round(Number(cfg.zendureGridStandard) || 0)));
+        this.zendureDrivers = [];
+        for (const d of zendure) {
+            const c = { ...d, name: this.uniqueName(d.name, used) };
+            // A device on an own broker reports to <instance>.<productKey>.<deviceId>.properties.report.
+            const t = iotTopics(d.mqttBase, d.deviceId);
+            const local = t ? await this.getForeignObjectAsync(reportStateId(t)) : null;
+            this.zendureDrivers.push(
+                local
+                    ? new ZendureIotDriver(
+                          c,
+                          io,
+                          params,
+                          (instance, topic, message) =>
+                              this.sendTo(instance, 'sendMessage2Client', { topic, message, retain: false }),
+                          gridStandard,
+                      )
+                    : new ZendureMqttDriver(c, io, params),
+            );
+            if (local) {
+                this.log.info(`${c.name}: connected via an own MQTT broker (experimental).`);
+            }
+        }
         const drivers: BatteryDriver[] = [
             ...this.zendureDrivers,
             ...generic.map(d => new GenericDriver({ ...d, name: this.uniqueName(d.name, used) }, io, params)),
@@ -510,6 +538,10 @@ class BatteryControl extends utils.Adapter {
         await this.loadSelfTestResults(drivers.map(d => d.name));
         await this.discoverPacks();
         this.packTimer = this.setInterval(() => void this.discoverPacks(), PACK_DISCOVERY_MS);
+        // Devices on an own broker name their packs only in their first report.
+        if (this.zendureDrivers.some(d => d instanceof ZendureIotDriver)) {
+            this.setTimeout(() => void this.discoverPacks(), 30_000);
+        }
 
         this.log.info(
             `Starting with ${drivers.length} batter${drivers.length === 1 ? 'y' : 'ies'} (${drivers.map(d => d.name).join(', ')}), cycle ${params.intervalMs / 1000} s${cfg.useEvcc ? `, evcc at ${cfg.evccBase}` : ''}.`,
@@ -676,8 +708,10 @@ class BatteryControl extends utils.Adapter {
     private async discoverPacks(): Promise<void> {
         for (const d of this.zendureDrivers) {
             try {
-                const configs = await this.findForeignStates(d.packDiscoveryPattern);
-                const sns = packsFromDiscovery(configs, d.deviceId);
+                const sns =
+                    d instanceof ZendureIotDriver
+                        ? d.reportedPacks()
+                        : packsFromDiscovery(await this.findForeignStates(d.packDiscoveryPattern), d.deviceId);
                 if (!d.setPacks(sns)) {
                     continue;
                 }
@@ -937,9 +971,10 @@ class BatteryControl extends utils.Adapter {
         try {
             switch (obj.command) {
                 case 'getZendureDevices':
-                    result = zendureChoices(
-                        await this.findForeignStates('mqtt.*.homeassistant.select.*_acMode.config'),
-                    );
+                    result = [
+                        ...zendureChoices(await this.findForeignStates('mqtt.*.homeassistant.select.*_acMode.config')),
+                        ...zendureIotChoices(await this.findForeignStates('mqtt.*.*.*.properties.report')),
+                    ];
                     break;
                 case 'getEvccBases':
                     result = evccChoices(await this.findForeignStates('mqtt.*.site.grid.power'));
@@ -1039,6 +1074,9 @@ class BatteryControl extends utils.Adapter {
             }
             // The devices have no dead man's switch: without 0 W they would keep the last power.
             this.controller?.shutdown();
+            // Lets the commands of the own-broker devices go out before their timers stop.
+            await new Promise(resolve => setTimeout(resolve, 50));
+            this.zendureDrivers.forEach(d => d instanceof ZendureIotDriver && d.dispose());
             await Promise.race([
                 Promise.allSettled([...this.pendingWrites]),
                 new Promise(resolve => setTimeout(resolve, 2000)),
