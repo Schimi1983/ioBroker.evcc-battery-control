@@ -160,6 +160,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 -->
 ### **WORK IN PROGRESS**
 
+- (Schimi1983) With the control off, the adapter no longer resends its last command when the device shows other values (it would work against manual control or another adapter).
 - (Schimi1983) Several batteries: while one capacity is missing, all count equally in the charge level for evcc (before, a battery without capacity hardly counted).
 - (Schimi1983) README and settings: local MQTT has to be switched on in the Zendure app.
 - (Schimi1983) Test libraries come from @iobroker/testing (repository checker W0063).

@@ -253,7 +253,11 @@ export class BatteryController {
             if (now - this.lastRefreshMs >= REFRESH_MS) {
                 this.refresh();
             }
-            this.drivers.forEach(d => d.checkFeedback());
+            // With the control off the user (or another adapter) steers the batteries; resending the last command
+            // would work against them.
+            if (this.settings.enabled) {
+                this.drivers.forEach(d => d.checkFeedback());
+            }
             const status = this.drivers.map(d => d.status());
             this.reportDevices(status, now);
 
