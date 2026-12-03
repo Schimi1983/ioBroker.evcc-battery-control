@@ -87,5 +87,12 @@
     "opt_gs_9": "意大利",
     "tip_name": "自由选择的名称，例如 车库。数值将以此名称显示在对象树（devices.<名称>）和日志中。",
     "err_name": "请输入显示名称（每个名称只能使用一次）",
-    "err_device": "请选择设备（每个设备只能选择一次）"
+    "err_device": "请选择设备（每个设备只能选择一次）",
+    "err_minPower": "0 = 设备值，否则至少 50 W",
+    "label_minPowerW": "最小功率 (W)",
+    "help_minPowerW": "仅适用于连接自有代理的设备：较小的功率将以 0 或此值发送。许多设备从 50 W 起才能可靠调节。",
+    "label_chargeStepW": "充电步长 (W)",
+    "help_chargeStepW": "仅适用于连接自有代理的设备：充电功率向下取整到此步长（ace 1500：100）",
+    "label_dischargeStepW": "放电步长 (W)",
+    "help_dischargeStepW": "仅适用于连接自有代理的设备：放电功率向上取整到此步长"
 }

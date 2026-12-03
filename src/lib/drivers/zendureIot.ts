@@ -93,43 +93,65 @@ export function iotTopics(mqttBase: string, deviceId: string): IotTopics | null 
     return { instance: `${parts[0]}.${parts[1]}`, productKey: parts[2], deviceId };
 }
 
+/** Power steps for devices on an own broker. */
+export interface PowerSteps {
+    /** Charge power step [W], e.g. 50 (ace 1500: 100). */
+    chargeStepW: number;
+    /** Discharge power step [W], e.g. 10. */
+    dischargeStepW: number;
+    /** Smallest power sent other than 0 [W]; many devices only control reliably from 50 W on. */
+    minW: number;
+}
+
+/** Defaults after maxclaudi: 0 or at least 50 W, charging in 50 W steps, discharging in 10 W steps. */
+export const DEFAULT_STEPS: PowerSteps = { chargeStepW: 50, dischargeStepW: 10, minW: 50 };
+
 /**
- * Rounds a charge power the way the device takes it: 50 W steps, rounded down, at least 50 W (maxclaudi).
+ * Below the minimum power: 0 or the minimum, whichever is nearer.
  *
- * @param w charge power [W]
- * @returns power to send
+ * @param w power [W], > 0
+ * @param minW minimum power
+ * @returns 0 or minW
  */
-export function roundCharge(w: number): number {
-    if (!(w > 0)) {
-        return 0;
-    }
-    return Math.max(50, Math.floor(w / 50) * 50);
+function belowMin(w: number, minW: number): number {
+    return w * 2 >= minW ? minW : 0;
 }
 
 /**
- * Rounds a discharge power the way the device takes it: below 100 W only 30/60/90/100 W, above 10 W steps rounded
- * up (maxclaudi).
+ * Rounds a charge power the way the device takes it: rounded down to the step, 0 or at least the minimum
+ * (maxclaudi: many devices only control reliably from 50 W on; the ace 1500 only takes 100 W steps).
  *
- * @param w discharge power [W]
+ * @param w charge power [W]
+ * @param steps power steps
  * @returns power to send
  */
-export function roundDischarge(w: number): number {
+export function roundCharge(w: number, steps: PowerSteps = DEFAULT_STEPS): number {
     if (!(w > 0)) {
         return 0;
     }
-    if (w <= 30) {
-        return 30;
+    if (w < steps.minW) {
+        return belowMin(w, steps.minW);
     }
-    if (w <= 60) {
-        return 60;
+    const step = steps.chargeStepW > 0 ? steps.chargeStepW : 1;
+    return Math.max(steps.minW, Math.floor(w / step) * step);
+}
+
+/**
+ * Rounds a discharge power the way the device takes it: rounded up to the step, 0 or at least the minimum.
+ *
+ * @param w discharge power [W]
+ * @param steps power steps
+ * @returns power to send
+ */
+export function roundDischarge(w: number, steps: PowerSteps = DEFAULT_STEPS): number {
+    if (!(w > 0)) {
+        return 0;
     }
-    if (w <= 90) {
-        return 90;
+    if (w < steps.minW) {
+        return belowMin(w, steps.minW);
     }
-    if (w <= 100) {
-        return 100;
-    }
-    return Math.ceil(w / 10) * 10;
+    const step = steps.dischargeStepW > 0 ? steps.dischargeStepW : 1;
+    return Math.ceil(w / step) * step;
 }
 
 /** Report of the device as JSON. */
@@ -262,6 +284,7 @@ export class ZendureIotBridge {
      * @param name device name for log lines
      * @param gridStandard grid standard (index of GRID_STANDARDS)
      * @param maxDischargeW configured maximum discharge (0 = device value), used if the device does not report its own
+     * @param steps
      */
     public constructor(
         private readonly t: IotTopics,
@@ -270,6 +293,7 @@ export class ZendureIotBridge {
         private readonly name: string,
         private readonly gridStandard: number,
         private readonly maxDischargeW: number,
+        private readonly steps: PowerSteps = DEFAULT_STEPS,
     ) {
         this.virtualBase = `${VIRTUAL}.${t.instance.replace('.', '_')}.${t.productKey}`;
     }
@@ -348,10 +372,10 @@ export class ZendureIotBridge {
                   : NaN;
         } else if (id === `${b}.number.${d}.inputLimit.set`) {
             key = 'inputLimit';
-            v = roundCharge(Number(val));
+            v = roundCharge(Number(val), this.steps);
         } else if (id === `${b}.number.${d}.outputLimit.set`) {
             key = 'outputLimit';
-            v = roundDischarge(Number(val));
+            v = roundDischarge(Number(val), this.steps);
         } else if (id === `${b}.switch.${d}.smartMode.set`) {
             key = 'smartMode';
             v = String(val).toUpperCase() === 'ON' ? 1 : 0;
@@ -455,7 +479,9 @@ export class ZendureIotBridge {
             this.timers.delete(timer);
             this.startPending = false;
             const current = this.io.cache.num(`${this.virtualBase}.number.${this.t.deviceId}.outputLimit.set`, 0);
-            this.send('properties/write', { properties: { outputLimit: roundDischarge(current), smartMode: 1 } });
+            this.send('properties/write', {
+                properties: { outputLimit: roundDischarge(current, this.steps), smartMode: 1 },
+            });
         }, START_STEP_MS);
         this.timers.add(timer);
         this.io.log.info(`${this.name}: start sequence sent (regular reports every 5 s).`);
@@ -592,6 +618,7 @@ export class ZendureIotDriver extends ZendureMqttDriver {
      * @param params tuning
      * @param publish sends a message via the MQTT adapter
      * @param gridStandard grid standard (index of GRID_STANDARDS)
+     * @param steps power steps
      */
     public constructor(
         cfg: ZendureDeviceConfig,
@@ -599,6 +626,7 @@ export class ZendureIotDriver extends ZendureMqttDriver {
         params: ControlParams,
         publish: Publish,
         gridStandard: number,
+        steps: PowerSteps = DEFAULT_STEPS,
     ) {
         const t = iotTopics(cfg.mqttBase, cfg.deviceId);
         if (!t) {
@@ -611,7 +639,7 @@ export class ZendureIotDriver extends ZendureMqttDriver {
             log: io.log,
             write: (id, val) => (holder.bridge?.owns(id) ? holder.bridge.write(id, val) : io.write(id, val)),
         };
-        const bridge = new ZendureIotBridge(t, io, publish, cfg.name, gridStandard, cfg.maxDischargeW);
+        const bridge = new ZendureIotBridge(t, io, publish, cfg.name, gridStandard, cfg.maxDischargeW, steps);
         holder.bridge = bridge;
         super({ ...cfg, mqttBase: bridge.virtualBase }, routed, params);
         this.bridge = bridge;

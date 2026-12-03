@@ -447,6 +447,15 @@ class BatteryControl extends utils.Adapter {
     };
     const used = /* @__PURE__ */ new Set();
     const gridStandard = Math.min(9, Math.max(0, Math.round(Number(cfg.zendureGridStandard) || 0)));
+    const step = (v, def) => {
+      const n = Math.round(Number(v));
+      return n >= 1 && n <= 500 ? n : def;
+    };
+    const steps = {
+      chargeStepW: step(cfg.zendureChargeStepW, import_zendureIot.DEFAULT_STEPS.chargeStepW),
+      dischargeStepW: step(cfg.zendureDischargeStepW, import_zendureIot.DEFAULT_STEPS.dischargeStepW),
+      minW: step(cfg.zendureMinPowerW, import_zendureIot.DEFAULT_STEPS.minW)
+    };
     this.zendureDrivers = [];
     for (const d of zendure) {
       const c = { ...d, name: this.uniqueName(d.name, used) };
@@ -458,7 +467,8 @@ class BatteryControl extends utils.Adapter {
           io,
           params,
           (instance, topic, message) => this.sendTo(instance, "sendMessage2Client", { topic, message, retain: false }),
-          gridStandard
+          gridStandard,
+          steps
         ) : new import_zendureMqtt.ZendureMqttDriver(c, io, params)
       );
       if (local) {

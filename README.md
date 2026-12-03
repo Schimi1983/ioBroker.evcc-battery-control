@@ -53,7 +53,7 @@ Instead of the Home Assistant MQTT of the app, a Zendure device can also report 
 4. As soon as the device reports, it shows up in the device list as "own broker" – choose it like any other Zendure device.
 5. Choose your **country** below the table: the device needs the grid standard of your country.
 
-The adapter starts the regular reports of the device, asks for all values every 15 minutes, gives the device the time (it has no clock of its own) and switches on smartMode. This connection is new and only tested at a few devices so far – please report problems in the GitHub issues.
+Below the table you can set the smallest power (0 or at least this value is sent, default 50 W) and the charge and discharge steps (default 50 and 10 W; the ace 1500 needs 100 W charge steps). The adapter starts the regular reports of the device, asks for all values every 15 minutes, gives the device the time (it has no clock of its own) and switches on smartMode. This connection is new and only tested at a few devices so far – please report problems in the GitHub issues.
 
 ### Other batteries
 
@@ -176,6 +176,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 - (Schimi1983) Zendure: commands also reach devices whose command states do not exist in the MQTT adapter (published directly).
 - (Schimi1983) Settings: the device comes first in the Zendure table, the name column is called "Display name" and explains itself; pack values are written only after their objects exist.
 - (Schimi1983) Settings: display name and device are required and must be unique in the table (the page refuses to save otherwise).
+- (Schimi1983) Own broker: smallest power, charge and discharge steps adjustable (defaults 50/50/10 W); maximum power in the Zendure table 0 or at least 50 W.
 - (Schimi1983) Several batteries: while one capacity is missing, all count equally in the charge level for evcc (before, a battery without capacity hardly counted).
 - (Schimi1983) README and settings: local MQTT has to be switched on in the Zendure app.
 - (Schimi1983) Test libraries come from @iobroker/testing (repository checker W0063).

@@ -18,6 +18,7 @@ var __copyProps = (to, from, except, desc) => {
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 var zendureIot_exports = {};
 __export(zendureIot_exports, {
+  DEFAULT_STEPS: () => DEFAULT_STEPS,
   GRID_STANDARDS: () => GRID_STANDARDS,
   ZendureIotBridge: () => ZendureIotBridge,
   ZendureIotDriver: () => ZendureIotDriver,
@@ -63,29 +64,29 @@ function iotTopics(mqttBase, deviceId) {
   }
   return { instance: `${parts[0]}.${parts[1]}`, productKey: parts[2], deviceId };
 }
-function roundCharge(w) {
-  if (!(w > 0)) {
-    return 0;
-  }
-  return Math.max(50, Math.floor(w / 50) * 50);
+const DEFAULT_STEPS = { chargeStepW: 50, dischargeStepW: 10, minW: 50 };
+function belowMin(w, minW) {
+  return w * 2 >= minW ? minW : 0;
 }
-function roundDischarge(w) {
+function roundCharge(w, steps = DEFAULT_STEPS) {
   if (!(w > 0)) {
     return 0;
   }
-  if (w <= 30) {
-    return 30;
+  if (w < steps.minW) {
+    return belowMin(w, steps.minW);
   }
-  if (w <= 60) {
-    return 60;
+  const step = steps.chargeStepW > 0 ? steps.chargeStepW : 1;
+  return Math.max(steps.minW, Math.floor(w / step) * step);
+}
+function roundDischarge(w, steps = DEFAULT_STEPS) {
+  if (!(w > 0)) {
+    return 0;
   }
-  if (w <= 90) {
-    return 90;
+  if (w < steps.minW) {
+    return belowMin(w, steps.minW);
   }
-  if (w <= 100) {
-    return 100;
-  }
-  return Math.ceil(w / 10) * 10;
+  const step = steps.dischargeStepW > 0 ? steps.dischargeStepW : 1;
+  return Math.ceil(w / step) * step;
 }
 const PACK_STATE = ["idle", "charging", "discharging"];
 function num(v) {
@@ -161,14 +162,16 @@ class ZendureIotBridge {
    * @param name device name for log lines
    * @param gridStandard grid standard (index of GRID_STANDARDS)
    * @param maxDischargeW configured maximum discharge (0 = device value), used if the device does not report its own
+   * @param steps
    */
-  constructor(t, io, publish, name, gridStandard, maxDischargeW) {
+  constructor(t, io, publish, name, gridStandard, maxDischargeW, steps = DEFAULT_STEPS) {
     this.t = t;
     this.io = io;
     this.publish = publish;
     this.name = name;
     this.gridStandard = gridStandard;
     this.maxDischargeW = maxDischargeW;
+    this.steps = steps;
     this.virtualBase = `${VIRTUAL}.${t.instance.replace(".", "_")}.${t.productKey}`;
   }
   /** Virtual MQTT prefix and device id for the driver. */
@@ -249,10 +252,10 @@ class ZendureIotBridge {
       v = String(val).toLowerCase().includes("input") ? 1 : String(val).toLowerCase().includes("output") ? 2 : NaN;
     } else if (id === `${b}.number.${d}.inputLimit.set`) {
       key = "inputLimit";
-      v = roundCharge(Number(val));
+      v = roundCharge(Number(val), this.steps);
     } else if (id === `${b}.number.${d}.outputLimit.set`) {
       key = "outputLimit";
-      v = roundDischarge(Number(val));
+      v = roundDischarge(Number(val), this.steps);
     } else if (id === `${b}.switch.${d}.smartMode.set`) {
       key = "smartMode";
       v = String(val).toUpperCase() === "ON" ? 1 : 0;
@@ -345,7 +348,9 @@ class ZendureIotBridge {
       this.timers.delete(timer);
       this.startPending = false;
       const current = this.io.cache.num(`${this.virtualBase}.number.${this.t.deviceId}.outputLimit.set`, 0);
-      this.send("properties/write", { properties: { outputLimit: roundDischarge(current), smartMode: 1 } });
+      this.send("properties/write", {
+        properties: { outputLimit: roundDischarge(current, this.steps), smartMode: 1 }
+      });
     }, START_STEP_MS);
     this.timers.add(timer);
     this.io.log.info(`${this.name}: start sequence sent (regular reports every 5 s).`);
@@ -475,8 +480,9 @@ class ZendureIotDriver extends import_zendureMqtt.ZendureMqttDriver {
    * @param params tuning
    * @param publish sends a message via the MQTT adapter
    * @param gridStandard grid standard (index of GRID_STANDARDS)
+   * @param steps power steps
    */
-  constructor(cfg, io, params, publish, gridStandard) {
+  constructor(cfg, io, params, publish, gridStandard, steps = DEFAULT_STEPS) {
     const t = iotTopics(cfg.mqttBase, cfg.deviceId);
     if (!t) {
       throw new Error(`${cfg.name}: "${cfg.device}" is no device on an own broker`);
@@ -490,7 +496,7 @@ class ZendureIotDriver extends import_zendureMqtt.ZendureMqttDriver {
         return ((_a = holder.bridge) == null ? void 0 : _a.owns(id)) ? holder.bridge.write(id, val) : io.write(id, val);
       }
     };
-    const bridge = new ZendureIotBridge(t, io, publish, cfg.name, gridStandard, cfg.maxDischargeW);
+    const bridge = new ZendureIotBridge(t, io, publish, cfg.name, gridStandard, cfg.maxDischargeW, steps);
     holder.bridge = bridge;
     super({ ...cfg, mqttBase: bridge.virtualBase }, routed, params);
     this.bridge = bridge;
@@ -538,6 +544,7 @@ class ZendureIotDriver extends import_zendureMqtt.ZendureMqttDriver {
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  DEFAULT_STEPS,
   GRID_STANDARDS,
   ZendureIotBridge,
   ZendureIotDriver,

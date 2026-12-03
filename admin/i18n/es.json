@@ -87,5 +87,12 @@
     "opt_gs_9": "Italia",
     "tip_name": "Nombre libre, p. ej. Garaje. Los valores aparecen con este nombre en el árbol de objetos (devices.<nombre>) y en el registro.",
     "err_name": "Introduzca un nombre visible (cada nombre solo una vez)",
-    "err_device": "Elija el dispositivo (cada dispositivo solo una vez)"
+    "err_device": "Elija el dispositivo (cada dispositivo solo una vez)",
+    "err_minPower": "0 = valor del dispositivo, si no al menos 50 W",
+    "label_minPowerW": "Potencia mínima (W)",
+    "help_minPowerW": "Solo para dispositivos en un broker propio: las potencias menores se envían como 0 o como este valor. Muchos dispositivos solo regulan de forma fiable a partir de 50 W.",
+    "label_chargeStepW": "Pasos de carga (W)",
+    "help_chargeStepW": "Solo para dispositivos en un broker propio: la potencia de carga se redondea hacia abajo a este paso (ace 1500: 100)",
+    "label_dischargeStepW": "Pasos de descarga (W)",
+    "help_dischargeStepW": "Solo para dispositivos en un broker propio: la potencia de descarga se redondea hacia arriba a este paso"
 }

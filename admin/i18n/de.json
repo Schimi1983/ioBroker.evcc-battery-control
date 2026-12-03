@@ -87,5 +87,12 @@
     "opt_gs_9": "Italien",
     "tip_name": "Frei wählbarer Name, z. B. Garage. Unter diesem Namen erscheinen die Werte im Objektbaum (devices.<Name>) und im Log.",
     "err_name": "Bitte einen Anzeigenamen eintragen (jeden Namen nur einmal)",
-    "err_device": "Bitte das Gerät wählen (jedes Gerät nur einmal)"
+    "err_device": "Bitte das Gerät wählen (jedes Gerät nur einmal)",
+    "err_minPower": "0 = Wert des Geräts, sonst mindestens 50 W",
+    "label_minPowerW": "Kleinste Leistung (W)",
+    "help_minPowerW": "Nur für Geräte am eigenen Broker: Kleinere Leistungen werden als 0 oder als dieser Wert gesendet. Viele Geräte regeln erst ab 50 W zuverlässig.",
+    "label_chargeStepW": "Ladeschritte (W)",
+    "help_chargeStepW": "Nur für Geräte am eigenen Broker: Die Ladeleistung wird auf diesen Schritt abgerundet (ace 1500: 100)",
+    "label_dischargeStepW": "Entladeschritte (W)",
+    "help_dischargeStepW": "Nur für Geräte am eigenen Broker: Die Entladeleistung wird auf diesen Schritt aufgerundet"
 }

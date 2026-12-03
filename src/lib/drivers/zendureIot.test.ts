@@ -39,13 +39,16 @@ describe('Zendure own broker: values', () => {
 
     it('rounds the powers the way the device takes them', () => {
         expect(roundCharge(0)).to.equal(0);
-        expect(roundCharge(20)).to.equal(50);
+        expect(roundCharge(20)).to.equal(0);
+        expect(roundCharge(30)).to.equal(50);
         expect(roundCharge(1234)).to.equal(1200);
         expect(roundDischarge(0)).to.equal(0);
-        expect(roundDischarge(10)).to.equal(30);
-        expect(roundDischarge(45)).to.equal(60);
-        expect(roundDischarge(95)).to.equal(100);
+        expect(roundDischarge(10)).to.equal(0);
+        expect(roundDischarge(45)).to.equal(50);
         expect(roundDischarge(101)).to.equal(110);
+        // ace 1500: 100 W steps
+        expect(roundCharge(260, { chargeStepW: 100, dischargeStepW: 10, minW: 100 })).to.equal(200);
+        expect(roundCharge(60, { chargeStepW: 100, dischargeStepW: 10, minW: 100 })).to.equal(100);
     });
 
     it('writes the time zone offset', () => {

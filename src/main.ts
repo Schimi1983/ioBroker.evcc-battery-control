@@ -17,7 +17,7 @@ import { BatteryController, type RuntimeSettings } from './lib/controller';
 import type { BatteryDriver } from './lib/drivers/driver';
 import { GenericDriver } from './lib/drivers/generic';
 import { packsFromDiscovery, ZendureMqttDriver } from './lib/drivers/zendureMqtt';
-import { reportStateId, iotTopics, ZendureIotDriver } from './lib/drivers/zendureIot';
+import { DEFAULT_STEPS, iotTopics, type PowerSteps, reportStateId, ZendureIotDriver } from './lib/drivers/zendureIot';
 import { type ControlParams, DEFAULT_PARAMS, SWITCH_THRESHOLD_MAX_W, SWITCH_THRESHOLD_MIN_W } from './lib/params';
 import { type ControlIo, type ControlLog, StateCache } from './lib/stateCache';
 
@@ -479,6 +479,15 @@ class BatteryControl extends utils.Adapter {
         };
         const used = new Set<string>();
         const gridStandard = Math.min(9, Math.max(0, Math.round(Number(cfg.zendureGridStandard) || 0)));
+        const step = (v: unknown, def: number): number => {
+            const n = Math.round(Number(v));
+            return n >= 1 && n <= 500 ? n : def;
+        };
+        const steps: PowerSteps = {
+            chargeStepW: step(cfg.zendureChargeStepW, DEFAULT_STEPS.chargeStepW),
+            dischargeStepW: step(cfg.zendureDischargeStepW, DEFAULT_STEPS.dischargeStepW),
+            minW: step(cfg.zendureMinPowerW, DEFAULT_STEPS.minW),
+        };
         this.zendureDrivers = [];
         for (const d of zendure) {
             const c = { ...d, name: this.uniqueName(d.name, used) };
@@ -494,6 +503,7 @@ class BatteryControl extends utils.Adapter {
                           (instance, topic, message) =>
                               this.sendTo(instance, 'sendMessage2Client', { topic, message, retain: false }),
                           gridStandard,
+                          steps,
                       )
                     : new ZendureMqttDriver(c, io, params),
             );

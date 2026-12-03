@@ -87,5 +87,12 @@
     "opt_gs_9": "Italië",
     "tip_name": "Vrij te kiezen naam, bijv. Garage. De waarden verschijnen onder deze naam in de objectboom (devices.<naam>) en in het log.",
     "err_name": "Vul een weergavenaam in (elke naam maar één keer)",
-    "err_device": "Kies het apparaat (elk apparaat maar één keer)"
+    "err_device": "Kies het apparaat (elk apparaat maar één keer)",
+    "err_minPower": "0 = waarde van het apparaat, anders minstens 50 W",
+    "label_minPowerW": "Kleinste vermogen (W)",
+    "help_minPowerW": "Alleen voor apparaten op een eigen broker: kleinere vermogens worden als 0 of als deze waarde verzonden. Veel apparaten regelen pas vanaf 50 W betrouwbaar.",
+    "label_chargeStepW": "Laadstappen (W)",
+    "help_chargeStepW": "Alleen voor apparaten op een eigen broker: het laadvermogen wordt naar beneden afgerond op deze stap (ace 1500: 100)",
+    "label_dischargeStepW": "Ontlaadstappen (W)",
+    "help_dischargeStepW": "Alleen voor apparaten op een eigen broker: het ontlaadvermogen wordt naar boven afgerond op deze stap"
 }

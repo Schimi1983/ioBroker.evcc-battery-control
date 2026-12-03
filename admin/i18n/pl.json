@@ -87,5 +87,12 @@
     "opt_gs_9": "Włochy",
     "tip_name": "Dowolna nazwa, np. Garaż. Pod tą nazwą wartości pojawiają się w drzewie obiektów (devices.<nazwa>) i w logu.",
     "err_name": "Wpisz nazwę wyświetlaną (każdą nazwę tylko raz)",
-    "err_device": "Wybierz urządzenie (każde urządzenie tylko raz)"
+    "err_device": "Wybierz urządzenie (każde urządzenie tylko raz)",
+    "err_minPower": "0 = wartość urządzenia, w przeciwnym razie co najmniej 50 W",
+    "label_minPowerW": "Najmniejsza moc (W)",
+    "help_minPowerW": "Tylko dla urządzeń przy własnym brokerze: mniejsze moce są wysyłane jako 0 lub jako ta wartość. Wiele urządzeń reguluje niezawodnie dopiero od 50 W.",
+    "label_chargeStepW": "Krok ładowania (W)",
+    "help_chargeStepW": "Tylko dla urządzeń przy własnym brokerze: moc ładowania jest zaokrąglana w dół do tego kroku (ace 1500: 100)",
+    "label_dischargeStepW": "Krok rozładowania (W)",
+    "help_dischargeStepW": "Tylko dla urządzeń przy własnym brokerze: moc rozładowania jest zaokrąglana w górę do tego kroku"
 }
