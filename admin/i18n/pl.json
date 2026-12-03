@@ -85,5 +85,7 @@
     "opt_gs_7": "Grecja",
     "opt_gs_8": "Dania",
     "opt_gs_9": "Włochy",
-    "tip_name": "Dowolna nazwa, np. Garaż. Pod tą nazwą wartości pojawiają się w drzewie obiektów (devices.<nazwa>) i w logu."
+    "tip_name": "Dowolna nazwa, np. Garaż. Pod tą nazwą wartości pojawiają się w drzewie obiektów (devices.<nazwa>) i w logu.",
+    "err_name": "Wpisz nazwę wyświetlaną (każdą nazwę tylko raz)",
+    "err_device": "Wybierz urządzenie (każde urządzenie tylko raz)"
 }

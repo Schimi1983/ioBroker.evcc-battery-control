@@ -85,5 +85,7 @@
     "opt_gs_7": "Grecia",
     "opt_gs_8": "Danimarca",
     "opt_gs_9": "Italia",
-    "tip_name": "Nome a scelta, ad es. Garage. I valori compaiono con questo nome nell'albero degli oggetti (devices.<nome>) e nel log."
+    "tip_name": "Nome a scelta, ad es. Garage. I valori compaiono con questo nome nell'albero degli oggetti (devices.<nome>) e nel log.",
+    "err_name": "Inserire un nome visualizzato (ogni nome una sola volta)",
+    "err_device": "Scegliere il dispositivo (ogni dispositivo una sola volta)"
 }

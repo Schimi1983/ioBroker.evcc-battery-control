@@ -188,7 +188,10 @@
                             "width": "27%",
                             "command": "getZendureDevices",
                             "freeSolo": true,
-                            "default": ""
+                            "default": "",
+                            "validator": "!!data.device && String(data.device).trim().length > 0",
+                            "validatorErrorText": "err_device",
+                            "validatorNoSaveOnError": true
                         },
                         {
                             "type": "text",
@@ -196,9 +199,10 @@
                             "title": "col_name",
                             "width": "16%",
                             "default": "Zendure",
-                            "validator": "!!data.name",
+                            "validator": "!!data.name && String(data.name).trim().length > 0",
                             "validatorNoSaveOnError": true,
-                            "tooltip": "tip_name"
+                            "tooltip": "tip_name",
+                            "validatorErrorText": "err_name"
                         },
                         {
                             "type": "text",
@@ -250,6 +254,10 @@
                             "default": 0,
                             "min": 0
                         }
+                    ],
+                    "uniqueColumns": [
+                        "name",
+                        "device"
                     ]
                 },
                 "_hLocal": {
@@ -377,9 +385,10 @@
                             "title": "col_name",
                             "width": "8%",
                             "default": "Akku",
-                            "validator": "!!data.name",
+                            "validator": "!!data.name && String(data.name).trim().length > 0",
                             "validatorNoSaveOnError": true,
-                            "tooltip": "tip_name"
+                            "tooltip": "tip_name",
+                            "validatorErrorText": "err_name"
                         },
                         {
                             "type": "objectId",
@@ -513,6 +522,9 @@
                             "min": 0,
                             "max": 100
                         }
+                    ],
+                    "uniqueColumns": [
+                        "name"
                     ]
                 }
             }

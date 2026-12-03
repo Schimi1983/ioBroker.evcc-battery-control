@@ -85,5 +85,7 @@
     "opt_gs_7": "Griechenland",
     "opt_gs_8": "Dänemark",
     "opt_gs_9": "Italien",
-    "tip_name": "Frei wählbarer Name, z. B. Garage. Unter diesem Namen erscheinen die Werte im Objektbaum (devices.<Name>) und im Log."
+    "tip_name": "Frei wählbarer Name, z. B. Garage. Unter diesem Namen erscheinen die Werte im Objektbaum (devices.<Name>) und im Log.",
+    "err_name": "Bitte einen Anzeigenamen eintragen (jeden Namen nur einmal)",
+    "err_device": "Bitte das Gerät wählen (jedes Gerät nur einmal)"
 }

@@ -85,5 +85,7 @@
     "opt_gs_7": "Griekenland",
     "opt_gs_8": "Denemarken",
     "opt_gs_9": "Italië",
-    "tip_name": "Vrij te kiezen naam, bijv. Garage. De waarden verschijnen onder deze naam in de objectboom (devices.<naam>) en in het log."
+    "tip_name": "Vrij te kiezen naam, bijv. Garage. De waarden verschijnen onder deze naam in de objectboom (devices.<naam>) en in het log.",
+    "err_name": "Vul een weergavenaam in (elke naam maar één keer)",
+    "err_device": "Kies het apparaat (elk apparaat maar één keer)"
 }
