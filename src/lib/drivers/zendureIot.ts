@@ -425,7 +425,11 @@ export class ZendureIotBridge {
      * @param body JSON body
      */
     private send(path: string, body: unknown): void {
-        this.publish(this.t.instance, `iot/${this.t.productKey}/${this.t.deviceId}/${path}`, JSON.stringify(body));
+        const topic = `iot/${this.t.productKey}/${this.t.deviceId}/${path}`;
+        const text = JSON.stringify(body);
+        // For testers: every message to the device appears in the debug log.
+        this.io.log.debug(`iotTx_${this.name}_${path}`, `${this.name}: -> ${topic} ${text}`);
+        this.publish(this.t.instance, topic, text);
     }
 
     /**
@@ -528,6 +532,12 @@ export class ZendureIotBridge {
             this.io.log.debug(`iotParse_${this.name}`, `${this.name}: report is no JSON`);
             return;
         }
+        this.io.log.debug(
+            `iotRx_${this.name}`,
+            `${this.name}: <- report ${Object.entries(r.properties ?? {})
+                .map(([k, v]) => `${k}=${String(v as string)}`)
+                .join(' ')}${r.packData?.length ? ` packs=${r.packData.length}` : ''}`,
+        );
         const c = this.io.cache;
         const d = this.t.deviceId;
         const b = this.virtualBase;

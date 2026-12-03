@@ -299,7 +299,10 @@ class ZendureIotBridge {
    * @param body JSON body
    */
   send(path, body) {
-    this.publish(this.t.instance, `iot/${this.t.productKey}/${this.t.deviceId}/${path}`, JSON.stringify(body));
+    const topic = `iot/${this.t.productKey}/${this.t.deviceId}/${path}`;
+    const text = JSON.stringify(body);
+    this.io.log.debug(`iotTx_${this.name}_${path}`, `${this.name}: -> ${topic} ${text}`);
+    this.publish(this.t.instance, topic, text);
   }
   /**
    * @param now time [ms]
@@ -387,7 +390,7 @@ class ZendureIotBridge {
    * @param now time [ms]
    */
   onReport(text, now) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d, _e;
     let r;
     try {
       r = JSON.parse(text);
@@ -395,6 +398,10 @@ class ZendureIotBridge {
       this.io.log.debug(`iotParse_${this.name}`, `${this.name}: report is no JSON`);
       return;
     }
+    this.io.log.debug(
+      `iotRx_${this.name}`,
+      `${this.name}: <- report ${Object.entries((_a = r.properties) != null ? _a : {}).map(([k, v]) => `${k}=${String(v)}`).join(" ")}${((_b = r.packData) == null ? void 0 : _b.length) ? ` packs=${r.packData.length}` : ""}`
+    );
     const c = this.io.cache;
     const d = this.t.deviceId;
     const b = this.virtualBase;
@@ -416,14 +423,14 @@ class ZendureIotBridge {
       minSoc: `${b}.number.${d}.minSoc`,
       socSet: `${b}.number.${d}.socSet`
     };
-    for (const [key, raw] of Object.entries((_a = r.properties) != null ? _a : {})) {
+    for (const [key, raw] of Object.entries((_c = r.properties) != null ? _c : {})) {
       this.props.set(key, raw);
       const v = translateProperty(key, raw);
       if (v !== void 0) {
-        set((_b = idOf[key]) != null ? _b : `${b}.sensor.${d}.${key}`, v);
+        set((_d = idOf[key]) != null ? _d : `${b}.sensor.${d}.${key}`, v);
       }
     }
-    for (const pack of (_c = r.packData) != null ? _c : []) {
+    for (const pack of (_e = r.packData) != null ? _e : []) {
       const sn = typeof pack.sn === "string" ? pack.sn : "";
       if (!sn) {
         continue;
