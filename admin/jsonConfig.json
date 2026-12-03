@@ -181,15 +181,6 @@
                             "default": true
                         },
                         {
-                            "type": "text",
-                            "attr": "name",
-                            "title": "col_name",
-                            "width": "16%",
-                            "default": "Zendure",
-                            "validator": "!!data.name",
-                            "validatorNoSaveOnError": true
-                        },
-                        {
                             "type": "autocompleteSendTo",
                             "attr": "device",
                             "title": "col_device",
@@ -198,6 +189,16 @@
                             "command": "getZendureDevices",
                             "freeSolo": true,
                             "default": ""
+                        },
+                        {
+                            "type": "text",
+                            "attr": "name",
+                            "title": "col_name",
+                            "width": "16%",
+                            "default": "Zendure",
+                            "validator": "!!data.name",
+                            "validatorNoSaveOnError": true,
+                            "tooltip": "tip_name"
                         },
                         {
                             "type": "text",
@@ -377,7 +378,8 @@
                             "width": "8%",
                             "default": "Akku",
                             "validator": "!!data.name",
-                            "validatorNoSaveOnError": true
+                            "validatorNoSaveOnError": true,
+                            "tooltip": "tip_name"
                         },
                         {
                             "type": "objectId",
@@ -566,7 +568,9 @@
                     "hidden": "!data.useEvcc",
                     "command": "getEvccBatteries",
                     "jsonData": "{\"base\": \"${data.evccBase}\"}",
-                    "alsoDependsOn": ["evccBase"]
+                    "alsoDependsOn": [
+                        "evccBase"
+                    ]
                 }
             }
         },

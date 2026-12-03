@@ -714,7 +714,7 @@ class BatteryControl extends utils.Adapter {
                     d instanceof ZendureIotDriver
                         ? d.reportedPacks()
                         : packsFromDiscovery(await this.findForeignStates(d.packDiscoveryPattern), d.deviceId);
-                if (!d.setPacks(sns)) {
+                if (sns.join(',') === d.packs.join(',')) {
                     continue;
                 }
                 this.log.info(
@@ -735,6 +735,8 @@ class BatteryControl extends utils.Adapter {
                     });
                     await this.createStates(packStates(d.name, sn));
                 }
+                // Only now the controller sees the packs: their values are written every cycle and need the objects.
+                d.setPacks(sns);
                 // Packs that no longer belong to the device (replaced, moved to another device).
                 const base = `${this.namespace}.devices.${d.name}.packs.`;
                 const existing = await this.getObjectViewAsync('system', 'channel', {

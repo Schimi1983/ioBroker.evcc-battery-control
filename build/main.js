@@ -663,7 +663,7 @@ class BatteryControl extends utils.Adapter {
     for (const d of this.zendureDrivers) {
       try {
         const sns = d instanceof import_zendureIot.ZendureIotDriver ? d.reportedPacks() : (0, import_zendureMqtt.packsFromDiscovery)(await this.findForeignStates(d.packDiscoveryPattern), d.deviceId);
-        if (!d.setPacks(sns)) {
+        if (sns.join(",") === d.packs.join(",")) {
           continue;
         }
         this.log.info(
@@ -684,6 +684,7 @@ class BatteryControl extends utils.Adapter {
           });
           await this.createStates(packStates(d.name, sn));
         }
+        d.setPacks(sns);
         const base = `${this.namespace}.devices.${d.name}.packs.`;
         const existing = await this.getObjectViewAsync("system", "channel", {
           startkey: base,

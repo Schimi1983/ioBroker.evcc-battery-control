@@ -18,7 +18,7 @@
     "text_zendure": "Zendure-Geräte, die lokal per MQTT angebunden sind (z. B. SolarFlow 2400 AC, 800 Pro, Hyper 2000). Mit + eine Zeile anlegen und das Gerät aus der Liste wählen. Die Liste füllt sich nur, wenn die Instanz läuft. Dafür muss in der Zendure-App die lokale MQTT-Verbindung eingeschaltet sein.",
     "label_zendureDevices": "Zendure-Geräte",
     "col_enabled": "Aktiv",
-    "col_name": "Name",
+    "col_name": "Anzeigename",
     "col_capacity": "Kapazität",
     "col_capacityUnit": "Einheit",
     "tip_capacity": "Nutzbare Kapazität des ganzen Geräts (alle Akkupacks) laut App oder Datenblatt, z. B. 8,04 kWh. Komma und Punkt sind erlaubt. Wird an evcc gemeldet.",
@@ -84,5 +84,6 @@
     "opt_gs_6": "Belgien",
     "opt_gs_7": "Griechenland",
     "opt_gs_8": "Dänemark",
-    "opt_gs_9": "Italien"
+    "opt_gs_9": "Italien",
+    "tip_name": "Frei wählbarer Name, z. B. Garage. Unter diesem Namen erscheinen die Werte im Objektbaum (devices.<Name>) und im Log."
 }

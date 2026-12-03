@@ -18,7 +18,7 @@
     "text_zendure": "Urządzenia Zendure połączone lokalnie przez MQTT (np. SolarFlow 2400 AC, 800 Pro, Hyper 2000). Dodaj wiersz przyciskiem + i wybierz urządzenie z listy. Lista wypełnia się tylko, gdy instancja działa. Lokalne MQTT musi być włączone w aplikacji Zendure.",
     "label_zendureDevices": "Urządzenia Zendure",
     "col_enabled": "Aktywne",
-    "col_name": "Nazwa",
+    "col_name": "Nazwa wyświetlana",
     "col_capacity": "Pojemność",
     "col_capacityUnit": "Jednostka",
     "tip_capacity": "Pojemność użytkowa całego urządzenia (wszystkich pakietów) według aplikacji lub karty katalogowej, np. 8,04 kWh. Przecinek i kropka są dozwolone. Przekazywana do evcc.",
@@ -84,5 +84,6 @@
     "opt_gs_6": "Belgia",
     "opt_gs_7": "Grecja",
     "opt_gs_8": "Dania",
-    "opt_gs_9": "Włochy"
+    "opt_gs_9": "Włochy",
+    "tip_name": "Dowolna nazwa, np. Garaż. Pod tą nazwą wartości pojawiają się w drzewie obiektów (devices.<nazwa>) i w logu."
 }
