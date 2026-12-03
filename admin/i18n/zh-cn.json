@@ -71,7 +71,7 @@
     "link_sponsor": "GitHub Sponsors",
     "link_paypal": "通过 PayPal 捐赠",
     "header_zendureLocal": "自有 MQTT 代理（实验性）",
-    "text_zendureLocal": "Zendure 设备除了使用应用中的 Home Assistant MQTT 外，也可以向自有 MQTT 代理（例如 Mosquitto）上报数据，作为 Zendure 云的替代。为此需使用 maxclaudi 的 zURLtool 或 ESP-Bridge 切换设备，并由一个 MQTT 适配器实例（该代理的客户端）订阅 /<productKey>/<deviceId>/#。此类设备在列表中显示为“own broker”。该连接方式较新，测试的设备还不多。知识与支持：maxclaudi。",
+    "text_zendureLocal": "Zendure 设备除了使用应用中的 Home Assistant MQTT 外，也可以向自有 MQTT 代理（例如 Mosquitto）上报数据，作为 Zendure 云的替代。为此需使用 maxclaudi 的 zURLtool 或 ESP-Bridge 切换设备，并由一个 MQTT 适配器实例（该代理的客户端）订阅 /<productKey>/<deviceId>/#。此类设备在列表中显示为“own broker”。该连接方式较新，测试的设备还不多。知识与支持：maxclaudi。 适配器会开启 smartMode，且无法关闭：频繁的调节命令因此只写入内存，不会损耗设备的闪存。",
     "label_gridStandard": "国家（电网标准）",
     "help_gridStandard": "仅适用于连接自有代理的设备：设备将获得您所在国家的电网标准",
     "link_zendureLocal": "maxclaudi 的论坛帖子",

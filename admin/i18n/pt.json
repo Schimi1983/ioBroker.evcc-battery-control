@@ -71,7 +71,7 @@
     "link_sponsor": "GitHub Sponsors",
     "link_paypal": "Doar via PayPal",
     "header_zendureLocal": "Broker MQTT próprio (experimental)",
-    "text_zendureLocal": "Em vez do MQTT Home Assistant da app, um dispositivo Zendure também pode enviar dados para um broker MQTT próprio (p. ex. Mosquitto), como substituto da nuvem Zendure. O dispositivo é reconfigurado com o zURLtool ou o ESP-Bridge de maxclaudi, e uma instância do adaptador MQTT (cliente desse broker) subscreve /<productKey>/<deviceId>/#. Estes dispositivos aparecem na lista como «own broker». Esta ligação é nova e ainda pouco testada. Conhecimento e apoio: maxclaudi.",
+    "text_zendureLocal": "Em vez do MQTT Home Assistant da app, um dispositivo Zendure também pode enviar dados para um broker MQTT próprio (p. ex. Mosquitto), como substituto da nuvem Zendure. O dispositivo é reconfigurado com o zURLtool ou o ESP-Bridge de maxclaudi, e uma instância do adaptador MQTT (cliente desse broker) subscreve /<productKey>/<deviceId>/#. Estes dispositivos aparecem na lista como «own broker». Esta ligação é nova e ainda pouco testada. Conhecimento e apoio: maxclaudi. O adaptador ativa o smartMode e ele não pode ser desligado: assim os comandos de controlo frequentes ficam na memória de trabalho e não desgastam a memória flash do dispositivo.",
     "label_gridStandard": "País (norma de rede)",
     "help_gridStandard": "Apenas para dispositivos num broker próprio: o dispositivo recebe a norma de rede do seu país",
     "link_zendureLocal": "Tópico de maxclaudi no fórum",

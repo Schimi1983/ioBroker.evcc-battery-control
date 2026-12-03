@@ -71,7 +71,7 @@
     "link_sponsor": "GitHub Sponsors",
     "link_paypal": "Donate via PayPal",
     "header_zendureLocal": "Own MQTT broker (experimental)",
-    "text_zendureLocal": "Instead of the Home Assistant MQTT of the app, a Zendure device can also report to an own MQTT broker (e.g. Mosquitto) - as a replacement for the Zendure cloud. The device is then switched over with maxclaudi's zURLtool or ESP bridge, and an MQTT adapter instance (client to that broker) subscribes /<productKey>/<deviceId>/#. Such devices appear in the device list as \"own broker\". This connection is new and not yet tested at many devices. Knowledge and support: maxclaudi.",
+    "text_zendureLocal": "Instead of the Home Assistant MQTT of the app, a Zendure device can also report to an own MQTT broker (e.g. Mosquitto) - as a replacement for the Zendure cloud. The device is then switched over with maxclaudi's zURLtool or ESP bridge, and an MQTT adapter instance (client to that broker) subscribes /<productKey>/<deviceId>/#. Such devices appear in the device list as \"own broker\". This connection is new and not yet tested at many devices. Knowledge and support: maxclaudi. smartMode is switched on by the adapter and cannot be switched off: the frequent control commands then stay in the working memory and do not wear out the flash of the device.",
     "label_gridStandard": "Country (grid standard)",
     "help_gridStandard": "Only for devices on an own broker: the device gets the grid standard of your country",
     "link_zendureLocal": "maxclaudi's thread in the forum",

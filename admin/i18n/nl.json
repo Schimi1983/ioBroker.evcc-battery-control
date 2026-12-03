@@ -71,7 +71,7 @@
     "link_sponsor": "GitHub Sponsors",
     "link_paypal": "Doneren via PayPal",
     "header_zendureLocal": "Eigen MQTT-broker (experimenteel)",
-    "text_zendureLocal": "In plaats van via de Home Assistant-MQTT van de app kan een Zendure-apparaat ook melden aan een eigen MQTT-broker (bijv. Mosquitto), als vervanging van de Zendure-cloud. Het apparaat wordt daarvoor omgezet met de zURLtool of de ESP-bridge van maxclaudi, en een MQTT-adapterinstantie (client van die broker) abonneert /<productKey>/<deviceId>/#. Zulke apparaten verschijnen in de lijst als „own broker”. Deze verbinding is nieuw en nog weinig getest. Kennis en ondersteuning: maxclaudi.",
+    "text_zendureLocal": "In plaats van via de Home Assistant-MQTT van de app kan een Zendure-apparaat ook melden aan een eigen MQTT-broker (bijv. Mosquitto), als vervanging van de Zendure-cloud. Het apparaat wordt daarvoor omgezet met de zURLtool of de ESP-bridge van maxclaudi, en een MQTT-adapterinstantie (client van die broker) abonneert /<productKey>/<deviceId>/#. Zulke apparaten verschijnen in de lijst als „own broker”. Deze verbinding is nieuw en nog weinig getest. Kennis en ondersteuning: maxclaudi. De adapter zet smartMode aan; het kan niet worden uitgeschakeld: de frequente regelopdrachten blijven zo in het werkgeheugen en slijten het flashgeheugen van het apparaat niet.",
     "label_gridStandard": "Land (netnorm)",
     "help_gridStandard": "Alleen voor apparaten op een eigen broker: het apparaat krijgt de netnorm van uw land",
     "link_zendureLocal": "Topic van maxclaudi op het forum",
