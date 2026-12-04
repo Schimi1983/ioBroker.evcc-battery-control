@@ -113,6 +113,10 @@ describe('ZendureIotDriver', () => {
                 sent.push({ topic, body: JSON.parse(message) as Record<string, unknown> });
             },
             0,
+            {
+                start: (cb, ms) => setTimeout(cb, ms),
+                stop: h => clearTimeout(h as ReturnType<typeof setTimeout>),
+            },
         );
     });
 

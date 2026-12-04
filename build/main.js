@@ -472,6 +472,10 @@ class BatteryControl extends utils.Adapter {
           params,
           (instance, topic, message) => this.sendTo(instance, "sendMessage2Client", { topic, message, retain: false }),
           gridStandard,
+          {
+            start: (cb, ms) => this.setTimeout(cb, ms),
+            stop: (h) => this.clearTimeout(h)
+          },
           steps
         ) : new import_zendureMqtt.ZendureMqttDriver(c, io, params)
       );
@@ -1181,12 +1185,9 @@ class BatteryControl extends utils.Adapter {
         this.clearInterval(this.packTimer);
       }
       (_a = this.controller) == null ? void 0 : _a.shutdown();
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await this.delay(50);
       this.zendureDrivers.forEach((d) => d instanceof import_zendureIot.ZendureIotDriver && d.dispose());
-      await Promise.race([
-        Promise.allSettled([...this.pendingWrites]),
-        new Promise((resolve) => setTimeout(resolve, 2e3))
-      ]);
+      await Promise.race([Promise.allSettled([...this.pendingWrites]), this.delay(2e3)]);
       await this.setState("info.connection", false, true);
     } catch {
     } finally {

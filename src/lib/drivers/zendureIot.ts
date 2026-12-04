@@ -262,6 +262,16 @@ export function zoneOffset(date: Date): string {
 export type Publish = (instance: string, topic: string, message: string) => void;
 
 /**
+ * Timers of the adapter (this.setTimeout / this.clearTimeout), so they end with the adapter instance.
+ */
+export interface Timers {
+    /** starts a one-shot timer */
+    start(cb: () => void, ms: number): unknown;
+    /** stops a timer */
+    stop(handle: unknown): void;
+}
+
+/**
  * Translates between the JSON of the device and the virtual app MQTT layout of the driver.
  */
 export class ZendureIotBridge {
@@ -279,7 +289,7 @@ export class ZendureIotBridge {
     private firstReportSeen = false;
     private firstReportPending = false;
     private firstReportTs = 0;
-    private timers = new Set<ReturnType<typeof setTimeout>>();
+    private handles = new Set<unknown>();
     private listener: ((props: ReadonlyMap<string, unknown>) => void) | undefined;
 
     /**
@@ -289,6 +299,7 @@ export class ZendureIotBridge {
      * @param name device name for log lines
      * @param gridStandard grid standard (index of GRID_STANDARDS)
      * @param maxDischargeW configured maximum discharge (0 = device value), used if the device does not report its own
+     * @param timers timers of the adapter
      * @param steps smallest power and power steps
      */
     public constructor(
@@ -298,6 +309,7 @@ export class ZendureIotBridge {
         private readonly name: string,
         private readonly gridStandard: number,
         private readonly maxDischargeW: number,
+        private readonly timers: Timers,
         private readonly steps: PowerSteps = DEFAULT_STEPS,
     ) {
         this.virtualBase = `${VIRTUAL}.${t.instance.replace('.', '_')}.${t.productKey}`;
@@ -469,8 +481,8 @@ export class ZendureIotBridge {
 
     /** Stops the timers (adapter stop). */
     public dispose(): void {
-        this.timers.forEach(t => clearTimeout(t));
-        this.timers.clear();
+        this.handles.forEach(h => this.timers.stop(h));
+        this.handles.clear();
     }
 
     /** Sends the commands collected in this cycle as one JSON. */
@@ -541,8 +553,8 @@ export class ZendureIotBridge {
             properties,
         });
         this.startPending = true;
-        const timer = setTimeout(() => {
-            this.timers.delete(timer);
+        const timer = this.timers.start(() => {
+            this.handles.delete(timer);
             this.startPending = false;
             const current = this.io.cache.num(`${this.virtualBase}.number.${this.t.deviceId}.outputLimit.set`, 0);
             this.send('properties/write', {
@@ -553,7 +565,7 @@ export class ZendureIotBridge {
                 },
             });
         }, START_STEP_MS);
-        this.timers.add(timer);
+        this.handles.add(timer);
         this.io.log.info(`${this.name}: start sequence sent (regular reports every 5 s).`);
     }
 
@@ -696,6 +708,7 @@ export class ZendureIotDriver extends ZendureMqttDriver {
      * @param params tuning
      * @param publish sends a message via the MQTT adapter
      * @param gridStandard grid standard (index of GRID_STANDARDS)
+     * @param timers timers of the adapter
      * @param steps power steps
      */
     public constructor(
@@ -704,6 +717,7 @@ export class ZendureIotDriver extends ZendureMqttDriver {
         params: ControlParams,
         publish: Publish,
         gridStandard: number,
+        timers: Timers,
         steps: PowerSteps = DEFAULT_STEPS,
     ) {
         const t = iotTopics(cfg.mqttBase, cfg.deviceId);
@@ -717,7 +731,7 @@ export class ZendureIotDriver extends ZendureMqttDriver {
             log: io.log,
             write: (id, val) => (holder.bridge?.owns(id) ? holder.bridge.write(id, val) : io.write(id, val)),
         };
-        const bridge = new ZendureIotBridge(t, io, publish, cfg.name, gridStandard, cfg.maxDischargeW, steps);
+        const bridge = new ZendureIotBridge(t, io, publish, cfg.name, gridStandard, cfg.maxDischargeW, timers, steps);
         holder.bridge = bridge;
         super({ ...cfg, mqttBase: bridge.virtualBase }, routed, params);
         this.bridge = bridge;

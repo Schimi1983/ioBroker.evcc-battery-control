@@ -163,15 +163,17 @@ class ZendureIotBridge {
    * @param name device name for log lines
    * @param gridStandard grid standard (index of GRID_STANDARDS)
    * @param maxDischargeW configured maximum discharge (0 = device value), used if the device does not report its own
+   * @param timers timers of the adapter
    * @param steps smallest power and power steps
    */
-  constructor(t, io, publish, name, gridStandard, maxDischargeW, steps = DEFAULT_STEPS) {
+  constructor(t, io, publish, name, gridStandard, maxDischargeW, timers, steps = DEFAULT_STEPS) {
     this.t = t;
     this.io = io;
     this.publish = publish;
     this.name = name;
     this.gridStandard = gridStandard;
     this.maxDischargeW = maxDischargeW;
+    this.timers = timers;
     this.steps = steps;
     this.virtualBase = `${VIRTUAL}.${t.instance.replace(".", "_")}.${t.productKey}`;
   }
@@ -189,7 +191,7 @@ class ZendureIotBridge {
   firstReportSeen = false;
   firstReportPending = false;
   firstReportTs = 0;
-  timers = /* @__PURE__ */ new Set();
+  handles = /* @__PURE__ */ new Set();
   listener;
   /** @returns the real states to subscribe */
   stateIds() {
@@ -338,8 +340,8 @@ class ZendureIotBridge {
   }
   /** Stops the timers (adapter stop). */
   dispose() {
-    this.timers.forEach((t) => clearTimeout(t));
-    this.timers.clear();
+    this.handles.forEach((h) => this.timers.stop(h));
+    this.handles.clear();
   }
   /** Sends the commands collected in this cycle as one JSON. */
   flush() {
@@ -402,8 +404,8 @@ class ZendureIotBridge {
       properties
     });
     this.startPending = true;
-    const timer = setTimeout(() => {
-      this.timers.delete(timer);
+    const timer = this.timers.start(() => {
+      this.handles.delete(timer);
       this.startPending = false;
       const current = this.io.cache.num(`${this.virtualBase}.number.${this.t.deviceId}.outputLimit.set`, 0);
       this.send("properties/write", {
@@ -414,7 +416,7 @@ class ZendureIotBridge {
         }
       });
     }, START_STEP_MS);
-    this.timers.add(timer);
+    this.handles.add(timer);
     this.io.log.info(`${this.name}: start sequence sent (regular reports every 5 s).`);
   }
   /**
@@ -548,9 +550,10 @@ class ZendureIotDriver extends import_zendureMqtt.ZendureMqttDriver {
    * @param params tuning
    * @param publish sends a message via the MQTT adapter
    * @param gridStandard grid standard (index of GRID_STANDARDS)
+   * @param timers timers of the adapter
    * @param steps power steps
    */
-  constructor(cfg, io, params, publish, gridStandard, steps = DEFAULT_STEPS) {
+  constructor(cfg, io, params, publish, gridStandard, timers, steps = DEFAULT_STEPS) {
     const t = iotTopics(cfg.mqttBase, cfg.deviceId);
     if (!t) {
       throw new Error(`${cfg.name}: "${cfg.device}" is no device on an own broker`);
@@ -564,7 +567,7 @@ class ZendureIotDriver extends import_zendureMqtt.ZendureMqttDriver {
         return ((_a = holder.bridge) == null ? void 0 : _a.owns(id)) ? holder.bridge.write(id, val) : io.write(id, val);
       }
     };
-    const bridge = new ZendureIotBridge(t, io, publish, cfg.name, gridStandard, cfg.maxDischargeW, steps);
+    const bridge = new ZendureIotBridge(t, io, publish, cfg.name, gridStandard, cfg.maxDischargeW, timers, steps);
     holder.bridge = bridge;
     super({ ...cfg, mqttBase: bridge.virtualBase }, routed, params);
     this.bridge = bridge;

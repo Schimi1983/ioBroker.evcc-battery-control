@@ -514,6 +514,10 @@ class BatteryControl extends utils.Adapter {
                           (instance, topic, message) =>
                               this.sendTo(instance, 'sendMessage2Client', { topic, message, retain: false }),
                           gridStandard,
+                          {
+                              start: (cb, ms) => this.setTimeout(cb, ms),
+                              stop: h => this.clearTimeout(h as ioBroker.Timeout),
+                          },
                           steps,
                       )
                     : new ZendureMqttDriver(c, io, params),
@@ -1273,12 +1277,9 @@ class BatteryControl extends utils.Adapter {
             // The devices have no dead man's switch: without 0 W they would keep the last power.
             this.controller?.shutdown();
             // Lets the commands of the own-broker devices go out before their timers stop.
-            await new Promise(resolve => setTimeout(resolve, 50));
+            await this.delay(50);
             this.zendureDrivers.forEach(d => d instanceof ZendureIotDriver && d.dispose());
-            await Promise.race([
-                Promise.allSettled([...this.pendingWrites]),
-                new Promise(resolve => setTimeout(resolve, 2000)),
-            ]);
+            await Promise.race([Promise.allSettled([...this.pendingWrites]), this.delay(2000)]);
             await this.setState('info.connection', false, true);
         } catch {
             // ignore, the adapter is stopping
