@@ -599,6 +599,16 @@ class BatteryControl extends utils.Adapter {
                 p.push(`Zendure device ${i + 1} (${d.name || '?'}): please choose the device`);
             }
         });
+        // The settings page lists the batteries as accordion, which cannot check uniqueness itself. One device chosen
+        // twice would mean two controls on one battery.
+        const seen = new Set<string>();
+        zendure.forEach((d, i) => {
+            const key = `${d.mqttBase}.${d.deviceId}`;
+            if (d.mqttBase && d.deviceId && seen.has(key)) {
+                p.push(`Zendure device ${i + 1} (${d.name || '?'}): this device is chosen twice`);
+            }
+            seen.add(key);
+        });
         generic.forEach((d, i) => {
             const label = `battery ${i + 1} (${d.name || '?'})`;
             if (!d.socId) {
@@ -609,6 +619,12 @@ class BatteryControl extends utils.Adapter {
             }
             if (!(d.maxChargeW > 0) && !(d.maxDischargeW > 0)) {
                 p.push(`${label}: maximum charge or discharge power required`);
+            }
+            // Hidden fields keep old values, so only the ids of the chosen mode count.
+            const active = (g: GenericDeviceConfig): string[] =>
+                g.setpointMode === 'split' ? [g.chargeId, g.dischargeId] : [g.setpointId];
+            if (active(d).some(id => id && generic.some((o, j) => j < i && active(o).includes(id)))) {
+                p.push(`${label}: its setpoint is already used by another battery`);
             }
         });
         if (this.config.useEvcc && !this.config.evccBase) {

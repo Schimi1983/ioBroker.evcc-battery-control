@@ -553,6 +553,14 @@ class BatteryControl extends utils.Adapter {
         p.push(`Zendure device ${i + 1} (${d.name || "?"}): please choose the device`);
       }
     });
+    const seen = /* @__PURE__ */ new Set();
+    zendure.forEach((d, i) => {
+      const key = `${d.mqttBase}.${d.deviceId}`;
+      if (d.mqttBase && d.deviceId && seen.has(key)) {
+        p.push(`Zendure device ${i + 1} (${d.name || "?"}): this device is chosen twice`);
+      }
+      seen.add(key);
+    });
     generic.forEach((d, i) => {
       const label = `battery ${i + 1} (${d.name || "?"})`;
       if (!d.socId) {
@@ -563,6 +571,10 @@ class BatteryControl extends utils.Adapter {
       }
       if (!(d.maxChargeW > 0) && !(d.maxDischargeW > 0)) {
         p.push(`${label}: maximum charge or discharge power required`);
+      }
+      const active = (g) => g.setpointMode === "split" ? [g.chargeId, g.dischargeId] : [g.setpointId];
+      if (active(d).some((id) => id && generic.some((o, j) => j < i && active(o).includes(id)))) {
+        p.push(`${label}: its setpoint is already used by another battery`);
       }
     });
     if (this.config.useEvcc && !this.config.evccBase) {

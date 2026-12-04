@@ -168,54 +168,60 @@
                     "md": 12,
                     "lg": 12,
                     "xl": 12,
-                    "type": "table",
+                    "type": "accordion",
                     "newLine": true,
                     "label": "label_zendureDevices",
-                    "showSecondAddAt": 5,
+                    "titleAttr": "name",
+                    "clone": true,
                     "items": [
-                        {
-                            "type": "checkbox",
-                            "attr": "enabled",
-                            "title": "col_enabled",
-                            "width": "7%",
-                            "default": true
-                        },
                         {
                             "type": "autocompleteSendTo",
                             "attr": "device",
-                            "title": "col_device",
-                            "tooltip": "tip_device",
-                            "width": "27%",
+                            "label": "col_device",
+                            "help": "tip_device",
                             "command": "getZendureDevices",
                             "freeSolo": true,
                             "default": "",
                             "validator": "!!data.device && String(data.device).trim().length > 0",
                             "validatorErrorText": "err_device",
-                            "validatorNoSaveOnError": true
+                            "validatorNoSaveOnError": true,
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 8,
+                            "lg": 6,
+                            "xl": 6
                         },
                         {
                             "type": "text",
                             "attr": "name",
-                            "title": "col_name",
-                            "width": "16%",
+                            "label": "col_name",
                             "default": "Zendure",
                             "validator": "!!data.name && String(data.name).trim().length > 0",
                             "validatorNoSaveOnError": true,
-                            "tooltip": "tip_name",
-                            "validatorErrorText": "err_name"
+                            "help": "tip_name",
+                            "validatorErrorText": "err_name",
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 4,
+                            "lg": 3,
+                            "xl": 3
                         },
                         {
                             "type": "text",
                             "attr": "capacity",
-                            "title": "col_capacity",
-                            "tooltip": "tip_capacity",
-                            "width": "8%"
+                            "label": "col_capacity",
+                            "help": "tip_capacity",
+                            "xs": 6,
+                            "sm": 6,
+                            "md": 3,
+                            "lg": 2,
+                            "xl": 2,
+                            "newLine": true
                         },
                         {
                             "type": "select",
                             "attr": "capacityUnit",
-                            "title": "col_capacityUnit",
-                            "width": "6%",
+                            "label": "col_capacityUnit",
                             "default": "kWh",
                             "options": [
                                 {
@@ -226,44 +232,69 @@
                                     "label": "Wh",
                                     "value": "Wh"
                                 }
-                            ]
-                        },
-                        {
-                            "type": "text",
-                            "attr": "ip",
-                            "title": "col_ip",
-                            "tooltip": "tip_ip",
-                            "width": "12%",
-                            "default": ""
+                            ],
+                            "xs": 6,
+                            "sm": 6,
+                            "md": 3,
+                            "lg": 2,
+                            "xl": 2
                         },
                         {
                             "type": "number",
                             "attr": "maxChargeW",
-                            "title": "col_maxChargeW",
-                            "tooltip": "tip_maxOptional",
-                            "width": "12%",
+                            "label": "col_maxChargeW",
+                            "help": "tip_maxOptional",
                             "default": 0,
                             "min": 0,
                             "validator": "!data.maxChargeW || data.maxChargeW >= 50",
                             "validatorErrorText": "err_minPower",
-                            "validatorNoSaveOnError": true
+                            "validatorNoSaveOnError": true,
+                            "xs": 6,
+                            "sm": 6,
+                            "md": 3,
+                            "lg": 2,
+                            "xl": 2
                         },
                         {
                             "type": "number",
                             "attr": "maxDischargeW",
-                            "title": "col_maxDischargeW",
-                            "tooltip": "tip_maxOptional",
-                            "width": "12%",
+                            "label": "col_maxDischargeW",
+                            "help": "tip_maxOptional",
                             "default": 0,
                             "min": 0,
                             "validator": "!data.maxDischargeW || data.maxDischargeW >= 50",
                             "validatorErrorText": "err_minPower",
-                            "validatorNoSaveOnError": true
+                            "validatorNoSaveOnError": true,
+                            "xs": 6,
+                            "sm": 6,
+                            "md": 3,
+                            "lg": 2,
+                            "xl": 2
+                        },
+                        {
+                            "type": "text",
+                            "attr": "ip",
+                            "label": "col_ip",
+                            "help": "tip_ip",
+                            "default": "",
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 6,
+                            "lg": 3,
+                            "xl": 3,
+                            "newLine": true
+                        },
+                        {
+                            "type": "checkbox",
+                            "attr": "enabled",
+                            "label": "col_enabled",
+                            "default": true,
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 6,
+                            "lg": 3,
+                            "xl": 3
                         }
-                    ],
-                    "uniqueColumns": [
-                        "name",
-                        "device"
                     ]
                 },
                 "_hLocal": {
@@ -432,42 +463,56 @@
                     "md": 12,
                     "lg": 12,
                     "xl": 12,
-                    "type": "table",
+                    "type": "accordion",
                     "newLine": true,
                     "label": "label_genericDevices",
+                    "titleAttr": "name",
+                    "clone": true,
                     "items": [
-                        {
-                            "type": "checkbox",
-                            "attr": "enabled",
-                            "title": "col_enabled",
-                            "width": "5%",
-                            "default": true
-                        },
                         {
                             "type": "text",
                             "attr": "name",
-                            "title": "col_name",
-                            "width": "8%",
+                            "label": "col_name",
                             "default": "Akku",
                             "validator": "!!data.name && String(data.name).trim().length > 0",
                             "validatorNoSaveOnError": true,
-                            "tooltip": "tip_name",
-                            "validatorErrorText": "err_name"
+                            "help": "tip_name",
+                            "validatorErrorText": "err_name",
+                            "xs": 12,
+                            "sm": 8,
+                            "md": 6,
+                            "lg": 4,
+                            "xl": 4
+                        },
+                        {
+                            "type": "checkbox",
+                            "attr": "enabled",
+                            "label": "col_enabled",
+                            "default": true,
+                            "xs": 12,
+                            "sm": 4,
+                            "md": 6,
+                            "lg": 3,
+                            "xl": 3
                         },
                         {
                             "type": "objectId",
                             "attr": "socId",
-                            "title": "col_socId",
-                            "tooltip": "tip_socId",
-                            "width": "12%",
-                            "default": ""
+                            "label": "col_socId",
+                            "help": "tip_socId",
+                            "default": "",
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 8,
+                            "lg": 6,
+                            "xl": 6,
+                            "newLine": true
                         },
                         {
                             "type": "select",
                             "attr": "setpointMode",
-                            "title": "col_setpointMode",
-                            "tooltip": "tip_setpointMode",
-                            "width": "9%",
+                            "label": "col_setpointMode",
+                            "help": "tip_setpointMode",
                             "default": "signed",
                             "options": [
                                 {
@@ -478,84 +523,131 @@
                                     "label": "opt_split",
                                     "value": "split"
                                 }
-                            ]
+                            ],
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 4,
+                            "lg": 3,
+                            "xl": 3,
+                            "newLine": true
                         },
                         {
                             "type": "objectId",
                             "attr": "setpointId",
-                            "title": "col_setpointId",
-                            "tooltip": "tip_setpointId",
-                            "width": "11%",
-                            "default": ""
+                            "label": "col_setpointId",
+                            "help": "tip_setpointId",
+                            "default": "",
+                            "xs": 12,
+                            "sm": 8,
+                            "md": 6,
+                            "lg": 5,
+                            "xl": 5,
+                            "hidden": "data.setpointMode === 'split'"
                         },
                         {
                             "type": "checkbox",
                             "attr": "setpointInvert",
-                            "title": "col_invert",
-                            "tooltip": "tip_setpointInvert",
-                            "width": "4%",
-                            "default": false
+                            "label": "col_invert",
+                            "help": "tip_setpointInvert",
+                            "default": false,
+                            "xs": 12,
+                            "sm": 4,
+                            "md": 2,
+                            "lg": 2,
+                            "xl": 2,
+                            "hidden": "data.setpointMode === 'split'"
                         },
                         {
                             "type": "objectId",
                             "attr": "chargeId",
-                            "title": "col_chargeId",
-                            "tooltip": "tip_chargeId",
-                            "width": "9%",
-                            "default": ""
+                            "label": "col_chargeId",
+                            "help": "tip_chargeId",
+                            "default": "",
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 4,
+                            "lg": 4,
+                            "xl": 4,
+                            "hidden": "data.setpointMode !== 'split'"
                         },
                         {
                             "type": "objectId",
                             "attr": "dischargeId",
-                            "title": "col_dischargeId",
-                            "tooltip": "tip_dischargeId",
-                            "width": "9%",
-                            "default": ""
+                            "label": "col_dischargeId",
+                            "help": "tip_dischargeId",
+                            "default": "",
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 4,
+                            "lg": 4,
+                            "xl": 4,
+                            "hidden": "data.setpointMode !== 'split'"
                         },
                         {
                             "type": "objectId",
                             "attr": "powerId",
-                            "title": "col_powerId",
-                            "tooltip": "tip_powerId",
-                            "width": "9%",
-                            "default": ""
+                            "label": "col_powerId",
+                            "help": "tip_powerId",
+                            "default": "",
+                            "xs": 12,
+                            "sm": 8,
+                            "md": 8,
+                            "lg": 5,
+                            "xl": 5,
+                            "newLine": true
                         },
                         {
                             "type": "checkbox",
                             "attr": "powerInvert",
-                            "title": "col_invert",
-                            "tooltip": "tip_powerInvert",
-                            "width": "4%",
-                            "default": false
+                            "label": "col_invert",
+                            "help": "tip_powerInvert",
+                            "default": false,
+                            "xs": 12,
+                            "sm": 4,
+                            "md": 4,
+                            "lg": 2,
+                            "xl": 2
                         },
                         {
                             "type": "number",
                             "attr": "maxChargeW",
-                            "title": "col_maxChargeW",
-                            "width": "7%",
+                            "label": "col_maxChargeW",
                             "default": 800,
-                            "min": 0
+                            "min": 0,
+                            "xs": 6,
+                            "sm": 4,
+                            "md": 3,
+                            "lg": 2,
+                            "xl": 2,
+                            "newLine": true
                         },
                         {
                             "type": "number",
                             "attr": "maxDischargeW",
-                            "title": "col_maxDischargeW",
-                            "width": "7%",
+                            "label": "col_maxDischargeW",
                             "default": 800,
-                            "min": 0
+                            "min": 0,
+                            "xs": 6,
+                            "sm": 4,
+                            "md": 3,
+                            "lg": 2,
+                            "xl": 2
                         },
                         {
                             "type": "text",
                             "attr": "capacity",
-                            "title": "col_capacity",
-                            "tooltip": "tip_capacity",
-                            "width": "6%"
+                            "label": "col_capacity",
+                            "help": "tip_capacity",
+                            "xs": 6,
+                            "sm": 4,
+                            "md": 3,
+                            "lg": 2,
+                            "xl": 2
                         },
                         {
                             "type": "select",
                             "attr": "capacityUnit",
-                            "title": "col_capacityUnit",
-                            "width": "5%",
+                            "label": "col_capacityUnit",
                             "default": "kWh",
                             "options": [
                                 {
@@ -566,29 +658,39 @@
                                     "label": "Wh",
                                     "value": "Wh"
                                 }
-                            ]
+                            ],
+                            "xs": 6,
+                            "sm": 4,
+                            "md": 3,
+                            "lg": 2,
+                            "xl": 2
                         },
                         {
                             "type": "number",
                             "attr": "minSoc",
-                            "title": "col_minSoc",
-                            "width": "5%",
+                            "label": "col_minSoc",
                             "default": 10,
                             "min": 0,
-                            "max": 100
+                            "max": 100,
+                            "xs": 6,
+                            "sm": 4,
+                            "md": 3,
+                            "lg": 2,
+                            "xl": 2
                         },
                         {
                             "type": "number",
                             "attr": "maxSoc",
-                            "title": "col_maxSoc",
-                            "width": "5%",
+                            "label": "col_maxSoc",
                             "default": 100,
                             "min": 0,
-                            "max": 100
+                            "max": 100,
+                            "xs": 6,
+                            "sm": 4,
+                            "md": 3,
+                            "lg": 2,
+                            "xl": 2
                         }
-                    ],
-                    "uniqueColumns": [
-                        "name"
                     ]
                 }
             }
