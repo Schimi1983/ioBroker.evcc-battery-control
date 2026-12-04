@@ -781,7 +781,7 @@ class BatteryControl extends utils.Adapter {
     }
   }
   /**
-   * Finds the battery packs of the Zendure devices in the Home Assistant discovery, creates their states and
+   * Finds the battery packs of the Zendure devices in the MQTT discovery of the app, creates their states and
    * removes those of packs that are gone.
    */
   async discoverPacks() {

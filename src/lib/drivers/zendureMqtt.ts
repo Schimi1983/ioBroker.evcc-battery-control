@@ -39,7 +39,7 @@ export function parseRestReport(body: string): RestReport {
 }
 
 /**
- * Builds the state ids of a Zendure device in the local MQTT tree (Home Assistant format).
+ * Builds the state ids of a Zendure device in the local MQTT tree (format of the Zendure app).
  *
  * @param b MQTT prefix of the device, e.g. "mqtt.0.Zendure"
  * @param d device id
@@ -80,7 +80,7 @@ function buildIds(
     | 'remainOut',
     string
 > {
-    // The local MQTT tree has no state for the hardware maximum, only the Home Assistant discovery description the
+    // The local MQTT tree has no state for the hardware maximum, only the MQTT discovery of the app description the
     // device publishes itself ("max" of inputLimit/outputLimit). It lives below the MQTT instance, not the prefix.
     const ha = `${b.split('.').slice(0, 2).join('.')}.homeassistant.number.${d}`;
     return {
@@ -123,7 +123,7 @@ const PACK_FIELDS = ['socLevel', 'power', 'state', 'maxTemp', 'minVol', 'maxVol'
 const PACK_STALE_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Finds the packs of a device in the Home Assistant discovery. The pack folders below sensor.* carry no link to
+ * Finds the packs of a device in the MQTT discovery of the app. The pack folders below sensor.* carry no link to
  * their device, and their serial numbers look alike; only the discovery says which device a pack belongs to
  * ("dev.ids").
  *
@@ -200,7 +200,7 @@ export class ZendureMqttDriver implements BatteryDriver {
     private smartWasOn = false;
     private smartReported = false;
     private hwReported = false;
-    /** Serial numbers of the packs of this device (from the Home Assistant discovery). */
+    /** Serial numbers of the packs of this device (from the MQTT discovery of the app). */
     private packSns: string[] = [];
 
     /** @inheritdoc */
@@ -340,7 +340,7 @@ export class ZendureMqttDriver implements BatteryDriver {
     /**
      * Reads the local REST interface: the charge limit set in the app (chargeMaxLimit - the discharge limit
      * inverseMaxPower comes via MQTT, the charge limit does not) and smartMode. The device itself is the reliable
-     * source for smartMode: if its Home Assistant MQTT state stays stale (e.g. after a device restart), the MQTT check
+     * source for smartMode: if its app MQTT state stays stale (e.g. after a device restart), the MQTT check
      * alone would not notice. If the query fails, the last values stay.
      */
     private readRest(): void {

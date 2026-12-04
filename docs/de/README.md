@@ -10,7 +10,7 @@ Verbindet deine Hausakkus mit [evcc](https://evcc.io) und hält die Leistung an 
 
 - Einen **Netzzähler** in ioBroker, der die Leistung am Hausanschluss in Watt zeigt: **positiv = Bezug, negativ = Einspeisung** (z. B. Gesamtleistung des Shelly 3EM). Zeigt dein Zähler es andersherum, hakst du daneben **Vorzeichen umkehren** an.
 - Einen oder mehrere **Akkus, deren Leistung sich in ioBroker einstellen lässt**:
-    - **Zendure** (SolarFlow 2400 AC / AC+, 800 Pro, Hyper 2000 …) lokal per MQTT angebunden: In der Zendure-App die lokale MQTT-Verbindung (Home Assistant) einschalten und auf einen MQTT-Broker in ioBroker zeigen lassen (z. B. den MQTT-Adapter als Server). Der Adapter nutzt nur diese Schnittstelle – keine Cloud, kein Zendure-Konto. Zendure kann sie mit einem Firmware-Update ändern, oder
+    - **Zendure** (SolarFlow 2400 AC / AC+, 800 Pro, Hyper 2000 …) lokal per MQTT angebunden: In der Zendure-App die lokale MQTT-Verbindung einschalten und auf einen MQTT-Broker in ioBroker zeigen lassen (z. B. den MQTT-Adapter als Server). Der Adapter nutzt nur diese Schnittstelle – keine Cloud, kein Zendure-Konto. Zendure kann sie mit einem Firmware-Update ändern, oder
     - **jeder andere Akku**, dessen Adapter einen Sollwert anbietet (ein Wert + Laden / − Entladen oder je ein Wert für Lade- und Entladeleistung) und den Ladestand liefert.
 - Optional: **evcc**, per MQTT mit ioBroker verbunden.
 
@@ -34,7 +34,7 @@ Mit **+** eine Zeile anlegen und in der Spalte **Gerät** dein Gerät wählen �
 
 #### Expertenmodus: Zendure am eigenen MQTT-Broker (experimentell)
 
-Statt über das Home-Assistant-MQTT der App kann ein Zendure-Gerät auch an einen eigenen MQTT-Broker (z. B. Mosquitto) melden, der die Zendure-Cloud ersetzt. Diesen Weg hat **maxclaudi** erarbeitet – danke, dass er ihn teilt! Hintergrund, sein zURLtool und die ESP-Bridge: [Thread von maxclaudi im ioBroker-Forum](https://forum.iobroker.net/topic/82263).
+Statt über das lokale MQTT der Zendure-App kann ein Zendure-Gerät auch an einen eigenen MQTT-Broker (z. B. Mosquitto) melden, der die Zendure-Cloud ersetzt. Diesen Weg hat **maxclaudi** erarbeitet – danke, dass er ihn teilt! Hintergrund, sein zURLtool und die ESP-Bridge: [Thread von maxclaudi im ioBroker-Forum](https://forum.iobroker.net/topic/82263).
 
 1. Einen MQTT-Broker betreiben, z. B. Mosquitto.
 2. Das Gerät auf diesen Broker umstellen (zURLtool oder ESP-Bridge, siehe Thread).

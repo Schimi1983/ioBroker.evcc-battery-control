@@ -10,7 +10,7 @@ export interface Choice {
 }
 
 /**
- * Finds Zendure devices in the Home Assistant discovery of all MQTT instances.
+ * Finds Zendure devices in the MQTT discovery of the app of all MQTT instances.
  *
  * @param configs states <mqtt instance>.homeassistant.select.<id>_acMode.config
  * @returns choices with the value "<MQTT folder>.<device id>", e.g. "mqtt.2.Zendure.ANACVCDLP272418"

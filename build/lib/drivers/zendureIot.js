@@ -237,7 +237,7 @@ class ZendureIotBridge {
     }
   }
   /**
-   * Translates a command of the driver (Home Assistant set state) into a JSON command. Commands of one cycle are
+   * Translates a command of the driver (app MQTT set state) into a JSON command. Commands of one cycle are
    * sent together.
    *
    * @param id virtual set state

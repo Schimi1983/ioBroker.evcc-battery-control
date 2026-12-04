@@ -16,8 +16,8 @@
  * its sendTo command "sendMessage2Client", so no states have to exist for the command topics.
  *
  * Instead of a second implementation of the control rules (relay protection, watchdog, SoC edges …), the bridge
- * translates the JSON into the same virtual state layout the Home Assistant driver reads, and the commands of that
- * driver back into JSON. ZendureIotDriver is the Home Assistant driver running on these virtual states.
+ * translates the JSON into the same virtual state layout the app MQTT driver reads, and the commands of that
+ * driver back into JSON. ZendureIotDriver is the app MQTT driver running on these virtual states.
  */
 
 import type { ZendureDeviceConfig } from '../config';
@@ -173,7 +173,7 @@ function num(v: unknown): number {
 }
 
 /**
- * Translates one value of the device into the form of the Home Assistant states the driver reads.
+ * Translates one value of the device into the form of the app MQTT states the driver reads.
  *
  * @param key property name
  * @param v raw value
@@ -259,7 +259,7 @@ export function zoneOffset(date: Date): string {
 export type Publish = (instance: string, topic: string, message: string) => void;
 
 /**
- * Translates between the JSON of the device and the virtual Home Assistant layout of the driver.
+ * Translates between the JSON of the device and the virtual app MQTT layout of the driver.
  */
 export class ZendureIotBridge {
     /** Virtual MQTT prefix and device id for the driver. */
@@ -353,7 +353,7 @@ export class ZendureIotBridge {
     }
 
     /**
-     * Translates a command of the driver (Home Assistant set state) into a JSON command. Commands of one cycle are
+     * Translates a command of the driver (app MQTT set state) into a JSON command. Commands of one cycle are
      * sent together.
      *
      * @param id virtual set state
@@ -663,7 +663,7 @@ export class ZendureIotBridge {
 }
 
 /**
- * A Zendure device on an own MQTT broker: the Home Assistant driver on the virtual states of a ZendureIotBridge.
+ * A Zendure device on an own MQTT broker: the app MQTT driver on the virtual states of a ZendureIotBridge.
  */
 export class ZendureIotDriver extends ZendureMqttDriver {
     private readonly bridge: ZendureIotBridge;

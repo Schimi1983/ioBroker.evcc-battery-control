@@ -151,7 +151,7 @@ class ZendureMqttDriver {
   smartWasOn = false;
   smartReported = false;
   hwReported = false;
-  /** Serial numbers of the packs of this device (from the Home Assistant discovery). */
+  /** Serial numbers of the packs of this device (from the MQTT discovery of the app). */
   packSns = [];
   /** @inheritdoc */
   capacityWh;
@@ -262,7 +262,7 @@ class ZendureMqttDriver {
   /**
    * Reads the local REST interface: the charge limit set in the app (chargeMaxLimit - the discharge limit
    * inverseMaxPower comes via MQTT, the charge limit does not) and smartMode. The device itself is the reliable
-   * source for smartMode: if its Home Assistant MQTT state stays stale (e.g. after a device restart), the MQTT check
+   * source for smartMode: if its app MQTT state stays stale (e.g. after a device restart), the MQTT check
    * alone would not notice. If the query fails, the last values stay.
    */
   readRest() {

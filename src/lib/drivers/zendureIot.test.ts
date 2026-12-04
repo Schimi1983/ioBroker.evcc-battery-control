@@ -17,7 +17,7 @@ import {
 const T = { instance: 'mqtt.3', productKey: '2Qe7C9', deviceId: 'AbCd1234' };
 
 describe('Zendure own broker: values', () => {
-    it('translates the device values into the Home Assistant form', () => {
+    it('translates the device values into the app MQTT form', () => {
         expect(translateProperty('acMode', 1)).to.equal('Input mode');
         expect(translateProperty('acMode', 2)).to.equal('Output mode');
         expect(translateProperty('smartMode', 1)).to.equal('ON');

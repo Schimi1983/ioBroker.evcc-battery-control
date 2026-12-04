@@ -5,7 +5,7 @@ import type { CapacityUnit } from './capacity';
  * tests can use it without the adapter.
  */
 
-/** A Zendure device connected via local MQTT (Home Assistant format). */
+/** A Zendure device connected via local MQTT (format of the Zendure app). */
 export interface ZendureDeviceConfig {
     enabled: boolean;
     name: string;
