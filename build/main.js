@@ -1188,7 +1188,7 @@ class BatteryControl extends utils.Adapter {
       (_a = this.controller) == null ? void 0 : _a.shutdown();
       await (0, import_promises.setTimeout)(50);
       this.zendureDrivers.forEach((d) => d instanceof import_zendureIot.ZendureIotDriver && d.dispose());
-      await Promise.race([Promise.allSettled([...this.pendingWrites]), this.delay(2e3)]);
+      await Promise.race([Promise.allSettled([...this.pendingWrites]), (0, import_promises.setTimeout)(2e3)]);
       await this.setState("info.connection", false, true);
     } catch {
     } finally {

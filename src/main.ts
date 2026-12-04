@@ -1281,7 +1281,7 @@ class BatteryControl extends utils.Adapter {
             // (this.delay) no longer run while the adapter stops, so a plain promise timer is used here.
             await sleep(50);
             this.zendureDrivers.forEach(d => d instanceof ZendureIotDriver && d.dispose());
-            await Promise.race([Promise.allSettled([...this.pendingWrites]), this.delay(2000)]);
+            await Promise.race([Promise.allSettled([...this.pendingWrites]), sleep(2000)]);
             await this.setState('info.connection', false, true);
         } catch {
             // ignore, the adapter is stopping
