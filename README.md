@@ -23,7 +23,7 @@ Connects your home batteries with [evcc](https://evcc.io) and keeps the power at
 
 - A **grid meter** in ioBroker that shows the power at the house connection in watts: **positive = drawing from the grid, negative = feeding in** (e.g. Shelly 3EM "total power"). If your meter shows it the other way round, tick **Invert sign** next to it.
 - One or more **batteries whose power can be set in ioBroker**:
-    - **Zendure** (SolarFlow 2400 AC / AC+, 800 Pro, Hyper 2000 …) connected locally via MQTT: switch on the local MQTT connection in the Zendure app and let it point to an MQTT broker in ioBroker (e.g. the MQTT adapter as server). The adapter only uses this interface - no cloud, no Zendure account. Zendure can change it with a firmware update, or
+    - **Zendure** (SolarFlow 2400 AC / AC+, 800 Pro, Hyper 2000 …) connected locally via MQTT: switch on Zendure's official local MQTT connection in the Zendure app and let it point to an MQTT broker in ioBroker (e.g. the MQTT adapter as server). The adapter only uses this interface - no cloud, no Zendure account. Zendure can change it with a firmware update, or
     - **any other battery** whose adapter offers a setpoint (one value + charge / − discharge, or one value each for charge and discharge power) and the state of charge.
 - Optional: **evcc** connected to ioBroker via MQTT.
 
@@ -47,7 +47,7 @@ Add a line with **+** and choose your device in the column **Device** - the list
 
 #### Expert mode: Zendure on an own MQTT broker (experimental)
 
-Instead of the local MQTT of the Zendure app, a Zendure device can also report to an own MQTT broker (e.g. Mosquitto) that replaces the Zendure cloud. This way was worked out by **maxclaudi** – thank you for sharing it! Background, his zURLtool and the ESP bridge: [maxclaudi's thread in the ioBroker forum](https://forum.iobroker.net/topic/82263).
+Instead of Zendure's official local MQTT (switched on in the app), a Zendure device can also report to an own MQTT broker (e.g. Mosquitto) that replaces the Zendure cloud. This way was worked out by **maxclaudi** – thank you for sharing it! Background, his zURLtool and the ESP bridge: [maxclaudi's thread in the ioBroker forum](https://forum.iobroker.net/topic/82263).
 
 > ⚠️ Switching a device to an own broker is not supported by Zendure: the warranty may be lost, and the app and firmware updates no longer work via the cloud. Only do it if you know how to switch back.
 
