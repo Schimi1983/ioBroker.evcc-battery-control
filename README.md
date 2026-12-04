@@ -181,6 +181,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 ### 0.3.1 (2026-12-04)
 
 - (Schimi1983) Own broker: its timers end with the adapter instance; settings: switch sizes follow the ioBroker rules (repository check).
+- (Schimi1983) Object tree: `devices` is a folder, each battery a device, `packs` a folder (ioBroker object hierarchy); evcc capacity has role value.energy.
 
 ### 0.3.0 (2026-12-04)
 

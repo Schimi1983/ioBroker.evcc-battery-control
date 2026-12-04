@@ -172,7 +172,13 @@ const EVCC_STATES: OwnState[] = [
         role: 'value.battery',
         unit: '%',
     },
-    { id: 'evcc.capacity', name: { en: 'Capacity', de: 'Kapazität' }, type: 'number', role: 'value', unit: 'kWh' },
+    {
+        id: 'evcc.capacity',
+        name: { en: 'Capacity', de: 'Kapazität' },
+        type: 'number',
+        role: 'value.energy',
+        unit: 'kWh',
+    },
     {
         id: 'evcc.maxChargePower',
         name: { en: 'Maximum charge power', de: 'Höchste Ladeleistung' },
@@ -676,10 +682,15 @@ class BatteryControl extends utils.Adapter {
             ]);
         }
         for (const [id, name] of channels) {
-            await this.extendObject(id, { type: 'channel', common: { name }, native: {} });
+            // "devices" holds one device object per battery, so it is a folder (ioBroker object hierarchy).
+            await this.extendObject(id, {
+                type: id === 'devices' ? 'folder' : 'channel',
+                common: { name },
+                native: {},
+            });
         }
         for (const name of names) {
-            await this.extendObject(`devices.${name}`, { type: 'channel', common: { name }, native: {} });
+            await this.extendObject(`devices.${name}`, { type: 'device', common: { name }, native: {} });
             await this.extendObject(`devices.${name}.test`, {
                 type: 'channel',
                 common: {
@@ -883,7 +894,7 @@ class BatteryControl extends utils.Adapter {
                 );
                 if (sns.length) {
                     await this.extendObject(`devices.${d.name}.packs`, {
-                        type: 'channel',
+                        type: 'folder',
                         common: { name: { en: 'Battery packs', de: 'Akkupacks' } },
                         native: {},
                     });
