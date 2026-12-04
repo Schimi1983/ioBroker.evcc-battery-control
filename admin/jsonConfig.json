@@ -547,7 +547,7 @@
                         {
                             "type": "checkbox",
                             "attr": "setpointInvert",
-                            "label": "col_invert",
+                            "label": "label_setpointInvert",
                             "help": "tip_setpointInvert",
                             "default": false,
                             "xs": 12,
@@ -599,7 +599,7 @@
                         {
                             "type": "checkbox",
                             "attr": "powerInvert",
-                            "label": "col_invert",
+                            "label": "label_powerInvert",
                             "help": "tip_powerInvert",
                             "default": false,
                             "xs": 12,
