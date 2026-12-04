@@ -36,6 +36,7 @@ describe('ZendureMqttDriver', () => {
         set(`${B}.number.${D}.inputLimit.set`, 0);
         set(`${B}.sensor.${D}.outputHomePower`, 500);
         set(`${B}.sensor.${D}.gridInputPower`, 0);
+        set(`${B}.switch.${D}.smartMode`, 'ON');
         set(`mqtt.0.homeassistant.number.${D}_inputLimit.config`, JSON.stringify({ max: 2400 }));
         set(`mqtt.0.homeassistant.number.${D}_outputLimit.config`, JSON.stringify({ max: 2400 }));
         driver = new ZendureMqttDriver(
@@ -68,6 +69,24 @@ describe('ZendureMqttDriver', () => {
         const r = driver.apply(-800, false, 100);
         expect(r).to.deep.equal({ blocked: false, appliedW: -800 });
         expect(writes).to.deep.include([`${B}.number.${D}.outputLimit.set`, '800']);
+    });
+
+    it('spares the flash of a device without smartMode: fewer, bigger steps, stop always', () => {
+        cache.update(`${B}.switch.${D}.smartMode`, null);
+        driver.refresh();
+        driver.apply(-800, false, 100);
+        expect(writes).to.deep.equal([[`${B}.number.${D}.outputLimit.set`, '800']]);
+        clock.tick(5000);
+        // too early, although the change is big
+        expect(driver.apply(-1200, false, 100).appliedW).to.equal(-800);
+        clock.tick(20_000);
+        // late enough, but too small
+        expect(driver.apply(-820, false, 100).appliedW).to.equal(-800);
+        expect(driver.apply(-1200, false, 100).appliedW).to.equal(-1200);
+        // stopping is never held back
+        clock.tick(1000);
+        expect(driver.apply(0, false, 100).appliedW).to.equal(0);
+        expect(writes.at(-1)).to.deep.equal([`${B}.number.${D}.outputLimit.set`, '0']);
     });
 
     it('skips small changes (write threshold) in free control', () => {

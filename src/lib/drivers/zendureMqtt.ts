@@ -12,6 +12,14 @@ const AC_OUTPUT = 'Output mode';
 
 /** Fallback power if the device description is missing [W]. */
 const DEFAULT_MAX_W = 2400;
+/**
+ * Devices without smartMode write every command to their flash (older models like Hyper 2000 or ACE 1500, maxclaudi).
+ * For them commands are sent at most this often and only for bigger changes; users in the forum run such devices
+ * with about 20 s and 30 W.
+ */
+export const FLASH_MIN_WRITE_MS = 20_000;
+/** Smallest change that is sent to a device without smartMode [W]. */
+export const FLASH_THRESHOLD_W = 30;
 
 /** Values of the local REST interface (GET /properties/report) the driver uses. */
 export interface RestReport {
@@ -198,6 +206,8 @@ export class ZendureMqttDriver implements BatteryDriver {
     private silentSinceTs = 0;
     private packsReported = -1;
     private smartWasOn = false;
+    /** true while the device has no smartMode: fewer, bigger steps (see FLASH_MIN_WRITE_MS). */
+    protected flashSaving = false;
     private smartReported = false;
     private hwReported = false;
     /** Serial numbers of the packs of this device (from the MQTT discovery of the app). */
@@ -270,8 +280,32 @@ export class ZendureMqttDriver implements BatteryDriver {
     /** @inheritdoc */
     public refresh(): void {
         this.readHardware();
+        this.updateFlashSaving();
         this.ensureSmartMode();
         this.readRest();
+    }
+
+    /**
+     * @returns true if the device evidently has no smartMode (then every command goes to its flash)
+     */
+    protected smartModeMissing(): boolean {
+        return !this.io.cache.exists(this.id.smart);
+    }
+
+    /** Switches the flash saving mode on or off, depending on whether the device has smartMode. */
+    protected updateFlashSaving(): void {
+        const missing = this.smartModeMissing();
+        if (missing === this.flashSaving) {
+            return;
+        }
+        this.flashSaving = missing;
+        this.io.log.warn(
+            `flash_${this.name}`,
+            missing
+                ? `${this.name}: the device reports no smartMode, so every command is written to its flash. Commands are sent at most every ${FLASH_MIN_WRITE_MS / 1000} s and only for changes of ${FLASH_THRESHOLD_W} W or more - the control is slower.`
+                : '',
+            `${this.name}: smartMode found - normal control again.`,
+        );
     }
 
     /**
@@ -613,6 +647,27 @@ export class ZendureMqttDriver implements BatteryDriver {
     }
 
     /**
+     * Write rule for devices without smartMode: stopping is always sent (no unwanted feed-in), everything else only
+     * after FLASH_MIN_WRITE_MS and for changes of at least FLASH_THRESHOLD_W.
+     *
+     * @param set value the device holds
+     * @param target wanted value
+     * @returns true if the value is sent
+     */
+    private mustWriteSaving(set: number, target: number): boolean {
+        if (!Number.isFinite(set)) {
+            return true;
+        }
+        if (target === 0) {
+            return set !== 0;
+        }
+        return (
+            Date.now() - this.lastWriteMs >= FLASH_MIN_WRITE_MS &&
+            Math.abs(target - set) >= Math.max(FLASH_THRESHOLD_W, this.params.writeThresholdW)
+        );
+    }
+
+    /**
      * Battery power at the AC connection, evcc convention. evcc calculates home consumption = grid + PV + battery;
      * with the DC power the conversion losses would end up in the home consumption. A DC PV input is subtracted.
      * Without AC values the pack power is used.
@@ -737,12 +792,13 @@ export class ZendureMqttDriver implements BatteryDriver {
         }
         const id = targetMode === AC_INPUT ? this.id.inputSet : this.id.outputSet;
         const set = c.num(id, NaN);
-        const mustWrite =
-            !Number.isFinite(set) ||
-            targetVal === 0 ||
-            set === 0 ||
-            fixed ||
-            Math.abs(targetVal - set) >= p.writeThresholdW;
+        const mustWrite = this.flashSaving
+            ? this.mustWriteSaving(set, targetVal)
+            : !Number.isFinite(set) ||
+              targetVal === 0 ||
+              set === 0 ||
+              fixed ||
+              Math.abs(targetVal - set) >= p.writeThresholdW;
         if (mustWrite) {
             if (set !== targetVal) {
                 this.io.write(id, String(targetVal));

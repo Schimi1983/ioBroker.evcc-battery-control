@@ -28,6 +28,8 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 var zendureMqtt_exports = {};
 __export(zendureMqtt_exports, {
+  FLASH_MIN_WRITE_MS: () => FLASH_MIN_WRITE_MS,
+  FLASH_THRESHOLD_W: () => FLASH_THRESHOLD_W,
   ZendureMqttDriver: () => ZendureMqttDriver,
   packsFromDiscovery: () => packsFromDiscovery,
   parseRestReport: () => parseRestReport
@@ -39,6 +41,8 @@ var import_driver = require("./driver");
 const AC_INPUT = "Input mode";
 const AC_OUTPUT = "Output mode";
 const DEFAULT_MAX_W = 2400;
+const FLASH_MIN_WRITE_MS = 2e4;
+const FLASH_THRESHOLD_W = 30;
 function parseRestReport(body) {
   var _a, _b;
   const j = JSON.parse(body);
@@ -149,6 +153,8 @@ class ZendureMqttDriver {
   silentSinceTs = 0;
   packsReported = -1;
   smartWasOn = false;
+  /** true while the device has no smartMode: fewer, bigger steps (see FLASH_MIN_WRITE_MS). */
+  flashSaving = false;
   smartReported = false;
   hwReported = false;
   /** Serial numbers of the packs of this device (from the MQTT discovery of the app). */
@@ -197,8 +203,28 @@ class ZendureMqttDriver {
   /** @inheritdoc */
   refresh() {
     this.readHardware();
+    this.updateFlashSaving();
     this.ensureSmartMode();
     this.readRest();
+  }
+  /**
+   * @returns true if the device evidently has no smartMode (then every command goes to its flash)
+   */
+  smartModeMissing() {
+    return !this.io.cache.exists(this.id.smart);
+  }
+  /** Switches the flash saving mode on or off, depending on whether the device has smartMode. */
+  updateFlashSaving() {
+    const missing = this.smartModeMissing();
+    if (missing === this.flashSaving) {
+      return;
+    }
+    this.flashSaving = missing;
+    this.io.log.warn(
+      `flash_${this.name}`,
+      missing ? `${this.name}: the device reports no smartMode, so every command is written to its flash. Commands are sent at most every ${FLASH_MIN_WRITE_MS / 1e3} s and only for changes of ${FLASH_THRESHOLD_W} W or more - the control is slower.` : "",
+      `${this.name}: smartMode found - normal control again.`
+    );
   }
   /**
    * Reads the maximum power from the device description; configured values only lower it.
@@ -483,6 +509,23 @@ class ZendureMqttDriver {
     }
   }
   /**
+   * Write rule for devices without smartMode: stopping is always sent (no unwanted feed-in), everything else only
+   * after FLASH_MIN_WRITE_MS and for changes of at least FLASH_THRESHOLD_W.
+   *
+   * @param set value the device holds
+   * @param target wanted value
+   * @returns true if the value is sent
+   */
+  mustWriteSaving(set, target) {
+    if (!Number.isFinite(set)) {
+      return true;
+    }
+    if (target === 0) {
+      return set !== 0;
+    }
+    return Date.now() - this.lastWriteMs >= FLASH_MIN_WRITE_MS && Math.abs(target - set) >= Math.max(FLASH_THRESHOLD_W, this.params.writeThresholdW);
+  }
+  /**
    * Battery power at the AC connection, evcc convention. evcc calculates home consumption = grid + PV + battery;
    * with the DC power the conversion losses would end up in the home consumption. A DC PV input is subtracted.
    * Without AC values the pack power is used.
@@ -586,7 +629,7 @@ class ZendureMqttDriver {
     }
     const id = targetMode === AC_INPUT ? this.id.inputSet : this.id.outputSet;
     const set = c.num(id, NaN);
-    const mustWrite = !Number.isFinite(set) || targetVal === 0 || set === 0 || fixed || Math.abs(targetVal - set) >= p.writeThresholdW;
+    const mustWrite = this.flashSaving ? this.mustWriteSaving(set, targetVal) : !Number.isFinite(set) || targetVal === 0 || set === 0 || fixed || Math.abs(targetVal - set) >= p.writeThresholdW;
     if (mustWrite) {
       if (set !== targetVal) {
         this.io.write(id, String(targetVal));
@@ -694,6 +737,8 @@ class ZendureMqttDriver {
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  FLASH_MIN_WRITE_MS,
+  FLASH_THRESHOLD_W,
   ZendureMqttDriver,
   packsFromDiscovery,
   parseRestReport

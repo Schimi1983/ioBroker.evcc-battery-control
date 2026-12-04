@@ -33,6 +33,7 @@ __export(zendureIot_exports, {
 });
 module.exports = __toCommonJS(zendureIot_exports);
 var import_zendureMqtt = require("./zendureMqtt");
+const SMART_DECISION_MS = 6e4;
 const GRID_STANDARDS = [
   "Germany",
   "France",
@@ -187,6 +188,7 @@ class ZendureIotBridge {
   silentReported = false;
   firstReportSeen = false;
   firstReportPending = false;
+  firstReportTs = 0;
   timers = /* @__PURE__ */ new Set();
   listener;
   /** @returns the real states to subscribe */
@@ -281,6 +283,18 @@ class ZendureIotBridge {
   /** @returns all properties seen so far */
   properties() {
     return this.props;
+  }
+  /**
+   * A single report may be partial; the full answer to getAll comes within the first minute.
+   *
+   * @param now time [ms]
+   * @returns true/false once known, undefined while the first minute after the first report runs
+   */
+  hasSmartMode(now) {
+    if (this.props.has("smartMode")) {
+      return true;
+    }
+    return this.firstReportSeen && now - this.firstReportTs >= SMART_DECISION_MS ? false : void 0;
   }
   /**
    * Sends values chosen by the user (devices.<name>.control). Charge and discharge power are rounded like the
@@ -393,7 +407,11 @@ class ZendureIotBridge {
       this.startPending = false;
       const current = this.io.cache.num(`${this.virtualBase}.number.${this.t.deviceId}.outputLimit.set`, 0);
       this.send("properties/write", {
-        properties: { outputLimit: roundDischarge(current, this.steps), smartMode: 1 }
+        // A device known to have no smartMode does not get it.
+        properties: {
+          outputLimit: roundDischarge(current, this.steps),
+          ...this.hasSmartMode(Date.now()) === false ? {} : { smartMode: 1 }
+        }
       });
     }, START_STEP_MS);
     this.timers.add(timer);
@@ -487,6 +505,7 @@ class ZendureIotBridge {
     this.describe(now);
     (_f = this.listener) == null ? void 0 : _f.call(this, this.props);
     if (!this.firstReportSeen) {
+      this.firstReportTs = now;
       this.firstReportSeen = true;
       this.firstReportPending = true;
     }
@@ -601,9 +620,14 @@ class ZendureIotDriver extends import_zendureMqtt.ZendureMqttDriver {
     this.sync();
     return super.status();
   }
+  /** @inheritdoc */
+  smartModeMissing() {
+    return this.bridge.hasSmartMode(Date.now()) === false;
+  }
   /** Takes new reports; after the first one the maximum power and smartMode are read. */
   sync() {
     this.bridge.sync(Date.now());
+    this.updateFlashSaving();
     if (this.bridge.takeFirstReport()) {
       super.refresh();
     }

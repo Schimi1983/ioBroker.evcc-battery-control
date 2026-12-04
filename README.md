@@ -43,6 +43,7 @@ Add a line with **+** and choose your device in the column **Device** - the list
 - **Capacity:** usable capacity of the whole device with all battery packs, as shown in the Zendure app or the data sheet (e.g. `8.04` kWh – comma or point both work). Choose kWh or Wh next to it. Zendure does not report the capacity; evcc plans with this value.
 - **IP address** (recommended): the adapter then respects a charge power you lowered in the Zendure app (the device does not report it via MQTT) and checks directly at the device that smartMode stays on.
 - **smartMode** is switched on by the adapter itself: the device then keeps the frequent changes in its working memory and does not wear out its flash memory.
+- **Devices without smartMode** (older models, e.g. Hyper 2000 or ACE 1500) write every command to their flash. The adapter recognises this and then sends commands at most every 20 s and only for changes of 30 W or more – the control is slower, a warning in the log tells you.
 - **What you additionally see** under `devices.<name>`: model and firmware, battery state and remaining time as reported by the device, coldest/warmest battery pack and the difference of the cell voltages. Under `devices.<name>.packs.<serial>` there are the values of each battery pack (charge level, power, temperature, cell voltages, current, firmware). The packs are assigned to the right device automatically, also with several devices. These values are for information only; the control does not use them. The status shows "heating" or "bypass" when the device reports it.
 
 #### Expert mode: Zendure on an own MQTT broker (experimental)
@@ -181,6 +182,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 
 - (Schimi1983) README and settings: note "use at your own risk" (no warranty, no liability); expert mode: switching to an own broker is not supported by Zendure.
 - (Schimi1983) Zendure devices on an own MQTT broker (experimental), based on the work of maxclaudi.
+- (Schimi1983) Zendure devices without smartMode: commands at most every 20 s and only for changes of 30 W or more, to spare their flash.
 - (Schimi1983) Settings: the own broker is an expert mode in the Zendure tab; its settings appear only when it is switched on.
 - (Schimi1983) Own broker: all reported values under devices.<name>.properties, device settings under devices.<name>.control (power settings only while the control is off).
 - (Schimi1983) With the control off, the adapter no longer resends its last command when the device shows other values (it would work against manual control or another adapter).
