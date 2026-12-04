@@ -4,7 +4,9 @@ Verbindet deine Hausakkus mit [evcc](https://evcc.io) und hält die Leistung an 
 
 > ℹ️ Ein Community-Projekt, kein Teil von evcc und nicht der [evcc-Adapter](https://github.com/Newan/ioBroker.evcc) (der zeigt Ladepunkte und Fahrzeuge von evcc in ioBroker).
 
-> ⚠️ **Frühe Version (0.0.x).** Teste sie, während du deine Anlage beobachtest. Lass nie zwei Regelungen gleichzeitig auf denselben Akku schreiben (z. B. diesen Adapter und die Automatik eines anderen Adapters oder ein Skript).
+> ⚠️ **Frühe Version (0.x).** Teste sie, während du deine Anlage beobachtest. Lass nie zwei Regelungen gleichzeitig auf denselben Akku schreiben (z. B. diesen Adapter und die Automatik eines anderen Adapters oder ein Skript).
+
+> ⚠️ **Nutzung auf eigene Gefahr.** Der Adapter steuert das Laden und Entladen deiner Akkus. Es gibt keine Gewährleistung und keine Haftung für Schäden an Akkus, Wechselrichtern oder anderen Geräten, für den Verlust der Herstellergarantie, für Kosten (z. B. Netzbezug, entgangene Einspeisevergütung) oder für sonstige Folgen der Nutzung. Zendure, evcc und alle anderen Produktnamen gehören ihren Inhabern; dieses Projekt steht in keiner Verbindung zu ihnen.
 
 ## Was du brauchst
 
@@ -35,6 +37,8 @@ Mit **+** eine Zeile anlegen und in der Spalte **Gerät** dein Gerät wählen �
 #### Expertenmodus: Zendure am eigenen MQTT-Broker (experimentell)
 
 Statt über das lokale MQTT der Zendure-App kann ein Zendure-Gerät auch an einen eigenen MQTT-Broker (z. B. Mosquitto) melden, der die Zendure-Cloud ersetzt. Diesen Weg hat **maxclaudi** erarbeitet – danke, dass er ihn teilt! Hintergrund, sein zURLtool und die ESP-Bridge: [Thread von maxclaudi im ioBroker-Forum](https://forum.iobroker.net/topic/82263).
+
+> ⚠️ Das Umstellen eines Geräts auf einen eigenen Broker wird von Zendure nicht unterstützt: Die Garantie kann verloren gehen, App und Firmware-Updates funktionieren nicht mehr über die Cloud. Nur machen, wenn du weißt, wie du zurückstellst.
 
 1. Einen MQTT-Broker betreiben, z. B. Mosquitto.
 2. Das Gerät auf diesen Broker umstellen (zURLtool oder ESP-Bridge, siehe Thread).
@@ -80,6 +84,7 @@ Alle Werte stehen im Objektbaum unter `evcc-battery-control.0`:
 - Sendet evcc 5 Minuten lang nichts, werden seine Vorgaben ignoriert (kein endloses Laden aus dem Netz).
 - Beim Beenden des Adapters gehen alle Akkus auf 0 W.
 - Ein Zendure-Gerät wechselt nur ohne Last zwischen Laden und Entladen (schont das Relais).
+- Diese Schutzfunktionen senken Risiken, schließen sie aber nicht aus – Nutzung auf eigene Gefahr (siehe Hinweis oben).
 
 ## Einmessen
 

@@ -15,7 +15,9 @@ Connects your home batteries with [evcc](https://evcc.io) and keeps the power at
 
 > ℹ️ This is a community project, not part of evcc, and not the [evcc adapter](https://github.com/Newan/ioBroker.evcc) (which shows evcc's loadpoints and vehicles in ioBroker).
 
-> ⚠️ **Early version (0.0.x).** Test it while you watch your system. Never let two controls write to the same battery at the same time (e.g. this adapter and the automation of another adapter or a script).
+> ⚠️ **Early version (0.x).** Test it while you watch your system. Never let two controls write to the same battery at the same time (e.g. this adapter and the automation of another adapter or a script).
+
+> ⚠️ **Use at your own risk.** The adapter controls charging and discharging of your batteries. There is no warranty and no liability for damage to batteries, inverters or other devices, for a lost manufacturer warranty, for costs (e.g. power from the grid, lost feed-in tariff) or for any other consequences of its use. Zendure, evcc and all other product names belong to their owners; this project is not affiliated with them.
 
 ## What you need
 
@@ -46,6 +48,8 @@ Add a line with **+** and choose your device in the column **Device** - the list
 #### Expert mode: Zendure on an own MQTT broker (experimental)
 
 Instead of the local MQTT of the Zendure app, a Zendure device can also report to an own MQTT broker (e.g. Mosquitto) that replaces the Zendure cloud. This way was worked out by **maxclaudi** – thank you for sharing it! Background, his zURLtool and the ESP bridge: [maxclaudi's thread in the ioBroker forum](https://forum.iobroker.net/topic/82263).
+
+> ⚠️ Switching a device to an own broker is not supported by Zendure: the warranty may be lost, and the app and firmware updates no longer work via the cloud. Only do it if you know how to switch back.
 
 1. Run an MQTT broker, e.g. Mosquitto.
 2. Switch the device over to that broker (zURLtool or ESP bridge, see the thread).
@@ -92,6 +96,7 @@ All values are in the object tree under `evcc-battery-control.0`:
 - If evcc stops sending data for 5 minutes, its commands are ignored (no endless charging from the grid).
 - When the adapter stops, all batteries are set to 0 W.
 - A Zendure device only switches between charging and discharging when it runs without load (protects the relay).
+- These protections reduce risks but cannot rule them out – use at your own risk (see the note at the top).
 
 ## Self test
 
@@ -174,6 +179,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 -->
 ### **WORK IN PROGRESS**
 
+- (Schimi1983) README and settings: note "use at your own risk" (no warranty, no liability); expert mode: switching to an own broker is not supported by Zendure.
 - (Schimi1983) Zendure devices on an own MQTT broker (experimental), based on the work of maxclaudi.
 - (Schimi1983) Settings: the own broker is an expert mode in the Zendure tab; its settings appear only when it is switched on.
 - (Schimi1983) Own broker: all reported values under devices.<name>.properties, device settings under devices.<name>.control (power settings only while the control is off).
