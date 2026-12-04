@@ -134,6 +134,7 @@
     "evccBase": "mqtt.0.evcc",
     "evccBatteryIndex": 1,
     "zendureDevices": [],
+    "zendureOwnBroker": false,
     "zendureGridStandard": 0,
     "zendureChargeStepW": 50,
     "zendureDischargeStepW": 10,

@@ -20,7 +20,6 @@ var zendureControls_exports = {};
 __export(zendureControls_exports, {
   CONTROLS: () => CONTROLS,
   PROPERTY_META: () => PROPERTY_META,
-  READ_ONLY_CONTROLS: () => READ_ONLY_CONTROLS,
   controlCommon: () => controlCommon,
   controlValue: () => controlValue,
   deviceValue: () => deviceValue,
@@ -166,7 +165,6 @@ const CONTROLS = [
     locked: false
   }
 ];
-const READ_ONLY_CONTROLS = ["smartMode", "gridStandard", "setLocalAPIEnable"];
 function num(v) {
   const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
   return Number.isFinite(n) ? n : NaN;
@@ -263,7 +261,6 @@ function controlValue(def, props) {
 0 && (module.exports = {
   CONTROLS,
   PROPERTY_META,
-  READ_ONLY_CONTROLS,
   controlCommon,
   controlValue,
   deviceValue,

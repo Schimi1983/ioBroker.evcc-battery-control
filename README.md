@@ -43,7 +43,7 @@ Add a line with **+** and choose your device in the column **Device** - the list
 - **smartMode** is switched on by the adapter itself: the device then keeps the frequent changes in its working memory and does not wear out its flash memory.
 - **What you additionally see** under `devices.<name>`: model and firmware, battery state and remaining time as reported by the device, coldest/warmest battery pack and the difference of the cell voltages. Under `devices.<name>.packs.<serial>` there are the values of each battery pack (charge level, power, temperature, cell voltages, current, firmware). The packs are assigned to the right device automatically, also with several devices. These values are for information only; the control does not use them. The status shows "heating" or "bypass" when the device reports it.
 
-#### Zendure on an own MQTT broker (experimental)
+#### Expert mode: Zendure on an own MQTT broker (experimental)
 
 Instead of the Home Assistant MQTT of the app, a Zendure device can also report to an own MQTT broker (e.g. Mosquitto) that replaces the Zendure cloud. This way was worked out by **maxclaudi** – thank you for sharing it! Background, his zURLtool and the ESP bridge: [maxclaudi's thread in the ioBroker forum](https://forum.iobroker.net/topic/82263).
 
@@ -51,11 +51,11 @@ Instead of the Home Assistant MQTT of the app, a Zendure device can also report 
 2. Switch the device over to that broker (zURLtool or ESP bridge, see the thread).
 3. Add an instance of the MQTT adapter as **client** to that broker and let it subscribe `/<productKey>/<deviceId>/#`.
 4. As soon as the device reports, it shows up in the device list as "own broker" – choose it like any other Zendure device.
-5. Choose your **country** below the table: the device needs the grid standard of your country.
+5. In the Zendure tab, switch on **Expert mode** below the table and choose your **country**: the device needs the grid standard of your country.
 
 Below the table you can set the smallest power (0 or at least this value is sent, default 50 W) and the charge and discharge steps (default 50 and 10 W; the ace 1500 needs 100 W charge steps). The adapter starts the regular reports of the device, asks for all values every 15 minutes, gives the device the time (it has no clock of its own) and switches on smartMode. This connection is new and only tested at a few devices so far – please report problems in the GitHub issues.
 
-**Values and settings of the device:** all values the device reports appear under `devices.<name>.properties`, named as the device sends them. Under `devices.<name>.control` you can change settings like charge/discharge limit (`minSoc`, `socSet`), maximum power, lamp or fan. `acMode`, `inputLimit`, `outputLimit` and `setAutoInputOutputLimit` (− charge / + discharge) only work while the control is off (`control.enabled` = false) – otherwise two controls would work on one battery. smartMode, country and local API are only shown, not changeable here.
+**Values and settings of the device:** all values the device reports appear under `devices.<name>.properties`, named as the device sends them. Under `devices.<name>.control` you can change settings like charge/discharge limit (`minSoc`, `socSet`), maximum power, lamp or fan. `acMode`, `inputLimit`, `outputLimit` and `setAutoInputOutputLimit` (− charge / + discharge) only work while the control is off (`control.enabled` = false) – otherwise two controls would work on one battery. smartMode and country are only shown under `properties`, not changeable here.
 
 ### Other batteries
 
@@ -175,6 +175,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 ### **WORK IN PROGRESS**
 
 - (Schimi1983) Zendure devices on an own MQTT broker (experimental), based on the work of maxclaudi.
+- (Schimi1983) Settings: the own broker is an expert mode in the Zendure tab; its settings appear only when it is switched on.
 - (Schimi1983) Own broker: all reported values under devices.<name>.properties, device settings under devices.<name>.control (power settings only while the control is off).
 - (Schimi1983) With the control off, the adapter no longer resends its last command when the device shows other values (it would work against manual control).
 - (Schimi1983) Zendure: commands also reach devices whose command states do not exist in the MQTT adapter (published directly).

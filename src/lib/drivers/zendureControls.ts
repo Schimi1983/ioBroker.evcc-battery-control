@@ -179,14 +179,6 @@ export const CONTROLS: ControlDef[] = [
 ];
 
 /**
- * Values that are shown but must not be changed here:
- * - smartMode: switched on by the adapter, otherwise every change goes to the flash of the device
- * - gridStandard: set in the instance settings and sent at every start
- * - setLocalAPIEnable: switching it off would cut the connection to the device
- */
-export const READ_ONLY_CONTROLS = ['smartMode', 'gridStandard', 'setLocalAPIEnable'];
-
-/**
  * @param v raw value
  * @returns the number or NaN
  */

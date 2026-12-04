@@ -277,6 +277,18 @@
                     "lg": 12,
                     "xl": 12
                 },
+                "zendureOwnBroker": {
+                    "type": "checkbox",
+                    "label": "label_zendureOwnBroker",
+                    "help": "help_zendureOwnBroker",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12,
+                    "default": false
+                },
                 "_tLocal": {
                     "type": "staticText",
                     "text": "text_zendureLocal",
@@ -284,7 +296,8 @@
                     "sm": 12,
                     "md": 12,
                     "lg": 12,
-                    "xl": 12
+                    "xl": 12,
+                    "hidden": "!data.zendureOwnBroker"
                 },
                 "zendureGridStandard": {
                     "type": "select",
@@ -338,7 +351,8 @@
                             "value": 9
                         }
                     ],
-                    "default": 0
+                    "default": 0,
+                    "hidden": "!data.zendureOwnBroker"
                 },
                 "zendureMinPowerW": {
                     "type": "number",
@@ -352,7 +366,8 @@
                     "md": 4,
                     "lg": 3,
                     "xl": 3,
-                    "newLine": true
+                    "newLine": true,
+                    "hidden": "!data.zendureOwnBroker"
                 },
                 "zendureChargeStepW": {
                     "type": "number",
@@ -365,7 +380,8 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 3,
-                    "xl": 3
+                    "xl": 3,
+                    "hidden": "!data.zendureOwnBroker"
                 },
                 "zendureDischargeStepW": {
                     "type": "number",
@@ -378,7 +394,8 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 3,
-                    "xl": 3
+                    "xl": 3,
+                    "hidden": "!data.zendureOwnBroker"
                 },
                 "_lLocal": {
                     "type": "staticLink",
@@ -391,7 +408,8 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 3,
-                    "xl": 3
+                    "xl": 3,
+                    "hidden": "!data.zendureOwnBroker"
                 }
             }
         },

@@ -520,6 +520,11 @@ class BatteryControl extends utils.Adapter {
             );
             if (local) {
                 this.log.info(`${c.name}: connected via an own MQTT broker (experimental).`);
+                if (!cfg.zendureOwnBroker) {
+                    this.log.warn(
+                        `${c.name}: expert mode "own MQTT broker" is off in the Zendure tab - country and power steps use the defaults. Please switch it on and check them.`,
+                    );
+                }
             }
         }
         const drivers: BatteryDriver[] = [
