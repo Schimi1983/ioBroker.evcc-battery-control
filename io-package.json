@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "evcc-battery-control",
-    "version": "0.3.2",
+    "version": "0.3.3",
     "news": {
+      "0.3.3": {
+        "en": "Object names in all 11 languages (object check of the repository review).",
+        "de": "Objektnamen in allen 11 Sprachen (Objektcheck des Repositorys).",
+        "ru": "Имена объектов на всех 11 языках (проверка объектов при проверке репозитория).",
+        "pt": "Nomes de objetos em 11 idiomas (revisão do repositório).",
+        "nl": "Objectnamen in alle 11 talen (objectcontrole van de beoordeling van de repository).",
+        "fr": "Des noms d'objets dans les 11 langues (vérification des objets dans le dépôt).",
+        "it": "Nomi degli oggetti in tutte le 11 lingue (revisione del repository).",
+        "es": "Nombres de objetos en los 11 idiomas (revisión de objetos del repositorio).",
+        "pl": "Nazwy obiektów we wszystkich 11 językach (sprawdzenie obiektu przeglądu repozytorium).",
+        "uk": "Назви об'єктів на всіх 11 мовах (перевірка об'єкта рецензування репозиторію).",
+        "zh-cn": "所有 11 种语言的对象名称（存储库查看的对象检查）。"
+      },
       "0.3.2": {
         "en": "Object tree: `devices` is a folder, each battery a device, `packs` a folder (ioBroker object hierarchy); evcc capacity has role value.energy.",
         "de": "Objektbaum: `devices` ist ein Ordner, jeder Akku ein Gerät, `packt` einen Ordner (ioBroker-Objekthierarchie); evcc capacity hat die Rolle value.energy.",
@@ -80,19 +93,6 @@
         "pl": "Autotest każdego akumulatora: mierzy opóźnienie reakcji licznika sieciowego i ile mocy dociera; regulacja dostosowuje się do najwolniejszego akumulatora\nInne akumulatory: brak ładowania powyżej Max % i rozładowania poniżej Min % (wcześniej na granicy zadawano jeszcze do 300 W)\nUstawienia: urządzenia Zendure, evcc i jego akumulator wybiera się z list\nNowy stan status.grid: moc sieci, z którą pracuje regulacja\nTryby akumulatora z evcc przesyłane przez adapter MQTT są stosowane (przychodzą potwierdzone); akceptowane są też nazwy trybów\nPojemność każdego akumulatora jest uczona w trakcie pracy; pojemność wpisana w ustawieniach zawsze ma pierwszeństwo\nZendure: wyświetlane są model, firmware, wartości pakietów, pozostały czas, różnica napięć ogniw oraz wskazówki „grzanie” / „bypass”",
         "uk": "Самотест для кожного акумулятора: вимірює затримку реакції мережевого лічильника та потужність, що надходить; регулювання налаштовується на найповільніший акумулятор\nІнші акумулятори: немає заряду вище Max % і розряду нижче Min % (раніше на межі ще задавалося до 300 Вт)\nНалаштування: пристрої Zendure, evcc і його акумулятор вибираються зі списків\nНовий стан status.grid: потужність мережі, з якою працює регулювання\nРежими акумулятора evcc через MQTT-адаптер застосовуються (вони надходять підтвердженими); назви режимів також приймаються\nЄмність кожного акумулятора визначається під час роботи; ємність, указана в налаштуваннях, завжди має пріоритет\nZendure: показуються модель, прошивка, значення акумуляторних блоків, залишковий час, різниця напруг комірок і підказки «нагрів» / «байпас»",
         "zh-cn": "每块电池的自检：测量电网电表的反应延迟和实际到达的功率；随后控制会按最慢的电池自动调整\n其他电池：不再在高于最大电量时充电或低于最小电量时放电（以前在边界处仍会下达最多 300 W）\n设置：Zendure 设备、evcc 及其电池可从列表中选择\n新状态 status.grid：控制所使用的电网功率\n通过 MQTT 适配器发送的 evcc 电池模式会被执行（它们以已确认状态到达）；也接受模式名称\n运行中学习每块电池的容量；设置中填写的容量始终优先\nZendure：显示型号、固件、电池包数据、剩余时间、电芯电压差以及“加热”/“旁路”提示"
-      },
-      "0.0.1": {
-        "en": "initial release",
-        "de": "Erstveröffentlichung",
-        "ru": "Первоначальный выпуск",
-        "pt": "lançamento inicial",
-        "nl": "Eerste uitgave",
-        "fr": "Première version",
-        "it": "Versione iniziale",
-        "es": "Versión inicial",
-        "pl": "Pierwsze wydanie",
-        "uk": "Початковий випуск",
-        "zh-cn": "首次发布"
       }
     },
     "titleLang": {
