@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "evcc-battery-control",
-    "version": "0.3.1",
+    "version": "0.3.2",
     "news": {
+      "0.3.2": {
+        "en": "Object tree: `devices` is a folder, each battery a device, `packs` a folder (ioBroker object hierarchy); evcc capacity has role value.energy.",
+        "de": "Objektbaum: `devices` ist ein Ordner, jeder Akku ein Gerät, `packt` einen Ordner (ioBroker-Objekthierarchie); evcc capacity hat die Rolle value.energy.",
+        "ru": "Дерево объектов: `devices` — это папка, каждая батарея — устройство, «упаковывает» папку (иерархия объектов IOBroker); емкость evcc имеет значение роля.energy.",
+        "pt": "Árvore de objetos: `devices` é uma pasta, cada bateria é um dispositivo, `packs` uma pasta (IOBroker); evcc capacity tem value. energy.",
+        "nl": "Objectstructuur: `devices` is een map, elke batterij een apparaat, `verpakt` een map (ioBroker-objecthiërarchie); evcc-capaciteit heeft een rolwaarde. Energie.",
+        "fr": "Arborescence des objets : « devices » est un dossier, chaque batterie un appareil, un dossier (hiérarchie des objets IObroker) ; la capacité evcc a une valeur de rôle. energy.",
+        "it": "Albero degli oggetti: `devices` è una cartella, ogni batteria un device, `pacchetta` (gerarchia IOBroker); evcc capacity ha un ruolo.energy.",
+        "es": "Árbol de objetos: «dispositivos» es una carpeta, cada batería un dispositivo, «empaqueta» una carpeta (jerarquía de objetos de IOBroker); la capacidad de evcc tiene un valor de rol.",
+        "pl": "Drzewo obiektów: `devices` to folder, każda bateria jest urządzeniem, `pakowa` folder (hierarchia obiektów ioBroker); pojemność evcc ma wartość rolę.energia.",
+        "uk": "Дерево об'єктів: `devices` - це папка, кожна батарея - пристрій, `packs` папка (ієрархія об'єктів IObroker); ємність evcc має значення ролі. Energy.",
+        "zh-cn": "对象树：`设备`是一个文件夹，每个电池是一个设备，`packs`是一个文件夹（IOBroker对象层次结构）；evcc容量有角色值.energy。"
+      },
       "0.3.1": {
         "en": "Own broker: its timers end with the adapter instance; settings: switch sizes follow the ioBroker rules (repository check).",
         "de": "Eigener Broker: Die Timer enden mit der Adapterinstanz; Settings: Switch-Regeln folgen (Repository-Check).",

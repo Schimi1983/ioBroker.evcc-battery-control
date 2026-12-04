@@ -1,6 +1,6 @@
 {
   "name": "iobroker.evcc-battery-control",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Zero feed-in for home batteries at the grid meter, controlled by evcc's battery modes and optimizer (also works without evcc)",
   "author": {
     "name": "Schimi",
