@@ -1,6 +1,7 @@
 /*
  * ioBroker.evcc-battery-control - zero feed-in control for home batteries with optional evcc battery modes.
  */
+import { setTimeout as sleep } from 'node:timers/promises';
 import * as utils from '@iobroker/adapter-core';
 import { capacityProblem } from './lib/capacity';
 import type { GenericDeviceConfig, ZendureDeviceConfig } from './lib/config';
@@ -1276,8 +1277,9 @@ class BatteryControl extends utils.Adapter {
             }
             // The devices have no dead man's switch: without 0 W they would keep the last power.
             this.controller?.shutdown();
-            // Lets the commands of the own-broker devices go out before their timers stop.
-            await this.delay(50);
+            // Lets the commands of the own-broker devices go out before their timers stop. Adapter timers
+            // (this.delay) no longer run while the adapter stops, so a plain promise timer is used here.
+            await sleep(50);
             this.zendureDrivers.forEach(d => d instanceof ZendureIotDriver && d.dispose());
             await Promise.race([Promise.allSettled([...this.pendingWrites]), this.delay(2000)]);
             await this.setState('info.connection', false, true);

@@ -21,6 +21,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
   mod
 ));
+var import_promises = require("node:timers/promises");
 var utils = __toESM(require("@iobroker/adapter-core"));
 var import_capacity = require("./lib/capacity");
 var import_controlStates = require("./lib/controlStates");
@@ -1185,7 +1186,7 @@ class BatteryControl extends utils.Adapter {
         this.clearInterval(this.packTimer);
       }
       (_a = this.controller) == null ? void 0 : _a.shutdown();
-      await this.delay(50);
+      await (0, import_promises.setTimeout)(50);
       this.zendureDrivers.forEach((d) => d instanceof import_zendureIot.ZendureIotDriver && d.dispose());
       await Promise.race([Promise.allSettled([...this.pendingWrites]), this.delay(2e3)]);
       await this.setState("info.connection", false, true);
