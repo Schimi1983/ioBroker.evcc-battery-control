@@ -178,6 +178,10 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) Own broker: its timers end with the adapter instance; settings: switch sizes follow the ioBroker rules (repository check).
+
 ### 0.3.0 (2026-12-04)
 
 - (Schimi1983) README and settings: note "use at your own risk" (no warranty, no liability); expert mode: switching to an own broker is not supported by Zendure.
