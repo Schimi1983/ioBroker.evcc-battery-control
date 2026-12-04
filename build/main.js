@@ -36,7 +36,19 @@ var import_stateCache = require("./lib/stateCache");
 const CONTROL_STATES = [
   {
     id: "control.enabled",
-    name: { en: "Control active", de: "Regelung aktiv" },
+    name: {
+      en: "Control active",
+      de: "Regelung aktiv",
+      ru: "\u0420\u0435\u0433\u0443\u043B\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u0435 \u0430\u043A\u0442\u0438\u0432\u043D\u043E",
+      pt: "Controlo ativo",
+      nl: "Regeling actief",
+      fr: "R\xE9gulation active",
+      it: "Regolazione attiva",
+      es: "Control activo",
+      pl: "Regulacja aktywna",
+      uk: "\u0420\u0435\u0433\u0443\u043B\u044E\u0432\u0430\u043D\u043D\u044F \u0430\u043A\u0442\u0438\u0432\u043D\u0435",
+      "zh-cn": "\u63A7\u5236\u5DF2\u542F\u7528"
+    },
     type: "boolean",
     role: "switch.enable",
     write: true,
@@ -46,7 +58,16 @@ const CONTROL_STATES = [
     id: "control.followOptimizer",
     name: {
       en: "Follow evcc optimizer suggestions (false = zero feed-in only)",
-      de: "evcc-Optimizer folgen (false = nur Nulleinspeisung)"
+      de: "evcc-Optimizer folgen (false = nur Nulleinspeisung)",
+      ru: "\u0421\u043B\u0435\u0434\u043E\u0432\u0430\u0442\u044C \u0440\u0435\u043A\u043E\u043C\u0435\u043D\u0434\u0430\u0446\u0438\u044F\u043C \u043E\u043F\u0442\u0438\u043C\u0438\u0437\u0430\u0442\u043E\u0440\u0430 evcc (false = \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0443\u043B\u0435\u0432\u0430\u044F \u043F\u043E\u0434\u0430\u0447\u0430)",
+      pt: "Seguir as sugest\xF5es do otimizador evcc (false = apenas inje\xE7\xE3o zero)",
+      nl: "Suggesties van de evcc-optimizer volgen (false = alleen nul-teruglevering)",
+      fr: "Suivre les suggestions de l'optimiseur evcc (false = injection z\xE9ro uniquement)",
+      it: "Seguire i suggerimenti dell'ottimizzatore evcc (false = solo immissione zero)",
+      es: "Seguir las sugerencias del optimizador evcc (false = solo inyecci\xF3n cero)",
+      pl: "Stosuj sugestie optymalizatora evcc (false = tylko zerowe oddawanie)",
+      uk: "\u0414\u043E\u0442\u0440\u0438\u043C\u0443\u0432\u0430\u0442\u0438\u0441\u044F \u0440\u0435\u043A\u043E\u043C\u0435\u043D\u0434\u0430\u0446\u0456\u0439 \u043E\u043F\u0442\u0438\u043C\u0456\u0437\u0430\u0442\u043E\u0440\u0430 evcc (false = \u043B\u0438\u0448\u0435 \u043D\u0443\u043B\u044C\u043E\u0432\u0430 \u0432\u0456\u0434\u0434\u0430\u0447\u0430)",
+      "zh-cn": "\u9075\u5FAA evcc \u4F18\u5316\u5668\u5EFA\u8BAE\uFF08false = \u4EC5\u96F6\u9988\u7F51\uFF09"
     },
     type: "boolean",
     role: "switch.enable",
@@ -57,7 +78,16 @@ const CONTROL_STATES = [
     id: "control.switchThreshold",
     name: {
       en: "Minimum power per device for a switch between charging and discharging",
-      de: "Mindestleistung je Ger\xE4t f\xFCr einen Wechsel zwischen Laden und Entladen"
+      de: "Mindestleistung je Ger\xE4t f\xFCr einen Wechsel zwischen Laden und Entladen",
+      ru: "\u041C\u0438\u043D\u0438\u043C\u0430\u043B\u044C\u043D\u0430\u044F \u043C\u043E\u0449\u043D\u043E\u0441\u0442\u044C \u043D\u0430 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u043E \u0434\u043B\u044F \u043F\u0435\u0440\u0435\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u044F \u043C\u0435\u0436\u0434\u0443 \u0437\u0430\u0440\u044F\u0434\u043E\u043C \u0438 \u0440\u0430\u0437\u0440\u044F\u0434\u043E\u043C",
+      pt: "Pot\xEAncia m\xEDnima por dispositivo para mudar entre carga e descarga",
+      nl: "Minimaal vermogen per apparaat voor wisselen tussen laden en ontladen",
+      fr: "Puissance minimale par appareil pour passer de la charge \xE0 la d\xE9charge",
+      it: "Potenza minima per dispositivo per passare tra carica e scarica",
+      es: "Potencia m\xEDnima por dispositivo para cambiar entre carga y descarga",
+      pl: "Minimalna moc na urz\u0105dzenie do prze\u0142\u0105czenia mi\u0119dzy \u0142adowaniem a roz\u0142adowaniem",
+      uk: "\u041C\u0456\u043D\u0456\u043C\u0430\u043B\u044C\u043D\u0430 \u043F\u043E\u0442\u0443\u0436\u043D\u0456\u0441\u0442\u044C \u043D\u0430 \u043F\u0440\u0438\u0441\u0442\u0440\u0456\u0439 \u0434\u043B\u044F \u043F\u0435\u0440\u0435\u043C\u0438\u043A\u0430\u043D\u043D\u044F \u043C\u0456\u0436 \u0437\u0430\u0440\u044F\u0434\u043E\u043C \u0456 \u0440\u043E\u0437\u0440\u044F\u0434\u043E\u043C",
+      "zh-cn": "\u6BCF\u53F0\u8BBE\u5907\u5728\u5145\u653E\u7535\u4E4B\u95F4\u5207\u6362\u7684\u6700\u5C0F\u529F\u7387"
     },
     type: "number",
     role: "level",
@@ -69,7 +99,19 @@ const CONTROL_STATES = [
   },
   {
     id: "control.evccMode",
-    name: { en: "Battery mode from evcc", de: "Akkumodus von evcc" },
+    name: {
+      en: "Battery mode from evcc",
+      de: "Akkumodus von evcc",
+      ru: "\u0420\u0435\u0436\u0438\u043C \u0430\u043A\u043A\u0443\u043C\u0443\u043B\u044F\u0442\u043E\u0440\u0430 \u043E\u0442 evcc",
+      pt: "Modo da bateria do evcc",
+      nl: "Batterijmodus van evcc",
+      fr: "Mode de batterie d'evcc",
+      it: "Modalit\xE0 batteria da evcc",
+      es: "Modo de bater\xEDa de evcc",
+      pl: "Tryb akumulatora z evcc",
+      uk: "\u0420\u0435\u0436\u0438\u043C \u0430\u043A\u0443\u043C\u0443\u043B\u044F\u0442\u043E\u0440\u0430 \u0432\u0456\u0434 evcc",
+      "zh-cn": "\u6765\u81EA evcc \u7684\u7535\u6C60\u6A21\u5F0F"
+    },
     type: "number",
     role: "level",
     write: true,
@@ -82,17 +124,72 @@ const CONTROL_STATES = [
 const STATUS_STATES = [
   {
     id: "status.source",
-    name: { en: "Source of the target", de: "Quelle der Vorgabe" },
+    name: {
+      en: "Source of the target",
+      de: "Quelle der Vorgabe",
+      ru: "\u0418\u0441\u0442\u043E\u0447\u043D\u0438\u043A \u0437\u0430\u0434\u0430\u043D\u0438\u044F",
+      pt: "Origem do objetivo",
+      nl: "Bron van de doelwaarde",
+      fr: "Source de la consigne",
+      it: "Origine del valore obiettivo",
+      es: "Origen del objetivo",
+      pl: "\u0179r\xF3d\u0142o warto\u015Bci zadanej",
+      uk: "\u0414\u0436\u0435\u0440\u0435\u043B\u043E \u0437\u0430\u0432\u0434\u0430\u043D\u043D\u044F",
+      "zh-cn": "\u76EE\u6807\u503C\u6765\u6E90"
+    },
     type: "string",
     role: "text"
   },
-  { id: "status.mode", name: { en: "Active battery mode", de: "Aktiver Akkumodus" }, type: "string", role: "text" },
-  { id: "status.info", name: { en: "Status", de: "Status" }, type: "string", role: "text" },
+  {
+    id: "status.mode",
+    name: {
+      en: "Active battery mode",
+      de: "Aktiver Akkumodus",
+      ru: "\u0410\u043A\u0442\u0438\u0432\u043D\u044B\u0439 \u0440\u0435\u0436\u0438\u043C \u0430\u043A\u043A\u0443\u043C\u0443\u043B\u044F\u0442\u043E\u0440\u0430",
+      pt: "Modo de bateria ativo",
+      nl: "Actieve batterijmodus",
+      fr: "Mode de batterie actif",
+      it: "Modalit\xE0 batteria attiva",
+      es: "Modo de bater\xEDa activo",
+      pl: "Aktywny tryb akumulatora",
+      uk: "\u0410\u043A\u0442\u0438\u0432\u043D\u0438\u0439 \u0440\u0435\u0436\u0438\u043C \u0430\u043A\u0443\u043C\u0443\u043B\u044F\u0442\u043E\u0440\u0430",
+      "zh-cn": "\u5F53\u524D\u7535\u6C60\u6A21\u5F0F"
+    },
+    type: "string",
+    role: "text"
+  },
+  {
+    id: "status.info",
+    name: {
+      en: "Status",
+      de: "Status",
+      ru: "\u0421\u0442\u0430\u0442\u0443\u0441",
+      pt: "Estado",
+      nl: "Status",
+      fr: "Statut",
+      it: "Stato",
+      es: "Estado",
+      pl: "Status",
+      uk: "\u0421\u0442\u0430\u0442\u0443\u0441",
+      "zh-cn": "\u72B6\u6001"
+    },
+    type: "string",
+    role: "text"
+  },
   {
     id: "status.grid",
     name: {
       en: "Grid power used by the control (+import/-export)",
-      de: "Netzleistung, mit der geregelt wird (+Bezug/-Einspeisung)"
+      de: "Netzleistung, mit der geregelt wird (+Bezug/-Einspeisung)",
+      ru: "\u041C\u043E\u0449\u043D\u043E\u0441\u0442\u044C \u0441\u0435\u0442\u0438 \u0434\u043B\u044F \u0440\u0435\u0433\u0443\u043B\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u044F (+\u043F\u043E\u0442\u0440\u0435\u0431\u043B\u0435\u043D\u0438\u0435/-\u043F\u043E\u0434\u0430\u0447\u0430)",
+      pt: "Pot\xEAncia da rede usada pelo controlo (+consumo/-inje\xE7\xE3o)",
+      nl: "Netvermogen voor de regeling (+afname/-teruglevering)",
+      fr: "Puissance r\xE9seau utilis\xE9e par la r\xE9gulation (+soutirage/-injection)",
+      it: "Potenza di rete usata dalla regolazione (+prelievo/-immissione)",
+      es: "Potencia de red usada por el control (+consumo/-inyecci\xF3n)",
+      pl: "Moc sieci u\u017Cywana przez regulacj\u0119 (+pob\xF3r/-oddawanie)",
+      uk: "\u041F\u043E\u0442\u0443\u0436\u043D\u0456\u0441\u0442\u044C \u043C\u0435\u0440\u0435\u0436\u0456 \u0434\u043B\u044F \u0440\u0435\u0433\u0443\u043B\u044E\u0432\u0430\u043D\u043D\u044F (+\u0441\u043F\u043E\u0436\u0438\u0432\u0430\u043D\u043D\u044F/-\u0432\u0456\u0434\u0434\u0430\u0447\u0430)",
+      "zh-cn": "\u63A7\u5236\u4F7F\u7528\u7684\u7535\u7F51\u529F\u7387\uFF08+\u53D6\u7535/-\u9988\u7F51\uFF09"
     },
     type: "number",
     role: "value.power",
@@ -100,40 +197,112 @@ const STATUS_STATES = [
   },
   {
     id: "status.power",
-    name: { en: "Total battery power (+charge/-discharge)", de: "Akkuleistung gesamt (+Laden/-Entladen)" },
+    name: {
+      en: "Total battery power (+charge/-discharge)",
+      de: "Akkuleistung gesamt (+Laden/-Entladen)",
+      ru: "\u041E\u0431\u0449\u0430\u044F \u043C\u043E\u0449\u043D\u043E\u0441\u0442\u044C \u0430\u043A\u043A\u0443\u043C\u0443\u043B\u044F\u0442\u043E\u0440\u043E\u0432 (+\u0437\u0430\u0440\u044F\u0434/-\u0440\u0430\u0437\u0440\u044F\u0434)",
+      pt: "Pot\xEAncia total das baterias (+carga/-descarga)",
+      nl: "Totaal batterijvermogen (+laden/-ontladen)",
+      fr: "Puissance totale des batteries (+charge/-d\xE9charge)",
+      it: "Potenza totale batterie (+carica/-scarica)",
+      es: "Potencia total de bater\xEDas (+carga/-descarga)",
+      pl: "\u0141\u0105czna moc akumulator\xF3w (+\u0142adowanie/-roz\u0142adowanie)",
+      uk: "\u0417\u0430\u0433\u0430\u043B\u044C\u043D\u0430 \u043F\u043E\u0442\u0443\u0436\u043D\u0456\u0441\u0442\u044C \u0430\u043A\u0443\u043C\u0443\u043B\u044F\u0442\u043E\u0440\u0456\u0432 (+\u0437\u0430\u0440\u044F\u0434/-\u0440\u043E\u0437\u0440\u044F\u0434)",
+      "zh-cn": "\u7535\u6C60\u603B\u529F\u7387\uFF08+\u5145\u7535/-\u653E\u7535\uFF09"
+    },
     type: "number",
     role: "value.power",
     unit: "W"
   },
   {
     id: "status.chargeLimit",
-    name: { en: "Current charge limit (total)", de: "Aktuelle Ladegrenze (Summe)" },
+    name: {
+      en: "Current charge limit (total)",
+      de: "Aktuelle Ladegrenze (Summe)",
+      ru: "\u0422\u0435\u043A\u0443\u0449\u0438\u0439 \u043F\u0440\u0435\u0434\u0435\u043B \u0437\u0430\u0440\u044F\u0434\u0430 (\u0441\u0443\u043C\u043C\u0430)",
+      pt: "Limite de carga atual (total)",
+      nl: "Huidige laadlimiet (totaal)",
+      fr: "Limite de charge actuelle (total)",
+      it: "Limite di carica attuale (totale)",
+      es: "L\xEDmite de carga actual (total)",
+      pl: "Aktualny limit \u0142adowania (suma)",
+      uk: "\u041F\u043E\u0442\u043E\u0447\u043D\u0430 \u043C\u0435\u0436\u0430 \u0437\u0430\u0440\u044F\u0434\u0443 (\u0441\u0443\u043C\u0430)",
+      "zh-cn": "\u5F53\u524D\u5145\u7535\u4E0A\u9650\uFF08\u5408\u8BA1\uFF09"
+    },
     type: "number",
     role: "value.power",
     unit: "W"
   },
   {
     id: "status.dischargeLimit",
-    name: { en: "Current discharge limit (total)", de: "Aktuelle Entladegrenze (Summe)" },
+    name: {
+      en: "Current discharge limit (total)",
+      de: "Aktuelle Entladegrenze (Summe)",
+      ru: "\u0422\u0435\u043A\u0443\u0449\u0438\u0439 \u043F\u0440\u0435\u0434\u0435\u043B \u0440\u0430\u0437\u0440\u044F\u0434\u0430 (\u0441\u0443\u043C\u043C\u0430)",
+      pt: "Limite de descarga atual (total)",
+      nl: "Huidige ontlaadlimiet (totaal)",
+      fr: "Limite de d\xE9charge actuelle (total)",
+      it: "Limite di scarica attuale (totale)",
+      es: "L\xEDmite de descarga actual (total)",
+      pl: "Aktualny limit roz\u0142adowania (suma)",
+      uk: "\u041F\u043E\u0442\u043E\u0447\u043D\u0430 \u043C\u0435\u0436\u0430 \u0440\u043E\u0437\u0440\u044F\u0434\u0443 (\u0441\u0443\u043C\u0430)",
+      "zh-cn": "\u5F53\u524D\u653E\u7535\u4E0A\u9650\uFF08\u5408\u8BA1\uFF09"
+    },
     type: "number",
     role: "value.power",
     unit: "W"
   },
   {
     id: "status.ki",
-    name: { en: "Integral factor (KI) in use", de: "Verwendeter Integralfaktor (KI)" },
+    name: {
+      en: "Integral factor (KI) in use",
+      de: "Verwendeter Integralfaktor (KI)",
+      ru: "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0435\u043C\u044B\u0439 \u0438\u043D\u0442\u0435\u0433\u0440\u0430\u043B\u044C\u043D\u044B\u0439 \u043A\u043E\u044D\u0444\u0444\u0438\u0446\u0438\u0435\u043D\u0442 (KI)",
+      pt: "Fator integral (KI) em uso",
+      nl: "Gebruikte integraalfactor (KI)",
+      fr: "Facteur int\xE9gral (KI) utilis\xE9",
+      it: "Fattore integrale (KI) in uso",
+      es: "Factor integral (KI) en uso",
+      pl: "U\u017Cywany wsp\xF3\u0142czynnik ca\u0142kuj\u0105cy (KI)",
+      uk: "\u0412\u0438\u043A\u043E\u0440\u0438\u0441\u0442\u043E\u0432\u0443\u0432\u0430\u043D\u0438\u0439 \u0456\u043D\u0442\u0435\u0433\u0440\u0430\u043B\u044C\u043D\u0438\u0439 \u043A\u043E\u0435\u0444\u0456\u0446\u0456\u0454\u043D\u0442 (KI)",
+      "zh-cn": "\u5F53\u524D\u4F7F\u7528\u7684\u79EF\u5206\u7CFB\u6570\uFF08KI\uFF09"
+    },
     type: "number",
     role: "value"
   },
   {
     id: "status.tuning",
-    name: { en: "Where the control tuning comes from", de: "Herkunft der Reglereinstellung" },
+    name: {
+      en: "Where the control tuning comes from",
+      de: "Herkunft der Reglereinstellung",
+      ru: "\u041E\u0442\u043A\u0443\u0434\u0430 \u0431\u0435\u0440\u0443\u0442\u0441\u044F \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0440\u0435\u0433\u0443\u043B\u044F\u0442\u043E\u0440\u0430",
+      pt: "Origem do ajuste do controlo",
+      nl: "Herkomst van de regelaarinstelling",
+      fr: "Origine du r\xE9glage de la r\xE9gulation",
+      it: "Origine della taratura della regolazione",
+      es: "Origen del ajuste del control",
+      pl: "Sk\u0105d pochodzi nastawa regulatora",
+      uk: "\u0417\u0432\u0456\u0434\u043A\u0438 \u0431\u0435\u0440\u0443\u0442\u044C\u0441\u044F \u043D\u0430\u043B\u0430\u0448\u0442\u0443\u0432\u0430\u043D\u043D\u044F \u0440\u0435\u0433\u0443\u043B\u044F\u0442\u043E\u0440\u0430",
+      "zh-cn": "\u63A7\u5236\u53C2\u6570\u7684\u6765\u6E90"
+    },
     type: "string",
     role: "text"
   },
   {
     id: "status.gridSensor",
-    name: { en: "Plausibility of the grid sensor", de: "Plausibilit\xE4t des Netzz\xE4hlers" },
+    name: {
+      en: "Plausibility of the grid sensor",
+      de: "Plausibilit\xE4t des Netzz\xE4hlers",
+      ru: "\u0414\u043E\u0441\u0442\u043E\u0432\u0435\u0440\u043D\u043E\u0441\u0442\u044C \u0441\u0447\u0451\u0442\u0447\u0438\u043A\u0430 \u0441\u0435\u0442\u0438",
+      pt: "Plausibilidade do sensor da rede",
+      nl: "Plausibiliteit van de netmeter",
+      fr: "Plausibilit\xE9 du capteur r\xE9seau",
+      it: "Plausibilit\xE0 del sensore di rete",
+      es: "Plausibilidad del sensor de red",
+      pl: "Wiarygodno\u015B\u0107 licznika sieci",
+      uk: "\u0414\u043E\u0441\u0442\u043E\u0432\u0456\u0440\u043D\u0456\u0441\u0442\u044C \u043B\u0456\u0447\u0438\u043B\u044C\u043D\u0438\u043A\u0430 \u043C\u0435\u0440\u0435\u0436\u0456",
+      "zh-cn": "\u7535\u7F51\u4F20\u611F\u5668\u53EF\u4FE1\u5EA6"
+    },
     type: "string",
     role: "text"
   }
@@ -143,7 +312,16 @@ const EVCC_STATES = [
     id: "evcc.power",
     name: {
       en: "Battery power of all devices (+discharge/-charge)",
-      de: "Akkuleistung aller Ger\xE4te (+Entladen/-Laden)"
+      de: "Akkuleistung aller Ger\xE4te (+Entladen/-Laden)",
+      ru: "\u041C\u043E\u0449\u043D\u043E\u0441\u0442\u044C \u0432\u0441\u0435\u0445 \u0430\u043A\u043A\u0443\u043C\u0443\u043B\u044F\u0442\u043E\u0440\u043E\u0432 (+\u0440\u0430\u0437\u0440\u044F\u0434/-\u0437\u0430\u0440\u044F\u0434)",
+      pt: "Pot\xEAncia de todos os dispositivos (+descarga/-carga)",
+      nl: "Batterijvermogen van alle apparaten (+ontladen/-laden)",
+      fr: "Puissance de tous les appareils (+d\xE9charge/-charge)",
+      it: "Potenza di tutti i dispositivi (+scarica/-carica)",
+      es: "Potencia de todos los dispositivos (+descarga/-carga)",
+      pl: "Moc wszystkich urz\u0105dze\u0144 (+roz\u0142adowanie/-\u0142adowanie)",
+      uk: "\u041F\u043E\u0442\u0443\u0436\u043D\u0456\u0441\u0442\u044C \u0443\u0441\u0456\u0445 \u0430\u043A\u0443\u043C\u0443\u043B\u044F\u0442\u043E\u0440\u0456\u0432 (+\u0440\u043E\u0437\u0440\u044F\u0434/-\u0437\u0430\u0440\u044F\u0434)",
+      "zh-cn": "\u6240\u6709\u8BBE\u5907\u7684\u7535\u6C60\u529F\u7387\uFF08+\u653E\u7535/-\u5145\u7535\uFF09"
     },
     type: "number",
     role: "value.power",
@@ -151,49 +329,133 @@ const EVCC_STATES = [
   },
   {
     id: "evcc.soc",
-    name: { en: "State of charge (all devices)", de: "Ladestand (alle Ger\xE4te)" },
+    name: {
+      en: "State of charge (all devices)",
+      de: "Ladestand (alle Ger\xE4te)",
+      ru: "\u0423\u0440\u043E\u0432\u0435\u043D\u044C \u0437\u0430\u0440\u044F\u0434\u0430 (\u0432\u0441\u0435 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430)",
+      pt: "Estado de carga (todos os dispositivos)",
+      nl: "Laadtoestand (alle apparaten)",
+      fr: "\xC9tat de charge (tous les appareils)",
+      it: "Stato di carica (tutti i dispositivi)",
+      es: "Estado de carga (todos los dispositivos)",
+      pl: "Stan na\u0142adowania (wszystkie urz\u0105dzenia)",
+      uk: "\u0420\u0456\u0432\u0435\u043D\u044C \u0437\u0430\u0440\u044F\u0434\u0443 (\u0443\u0441\u0456 \u043F\u0440\u0438\u0441\u0442\u0440\u043E\u0457)",
+      "zh-cn": "\u8377\u7535\u72B6\u6001\uFF08\u6240\u6709\u8BBE\u5907\uFF09"
+    },
     type: "number",
     role: "value.battery",
     unit: "%"
   },
   {
     id: "evcc.capacity",
-    name: { en: "Capacity", de: "Kapazit\xE4t" },
+    name: {
+      en: "Capacity",
+      de: "Kapazit\xE4t",
+      ru: "\u0401\u043C\u043A\u043E\u0441\u0442\u044C",
+      pt: "Capacidade",
+      nl: "Capaciteit",
+      fr: "Capacit\xE9",
+      it: "Capacit\xE0",
+      es: "Capacidad",
+      pl: "Pojemno\u015B\u0107",
+      uk: "\u0404\u043C\u043D\u0456\u0441\u0442\u044C",
+      "zh-cn": "\u5BB9\u91CF"
+    },
     type: "number",
     role: "value.energy",
     unit: "kWh"
   },
   {
     id: "evcc.maxChargePower",
-    name: { en: "Maximum charge power", de: "H\xF6chste Ladeleistung" },
+    name: {
+      en: "Maximum charge power",
+      de: "H\xF6chste Ladeleistung",
+      ru: "\u041C\u0430\u043A\u0441\u0438\u043C\u0430\u043B\u044C\u043D\u0430\u044F \u043C\u043E\u0449\u043D\u043E\u0441\u0442\u044C \u0437\u0430\u0440\u044F\u0434\u0430",
+      pt: "Pot\xEAncia m\xE1xima de carga",
+      nl: "Maximaal laadvermogen",
+      fr: "Puissance de charge maximale",
+      it: "Potenza massima di carica",
+      es: "Potencia m\xE1xima de carga",
+      pl: "Maksymalna moc \u0142adowania",
+      uk: "\u041C\u0430\u043A\u0441\u0438\u043C\u0430\u043B\u044C\u043D\u0430 \u043F\u043E\u0442\u0443\u0436\u043D\u0456\u0441\u0442\u044C \u0437\u0430\u0440\u044F\u0434\u0443",
+      "zh-cn": "\u6700\u5927\u5145\u7535\u529F\u7387"
+    },
     type: "number",
     role: "value.power",
     unit: "W"
   },
   {
     id: "evcc.maxDischargePower",
-    name: { en: "Maximum discharge power", de: "H\xF6chste Entladeleistung" },
+    name: {
+      en: "Maximum discharge power",
+      de: "H\xF6chste Entladeleistung",
+      ru: "\u041C\u0430\u043A\u0441\u0438\u043C\u0430\u043B\u044C\u043D\u0430\u044F \u043C\u043E\u0449\u043D\u043E\u0441\u0442\u044C \u0440\u0430\u0437\u0440\u044F\u0434\u0430",
+      pt: "Pot\xEAncia m\xE1xima de descarga",
+      nl: "Maximaal ontlaadvermogen",
+      fr: "Puissance de d\xE9charge maximale",
+      it: "Potenza massima di scarica",
+      es: "Potencia m\xE1xima de descarga",
+      pl: "Maksymalna moc roz\u0142adowania",
+      uk: "\u041C\u0430\u043A\u0441\u0438\u043C\u0430\u043B\u044C\u043D\u0430 \u043F\u043E\u0442\u0443\u0436\u043D\u0456\u0441\u0442\u044C \u0440\u043E\u0437\u0440\u044F\u0434\u0443",
+      "zh-cn": "\u6700\u5927\u653E\u7535\u529F\u7387"
+    },
     type: "number",
     role: "value.power",
     unit: "W"
   },
   {
     id: "evcc.minSoc",
-    name: { en: "Discharge limit", de: "Entladegrenze" },
+    name: {
+      en: "Discharge limit",
+      de: "Entladegrenze",
+      ru: "\u041F\u0440\u0435\u0434\u0435\u043B \u0440\u0430\u0437\u0440\u044F\u0434\u0430",
+      pt: "Limite de descarga",
+      nl: "Ontlaadgrens",
+      fr: "Limite de d\xE9charge",
+      it: "Limite di scarica",
+      es: "L\xEDmite de descarga",
+      pl: "Granica roz\u0142adowania",
+      uk: "\u041C\u0435\u0436\u0430 \u0440\u043E\u0437\u0440\u044F\u0434\u0443",
+      "zh-cn": "\u653E\u7535\u4E0B\u9650"
+    },
     type: "number",
     role: "value.battery",
     unit: "%"
   },
   {
     id: "evcc.maxSoc",
-    name: { en: "Charge limit", de: "Ladegrenze" },
+    name: {
+      en: "Charge limit",
+      de: "Ladegrenze",
+      ru: "\u041F\u0440\u0435\u0434\u0435\u043B \u0437\u0430\u0440\u044F\u0434\u0430",
+      pt: "Limite de carga",
+      nl: "Laadgrens",
+      fr: "Limite de charge",
+      it: "Limite di carica",
+      es: "L\xEDmite de carga",
+      pl: "Granica \u0142adowania",
+      uk: "\u041C\u0435\u0436\u0430 \u0437\u0430\u0440\u044F\u0434\u0443",
+      "zh-cn": "\u5145\u7535\u4E0A\u9650"
+    },
     type: "number",
     role: "value.battery",
     unit: "%"
   },
   {
     id: "evcc.pvPower",
-    name: { en: "PV input of the devices", de: "PV-Eingang der Ger\xE4te" },
+    name: {
+      en: "PV input of the devices",
+      de: "PV-Eingang der Ger\xE4te",
+      ru: "PV-\u0432\u0445\u043E\u0434 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432",
+      pt: "Entrada FV dos dispositivos",
+      nl: "PV-ingang van de apparaten",
+      fr: "Entr\xE9e PV des appareils",
+      it: "Ingresso FV dei dispositivi",
+      es: "Entrada FV de los dispositivos",
+      pl: "Wej\u015Bcie PV urz\u0105dze\u0144",
+      uk: "PV-\u0432\u0445\u0456\u0434 \u043F\u0440\u0438\u0441\u0442\u0440\u043E\u0457\u0432",
+      "zh-cn": "\u8BBE\u5907\u7684\u5149\u4F0F\u8F93\u5165"
+    },
     type: "number",
     role: "value.power",
     unit: "W"
@@ -205,99 +467,301 @@ function deviceStates(name) {
   return [
     {
       id: `${t}.start`,
-      name: { en: "Start self test", de: "Einmessen starten" },
+      name: {
+        en: "Start self test",
+        de: "Einmessen starten",
+        ru: "\u0417\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C \u0441\u0430\u043C\u043E\u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0443",
+        pt: "Iniciar autoteste",
+        nl: "Zelftest starten",
+        fr: "D\xE9marrer l'autotest",
+        it: "Avvia autotest",
+        es: "Iniciar autoprueba",
+        pl: "Uruchom autotest",
+        uk: "\u0417\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u0438 \u0441\u0430\u043C\u043E\u043F\u0435\u0440\u0435\u0432\u0456\u0440\u043A\u0443",
+        "zh-cn": "\u5F00\u59CB\u81EA\u68C0"
+      },
       type: "boolean",
       role: "button.start",
       write: true
     },
     {
       id: `${t}.stop`,
-      name: { en: "Stop self test", de: "Einmessen abbrechen" },
+      name: {
+        en: "Stop self test",
+        de: "Einmessen abbrechen",
+        ru: "\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C \u0441\u0430\u043C\u043E\u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0443",
+        pt: "Parar autoteste",
+        nl: "Zelftest stoppen",
+        fr: "Arr\xEAter l'autotest",
+        it: "Ferma autotest",
+        es: "Detener autoprueba",
+        pl: "Zatrzymaj autotest",
+        uk: "\u0417\u0443\u043F\u0438\u043D\u0438\u0442\u0438 \u0441\u0430\u043C\u043E\u043F\u0435\u0440\u0435\u0432\u0456\u0440\u043A\u0443",
+        "zh-cn": "\u505C\u6B62\u81EA\u68C0"
+      },
       type: "boolean",
       role: "button.stop",
       write: true
     },
-    { id: `${t}.state`, name: { en: "Self test status", de: "Status Einmessen" }, type: "string", role: "text" },
+    {
+      id: `${t}.state`,
+      name: {
+        en: "Self test status",
+        de: "Status Einmessen",
+        ru: "\u0421\u0442\u0430\u0442\u0443\u0441 \u0441\u0430\u043C\u043E\u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0438",
+        pt: "Estado do autoteste",
+        nl: "Status zelftest",
+        fr: "Statut de l'autotest",
+        it: "Stato autotest",
+        es: "Estado de la autoprueba",
+        pl: "Status autotestu",
+        uk: "\u0421\u0442\u0430\u0442\u0443\u0441 \u0441\u0430\u043C\u043E\u043F\u0435\u0440\u0435\u0432\u0456\u0440\u043A\u0438",
+        "zh-cn": "\u81EA\u68C0\u72B6\u6001"
+      },
+      type: "string",
+      role: "text"
+    },
     {
       id: `${t}.deadTime`,
-      name: { en: "Dead time until the meter reacts", de: "Totzeit bis der Z\xE4hler reagiert" },
+      name: {
+        en: "Dead time until the meter reacts",
+        de: "Totzeit bis der Z\xE4hler reagiert",
+        ru: "\u041C\u0451\u0440\u0442\u0432\u043E\u0435 \u0432\u0440\u0435\u043C\u044F \u0434\u043E \u0440\u0435\u0430\u043A\u0446\u0438\u0438 \u0441\u0447\u0451\u0442\u0447\u0438\u043A\u0430",
+        pt: "Tempo morto at\xE9 o contador reagir",
+        nl: "Dode tijd tot de meter reageert",
+        fr: "Temps mort avant la r\xE9action du compteur",
+        it: "Tempo morto fino alla reazione del contatore",
+        es: "Tiempo muerto hasta que reacciona el contador",
+        pl: "Czas martwy do reakcji licznika",
+        uk: "\u041C\u0435\u0440\u0442\u0432\u0438\u0439 \u0447\u0430\u0441 \u0434\u043E \u0440\u0435\u0430\u043A\u0446\u0456\u0457 \u043B\u0456\u0447\u0438\u043B\u044C\u043D\u0438\u043A\u0430",
+        "zh-cn": "\u7535\u8868\u54CD\u5E94\u524D\u7684\u6B7B\u533A\u65F6\u95F4"
+      },
       type: "number",
       role: "value.interval",
       unit: "s"
     },
     {
       id: `${t}.responseTime`,
-      name: { en: "Response time (63 %)", de: "Reaktionszeit (63 %)" },
+      name: {
+        en: "Response time (63 %)",
+        de: "Reaktionszeit (63 %)",
+        ru: "\u0412\u0440\u0435\u043C\u044F \u0440\u0435\u0430\u043A\u0446\u0438\u0438 (63 %)",
+        pt: "Tempo de resposta (63 %)",
+        nl: "Reactietijd (63 %)",
+        fr: "Temps de r\xE9ponse (63 %)",
+        it: "Tempo di risposta (63 %)",
+        es: "Tiempo de respuesta (63 %)",
+        pl: "Czas reakcji (63 %)",
+        uk: "\u0427\u0430\u0441 \u0440\u0435\u0430\u043A\u0446\u0456\u0457 (63 %)",
+        "zh-cn": "\u54CD\u5E94\u65F6\u95F4\uFF0863 %\uFF09"
+      },
       type: "number",
       role: "value.interval",
       unit: "s"
     },
     {
       id: `${t}.settleTime`,
-      name: { en: "Time until 90 %", de: "Zeit bis 90 %" },
+      name: {
+        en: "Time until 90 %",
+        de: "Zeit bis 90 %",
+        ru: "\u0412\u0440\u0435\u043C\u044F \u0434\u043E 90 %",
+        pt: "Tempo at\xE9 90 %",
+        nl: "Tijd tot 90 %",
+        fr: "Temps jusqu'\xE0 90 %",
+        it: "Tempo fino al 90 %",
+        es: "Tiempo hasta el 90 %",
+        pl: "Czas do 90 %",
+        uk: "\u0427\u0430\u0441 \u0434\u043E 90 %",
+        "zh-cn": "\u8FBE\u5230 90 % \u7684\u65F6\u95F4"
+      },
       type: "number",
       role: "value.interval",
       unit: "s"
     },
     {
       id: `${t}.gain`,
-      name: { en: "Power seen at the meter / commanded", de: "Am Z\xE4hler gesehene / befohlene Leistung" },
+      name: {
+        en: "Power seen at the meter / commanded",
+        de: "Am Z\xE4hler gesehene / befohlene Leistung",
+        ru: "\u041C\u043E\u0449\u043D\u043E\u0441\u0442\u044C \u043D\u0430 \u0441\u0447\u0451\u0442\u0447\u0438\u043A\u0435 / \u0437\u0430\u0434\u0430\u043D\u043D\u0430\u044F",
+        pt: "Pot\xEAncia vista no contador / comandada",
+        nl: "Vermogen aan de meter / opgedragen",
+        fr: "Puissance vue au compteur / command\xE9e",
+        it: "Potenza vista al contatore / comandata",
+        es: "Potencia vista en el contador / ordenada",
+        pl: "Moc widziana na liczniku / zadana",
+        uk: "\u041F\u043E\u0442\u0443\u0436\u043D\u0456\u0441\u0442\u044C \u043D\u0430 \u043B\u0456\u0447\u0438\u043B\u044C\u043D\u0438\u043A\u0443 / \u0437\u0430\u0434\u0430\u043D\u0430",
+        "zh-cn": "\u7535\u8868\u6D4B\u5F97\u529F\u7387 / \u6307\u4EE4\u529F\u7387"
+      },
       type: "number",
       role: "value",
       unit: "%"
     },
     {
       id: `${t}.stepPower`,
-      name: { en: "Test step", de: "Pr\xFCfsprung" },
+      name: {
+        en: "Test step",
+        de: "Pr\xFCfsprung",
+        ru: "\u0422\u0435\u0441\u0442\u043E\u0432\u044B\u0439 \u0448\u0430\u0433",
+        pt: "Degrau de teste",
+        nl: "Teststap",
+        fr: "\xC9chelon de test",
+        it: "Gradino di prova",
+        es: "Escal\xF3n de prueba",
+        pl: "Skok testowy",
+        uk: "\u0422\u0435\u0441\u0442\u043E\u0432\u0438\u0439 \u043A\u0440\u043E\u043A",
+        "zh-cn": "\u6D4B\u8BD5\u9636\u8DC3"
+      },
       type: "number",
       role: "value.power",
       unit: "W"
     },
     {
       id: `${t}.lastRun`,
-      name: { en: "Last self test", de: "Letztes Einmessen" },
+      name: {
+        en: "Last self test",
+        de: "Letztes Einmessen",
+        ru: "\u041F\u043E\u0441\u043B\u0435\u0434\u043D\u044F\u044F \u0441\u0430\u043C\u043E\u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0430",
+        pt: "\xDAltimo autoteste",
+        nl: "Laatste zelftest",
+        fr: "Dernier autotest",
+        it: "Ultimo autotest",
+        es: "\xDAltima autoprueba",
+        pl: "Ostatni autotest",
+        uk: "\u041E\u0441\u0442\u0430\u043D\u043D\u044F \u0441\u0430\u043C\u043E\u043F\u0435\u0440\u0435\u0432\u0456\u0440\u043A\u0430",
+        "zh-cn": "\u4E0A\u6B21\u81EA\u68C0"
+      },
       type: "number",
       role: "value.time"
     },
     {
       id: `${b}.power`,
-      name: { en: "Commanded power (+charge/-discharge)", de: "Gestellte Leistung (+Laden/-Entladen)" },
+      name: {
+        en: "Commanded power (+charge/-discharge)",
+        de: "Gestellte Leistung (+Laden/-Entladen)",
+        ru: "\u0417\u0430\u0434\u0430\u043D\u043D\u0430\u044F \u043C\u043E\u0449\u043D\u043E\u0441\u0442\u044C (+\u0437\u0430\u0440\u044F\u0434/-\u0440\u0430\u0437\u0440\u044F\u0434)",
+        pt: "Pot\xEAncia comandada (+carga/-descarga)",
+        nl: "Opgedragen vermogen (+laden/-ontladen)",
+        fr: "Puissance command\xE9e (+charge/-d\xE9charge)",
+        it: "Potenza comandata (+carica/-scarica)",
+        es: "Potencia ordenada (+carga/-descarga)",
+        pl: "Moc zadana (+\u0142adowanie/-roz\u0142adowanie)",
+        uk: "\u0417\u0430\u0434\u0430\u043D\u0430 \u043F\u043E\u0442\u0443\u0436\u043D\u0456\u0441\u0442\u044C (+\u0437\u0430\u0440\u044F\u0434/-\u0440\u043E\u0437\u0440\u044F\u0434)",
+        "zh-cn": "\u6307\u4EE4\u529F\u7387\uFF08+\u5145\u7535/-\u653E\u7535\uFF09"
+      },
       type: "number",
       role: "value.power",
       unit: "W"
     },
     {
       id: `${b}.soc`,
-      name: { en: "State of charge", de: "Ladestand" },
+      name: {
+        en: "State of charge",
+        de: "Ladestand",
+        ru: "\u0423\u0440\u043E\u0432\u0435\u043D\u044C \u0437\u0430\u0440\u044F\u0434\u0430",
+        pt: "Estado de carga",
+        nl: "Laadtoestand",
+        fr: "\xC9tat de charge",
+        it: "Stato di carica",
+        es: "Estado de carga",
+        pl: "Stan na\u0142adowania",
+        uk: "\u0420\u0456\u0432\u0435\u043D\u044C \u0437\u0430\u0440\u044F\u0434\u0443",
+        "zh-cn": "\u8377\u7535\u72B6\u6001"
+      },
       type: "number",
       role: "value.battery",
       unit: "%"
     },
-    { id: `${b}.status`, name: { en: "Status", de: "Zustand" }, type: "string", role: "text" },
+    {
+      id: `${b}.status`,
+      name: {
+        en: "Status",
+        de: "Zustand",
+        ru: "\u0421\u0442\u0430\u0442\u0443\u0441",
+        pt: "Estado",
+        nl: "Status",
+        fr: "Statut",
+        it: "Stato",
+        es: "Estado",
+        pl: "Status",
+        uk: "\u0421\u0442\u0430\u0442\u0443\u0441",
+        "zh-cn": "\u72B6\u6001"
+      },
+      type: "string",
+      role: "text"
+    },
     {
       id: `${b}.chargeLimit`,
-      name: { en: "Charge power possible now", de: "Aktuell m\xF6gliche Ladeleistung" },
+      name: {
+        en: "Charge power possible now",
+        de: "Aktuell m\xF6gliche Ladeleistung",
+        ru: "\u0412\u043E\u0437\u043C\u043E\u0436\u043D\u0430\u044F \u0441\u0435\u0439\u0447\u0430\u0441 \u043C\u043E\u0449\u043D\u043E\u0441\u0442\u044C \u0437\u0430\u0440\u044F\u0434\u0430",
+        pt: "Pot\xEAncia de carga poss\xEDvel agora",
+        nl: "Nu mogelijk laadvermogen",
+        fr: "Puissance de charge possible maintenant",
+        it: "Potenza di carica possibile ora",
+        es: "Potencia de carga posible ahora",
+        pl: "Obecnie mo\u017Cliwa moc \u0142adowania",
+        uk: "\u041C\u043E\u0436\u043B\u0438\u0432\u0430 \u0437\u0430\u0440\u0430\u0437 \u043F\u043E\u0442\u0443\u0436\u043D\u0456\u0441\u0442\u044C \u0437\u0430\u0440\u044F\u0434\u0443",
+        "zh-cn": "\u5F53\u524D\u53EF\u7528\u5145\u7535\u529F\u7387"
+      },
       type: "number",
       role: "value.power",
       unit: "W"
     },
     {
       id: `${b}.dischargeLimit`,
-      name: { en: "Discharge power possible now", de: "Aktuell m\xF6gliche Entladeleistung" },
+      name: {
+        en: "Discharge power possible now",
+        de: "Aktuell m\xF6gliche Entladeleistung",
+        ru: "\u0412\u043E\u0437\u043C\u043E\u0436\u043D\u0430\u044F \u0441\u0435\u0439\u0447\u0430\u0441 \u043C\u043E\u0449\u043D\u043E\u0441\u0442\u044C \u0440\u0430\u0437\u0440\u044F\u0434\u0430",
+        pt: "Pot\xEAncia de descarga poss\xEDvel agora",
+        nl: "Nu mogelijk ontlaadvermogen",
+        fr: "Puissance de d\xE9charge possible maintenant",
+        it: "Potenza di scarica possibile ora",
+        es: "Potencia de descarga posible ahora",
+        pl: "Obecnie mo\u017Cliwa moc roz\u0142adowania",
+        uk: "\u041C\u043E\u0436\u043B\u0438\u0432\u0430 \u0437\u0430\u0440\u0430\u0437 \u043F\u043E\u0442\u0443\u0436\u043D\u0456\u0441\u0442\u044C \u0440\u043E\u0437\u0440\u044F\u0434\u0443",
+        "zh-cn": "\u5F53\u524D\u53EF\u7528\u653E\u7535\u529F\u7387"
+      },
       type: "number",
       role: "value.power",
       unit: "W"
     },
     {
       id: `${b}.temperature`,
-      name: { en: "Housing temperature", de: "Geh\xE4usetemperatur" },
+      name: {
+        en: "Housing temperature",
+        de: "Geh\xE4usetemperatur",
+        ru: "\u0422\u0435\u043C\u043F\u0435\u0440\u0430\u0442\u0443\u0440\u0430 \u043A\u043E\u0440\u043F\u0443\u0441\u0430",
+        pt: "Temperatura da caixa",
+        nl: "Behuizingstemperatuur",
+        fr: "Temp\xE9rature du bo\xEEtier",
+        it: "Temperatura dell'involucro",
+        es: "Temperatura de la carcasa",
+        pl: "Temperatura obudowy",
+        uk: "\u0422\u0435\u043C\u043F\u0435\u0440\u0430\u0442\u0443\u0440\u0430 \u043A\u043E\u0440\u043F\u0443\u0441\u0443",
+        "zh-cn": "\u5916\u58F3\u6E29\u5EA6"
+      },
       type: "number",
       role: "value.temperature",
       unit: "\xB0C"
     },
     {
       id: `${b}.capacity`,
-      name: { en: "Capacity (from the settings)", de: "Kapazit\xE4t (aus den Einstellungen)" },
+      name: {
+        en: "Capacity (from the settings)",
+        de: "Kapazit\xE4t (aus den Einstellungen)",
+        ru: "\u0401\u043C\u043A\u043E\u0441\u0442\u044C (\u0438\u0437 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043A)",
+        pt: "Capacidade (das defini\xE7\xF5es)",
+        nl: "Capaciteit (uit de instellingen)",
+        fr: "Capacit\xE9 (des param\xE8tres)",
+        it: "Capacit\xE0 (dalle impostazioni)",
+        es: "Capacidad (de la configuraci\xF3n)",
+        pl: "Pojemno\u015B\u0107 (z ustawie\u0144)",
+        uk: "\u0404\u043C\u043D\u0456\u0441\u0442\u044C (\u0437 \u043D\u0430\u043B\u0430\u0448\u0442\u0443\u0432\u0430\u043D\u044C)",
+        "zh-cn": "\u5BB9\u91CF\uFF08\u6765\u81EA\u8BBE\u7F6E\uFF09"
+      },
       type: "number",
       role: "value.energy",
       unit: "kWh"
@@ -307,17 +771,75 @@ function deviceStates(name) {
 function zendureInfoStates(name) {
   const b = `devices.${name}`;
   return [
-    { id: `${b}.model`, name: { en: "Model", de: "Modell" }, type: "string", role: "text" },
-    { id: `${b}.firmware`, name: { en: "Firmware", de: "Firmware" }, type: "string", role: "info.firmware" },
+    {
+      id: `${b}.model`,
+      name: {
+        en: "Model",
+        de: "Modell",
+        ru: "\u041C\u043E\u0434\u0435\u043B\u044C",
+        pt: "Modelo",
+        nl: "Model",
+        fr: "Mod\xE8le",
+        it: "Modello",
+        es: "Modelo",
+        pl: "Model",
+        uk: "\u041C\u043E\u0434\u0435\u043B\u044C",
+        "zh-cn": "\u578B\u53F7"
+      },
+      type: "string",
+      role: "text"
+    },
+    {
+      id: `${b}.firmware`,
+      name: {
+        en: "Firmware",
+        de: "Firmware",
+        ru: "\u041F\u0440\u043E\u0448\u0438\u0432\u043A\u0430",
+        pt: "Firmware",
+        nl: "Firmware",
+        fr: "Micrologiciel",
+        it: "Firmware",
+        es: "Firmware",
+        pl: "Oprogramowanie",
+        uk: "\u041F\u0440\u043E\u0448\u0438\u0432\u043A\u0430",
+        "zh-cn": "\u56FA\u4EF6"
+      },
+      type: "string",
+      role: "info.firmware"
+    },
     {
       id: `${b}.packState`,
-      name: { en: "Battery state reported by the device", de: "Akkuzustand laut Ger\xE4t" },
+      name: {
+        en: "Battery state reported by the device",
+        de: "Akkuzustand laut Ger\xE4t",
+        ru: "\u0421\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 \u0430\u043A\u043A\u0443\u043C\u0443\u043B\u044F\u0442\u043E\u0440\u0430 \u043F\u043E \u0434\u0430\u043D\u043D\u044B\u043C \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430",
+        pt: "Estado da bateria indicado pelo dispositivo",
+        nl: "Batterijtoestand volgens het apparaat",
+        fr: "\xC9tat de la batterie selon l'appareil",
+        it: "Stato della batteria secondo il dispositivo",
+        es: "Estado de la bater\xEDa seg\xFAn el dispositivo",
+        pl: "Stan akumulatora wg urz\u0105dzenia",
+        uk: "\u0421\u0442\u0430\u043D \u0430\u043A\u0443\u043C\u0443\u043B\u044F\u0442\u043E\u0440\u0430 \u0437\u0430 \u0434\u0430\u043D\u0438\u043C\u0438 \u043F\u0440\u0438\u0441\u0442\u0440\u043E\u044E",
+        "zh-cn": "\u8BBE\u5907\u62A5\u544A\u7684\u7535\u6C60\u72B6\u6001"
+      },
       type: "string",
       role: "text"
     },
     {
       id: `${b}.remainingTime`,
-      name: { en: "Remaining discharge time reported by the device", de: "Restlaufzeit laut Ger\xE4t" },
+      name: {
+        en: "Remaining discharge time reported by the device",
+        de: "Restlaufzeit laut Ger\xE4t",
+        ru: "\u041E\u0441\u0442\u0430\u0432\u0448\u0435\u0435\u0441\u044F \u0432\u0440\u0435\u043C\u044F \u0440\u0430\u0437\u0440\u044F\u0434\u0430 \u043F\u043E \u0434\u0430\u043D\u043D\u044B\u043C \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430",
+        pt: "Tempo de descarga restante indicado pelo dispositivo",
+        nl: "Resterende ontlaadtijd volgens het apparaat",
+        fr: "Temps de d\xE9charge restant selon l'appareil",
+        it: "Tempo di scarica residuo secondo il dispositivo",
+        es: "Tiempo de descarga restante seg\xFAn el dispositivo",
+        pl: "Pozosta\u0142y czas roz\u0142adowania wg urz\u0105dzenia",
+        uk: "\u0417\u0430\u043B\u0438\u0448\u043A\u043E\u0432\u0438\u0439 \u0447\u0430\u0441 \u0440\u043E\u0437\u0440\u044F\u0434\u0443 \u0437\u0430 \u0434\u0430\u043D\u0438\u043C\u0438 \u043F\u0440\u0438\u0441\u0442\u0440\u043E\u044E",
+        "zh-cn": "\u8BBE\u5907\u62A5\u544A\u7684\u5269\u4F59\u653E\u7535\u65F6\u95F4"
+      },
       type: "number",
       role: "value",
       unit: "min"
@@ -326,7 +848,16 @@ function zendureInfoStates(name) {
       id: `${b}.cellSpread`,
       name: {
         en: "Difference between highest and lowest cell voltage",
-        de: "Unterschied h\xF6chste/niedrigste Zellspannung"
+        de: "Unterschied h\xF6chste/niedrigste Zellspannung",
+        ru: "\u0420\u0430\u0437\u043D\u0438\u0446\u0430 \u043C\u0435\u0436\u0434\u0443 \u043C\u0430\u043A\u0441\u0438\u043C\u0430\u043B\u044C\u043D\u044B\u043C \u0438 \u043C\u0438\u043D\u0438\u043C\u0430\u043B\u044C\u043D\u044B\u043C \u043D\u0430\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u0435\u043C \u044F\u0447\u0435\u0435\u043A",
+        pt: "Diferen\xE7a entre a tens\xE3o de c\xE9lula mais alta e mais baixa",
+        nl: "Verschil tussen hoogste en laagste celspanning",
+        fr: "\xC9cart entre la tension de cellule la plus haute et la plus basse",
+        it: "Differenza tra tensione di cella massima e minima",
+        es: "Diferencia entre la tensi\xF3n de celda m\xE1s alta y m\xE1s baja",
+        pl: "R\xF3\u017Cnica mi\u0119dzy najwy\u017Cszym a najni\u017Cszym napi\u0119ciem ogniwa",
+        uk: "\u0420\u0456\u0437\u043D\u0438\u0446\u044F \u043C\u0456\u0436 \u043D\u0430\u0439\u0432\u0438\u0449\u043E\u044E \u0442\u0430 \u043D\u0430\u0439\u043D\u0438\u0436\u0447\u043E\u044E \u043D\u0430\u043F\u0440\u0443\u0433\u043E\u044E \u043A\u043E\u043C\u0456\u0440\u043E\u043A",
+        "zh-cn": "\u6700\u9AD8\u4E0E\u6700\u4F4E\u7535\u82AF\u7535\u538B\u4E4B\u5DEE"
       },
       type: "number",
       role: "value.voltage",
@@ -334,14 +865,38 @@ function zendureInfoStates(name) {
     },
     {
       id: `${b}.packTempMin`,
-      name: { en: "Coldest battery pack", de: "K\xE4ltestes Akkupack" },
+      name: {
+        en: "Coldest battery pack",
+        de: "K\xE4ltestes Akkupack",
+        ru: "\u0421\u0430\u043C\u044B\u0439 \u0445\u043E\u043B\u043E\u0434\u043D\u044B\u0439 \u0430\u043A\u043A\u0443\u043C\u0443\u043B\u044F\u0442\u043E\u0440\u043D\u044B\u0439 \u0431\u043B\u043E\u043A",
+        pt: "Pack de bateria mais frio",
+        nl: "Koudste batterijpakket",
+        fr: "Pack de batterie le plus froid",
+        it: "Pacco batteria pi\xF9 freddo",
+        es: "Paquete de bater\xEDa m\xE1s fr\xEDo",
+        pl: "Najzimniejszy pakiet akumulator\xF3w",
+        uk: "\u041D\u0430\u0439\u0445\u043E\u043B\u043E\u0434\u043D\u0456\u0448\u0438\u0439 \u0430\u043A\u0443\u043C\u0443\u043B\u044F\u0442\u043E\u0440\u043D\u0438\u0439 \u0431\u043B\u043E\u043A",
+        "zh-cn": "\u6700\u51B7\u7684\u7535\u6C60\u5305"
+      },
       type: "number",
       role: "value.temperature",
       unit: "\xB0C"
     },
     {
       id: `${b}.packTempMax`,
-      name: { en: "Warmest battery pack", de: "W\xE4rmstes Akkupack" },
+      name: {
+        en: "Warmest battery pack",
+        de: "W\xE4rmstes Akkupack",
+        ru: "\u0421\u0430\u043C\u044B\u0439 \u0442\u0451\u043F\u043B\u044B\u0439 \u0430\u043A\u043A\u0443\u043C\u0443\u043B\u044F\u0442\u043E\u0440\u043D\u044B\u0439 \u0431\u043B\u043E\u043A",
+        pt: "Pack de bateria mais quente",
+        nl: "Warmste batterijpakket",
+        fr: "Pack de batterie le plus chaud",
+        it: "Pacco batteria pi\xF9 caldo",
+        es: "Paquete de bater\xEDa m\xE1s caliente",
+        pl: "Najcieplejszy pakiet akumulator\xF3w",
+        uk: "\u041D\u0430\u0439\u0442\u0435\u043F\u043B\u0456\u0448\u0438\u0439 \u0430\u043A\u0443\u043C\u0443\u043B\u044F\u0442\u043E\u0440\u043D\u0438\u0439 \u0431\u043B\u043E\u043A",
+        "zh-cn": "\u6700\u70ED\u7684\u7535\u6C60\u5305"
+      },
       type: "number",
       role: "value.temperature",
       unit: "\xB0C"
@@ -353,49 +908,173 @@ function packStates(name, sn) {
   return [
     {
       id: `${b}.soc`,
-      name: { en: "State of charge", de: "Ladestand" },
+      name: {
+        en: "State of charge",
+        de: "Ladestand",
+        ru: "\u0423\u0440\u043E\u0432\u0435\u043D\u044C \u0437\u0430\u0440\u044F\u0434\u0430",
+        pt: "Estado de carga",
+        nl: "Laadtoestand",
+        fr: "\xC9tat de charge",
+        it: "Stato di carica",
+        es: "Estado de carga",
+        pl: "Stan na\u0142adowania",
+        uk: "\u0420\u0456\u0432\u0435\u043D\u044C \u0437\u0430\u0440\u044F\u0434\u0443",
+        "zh-cn": "\u8377\u7535\u72B6\u6001"
+      },
       type: "number",
       role: "value.battery",
       unit: "%"
     },
-    { id: `${b}.power`, name: { en: "Power", de: "Leistung" }, type: "number", role: "value.power", unit: "W" },
-    { id: `${b}.state`, name: { en: "State", de: "Zustand" }, type: "string", role: "text" },
+    {
+      id: `${b}.power`,
+      name: {
+        en: "Power",
+        de: "Leistung",
+        ru: "\u041C\u043E\u0449\u043D\u043E\u0441\u0442\u044C",
+        pt: "Pot\xEAncia",
+        nl: "Vermogen",
+        fr: "Puissance",
+        it: "Potenza",
+        es: "Potencia",
+        pl: "Moc",
+        uk: "\u041F\u043E\u0442\u0443\u0436\u043D\u0456\u0441\u0442\u044C",
+        "zh-cn": "\u529F\u7387"
+      },
+      type: "number",
+      role: "value.power",
+      unit: "W"
+    },
+    {
+      id: `${b}.state`,
+      name: {
+        en: "State",
+        de: "Zustand",
+        ru: "\u0421\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435",
+        pt: "Estado",
+        nl: "Toestand",
+        fr: "\xC9tat",
+        it: "Stato",
+        es: "Estado",
+        pl: "Stan",
+        uk: "\u0421\u0442\u0430\u043D",
+        "zh-cn": "\u72B6\u6001"
+      },
+      type: "string",
+      role: "text"
+    },
     {
       id: `${b}.temperature`,
-      name: { en: "Highest temperature", de: "H\xF6chste Temperatur" },
+      name: {
+        en: "Highest temperature",
+        de: "H\xF6chste Temperatur",
+        ru: "\u041C\u0430\u043A\u0441\u0438\u043C\u0430\u043B\u044C\u043D\u0430\u044F \u0442\u0435\u043C\u043F\u0435\u0440\u0430\u0442\u0443\u0440\u0430",
+        pt: "Temperatura mais alta",
+        nl: "Hoogste temperatuur",
+        fr: "Temp\xE9rature la plus \xE9lev\xE9e",
+        it: "Temperatura pi\xF9 alta",
+        es: "Temperatura m\xE1s alta",
+        pl: "Najwy\u017Csza temperatura",
+        uk: "\u041D\u0430\u0439\u0432\u0438\u0449\u0430 \u0442\u0435\u043C\u043F\u0435\u0440\u0430\u0442\u0443\u0440\u0430",
+        "zh-cn": "\u6700\u9AD8\u6E29\u5EA6"
+      },
       type: "number",
       role: "value.temperature",
       unit: "\xB0C"
     },
     {
       id: `${b}.minCellVoltage`,
-      name: { en: "Lowest cell voltage", de: "Niedrigste Zellspannung" },
+      name: {
+        en: "Lowest cell voltage",
+        de: "Niedrigste Zellspannung",
+        ru: "\u041C\u0438\u043D\u0438\u043C\u0430\u043B\u044C\u043D\u043E\u0435 \u043D\u0430\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u0435 \u044F\u0447\u0435\u0439\u043A\u0438",
+        pt: "Tens\xE3o de c\xE9lula mais baixa",
+        nl: "Laagste celspanning",
+        fr: "Tension de cellule la plus basse",
+        it: "Tensione di cella pi\xF9 bassa",
+        es: "Tensi\xF3n de celda m\xE1s baja",
+        pl: "Najni\u017Csze napi\u0119cie ogniwa",
+        uk: "\u041D\u0430\u0439\u043D\u0438\u0436\u0447\u0430 \u043D\u0430\u043F\u0440\u0443\u0433\u0430 \u043A\u043E\u043C\u0456\u0440\u043A\u0438",
+        "zh-cn": "\u6700\u4F4E\u7535\u82AF\u7535\u538B"
+      },
       type: "number",
       role: "value.voltage",
       unit: "V"
     },
     {
       id: `${b}.maxCellVoltage`,
-      name: { en: "Highest cell voltage", de: "H\xF6chste Zellspannung" },
+      name: {
+        en: "Highest cell voltage",
+        de: "H\xF6chste Zellspannung",
+        ru: "\u041C\u0430\u043A\u0441\u0438\u043C\u0430\u043B\u044C\u043D\u043E\u0435 \u043D\u0430\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u0435 \u044F\u0447\u0435\u0439\u043A\u0438",
+        pt: "Tens\xE3o de c\xE9lula mais alta",
+        nl: "Hoogste celspanning",
+        fr: "Tension de cellule la plus haute",
+        it: "Tensione di cella pi\xF9 alta",
+        es: "Tensi\xF3n de celda m\xE1s alta",
+        pl: "Najwy\u017Csze napi\u0119cie ogniwa",
+        uk: "\u041D\u0430\u0439\u0432\u0438\u0449\u0430 \u043D\u0430\u043F\u0440\u0443\u0433\u0430 \u043A\u043E\u043C\u0456\u0440\u043A\u0438",
+        "zh-cn": "\u6700\u9AD8\u7535\u82AF\u7535\u538B"
+      },
       type: "number",
       role: "value.voltage",
       unit: "V"
     },
     {
       id: `${b}.voltage`,
-      name: { en: "Voltage", de: "Spannung" },
+      name: {
+        en: "Voltage",
+        de: "Spannung",
+        ru: "\u041D\u0430\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u0435",
+        pt: "Tens\xE3o",
+        nl: "Spanning",
+        fr: "Tension",
+        it: "Tensione",
+        es: "Tensi\xF3n",
+        pl: "Napi\u0119cie",
+        uk: "\u041D\u0430\u043F\u0440\u0443\u0433\u0430",
+        "zh-cn": "\u7535\u538B"
+      },
       type: "number",
       role: "value.voltage",
       unit: "V"
     },
     {
       id: `${b}.current`,
-      name: { en: "Current (negative = discharging)", de: "Strom (negativ = Entladen)" },
+      name: {
+        en: "Current (negative = discharging)",
+        de: "Strom (negativ = Entladen)",
+        ru: "\u0422\u043E\u043A (\u043E\u0442\u0440\u0438\u0446\u0430\u0442\u0435\u043B\u044C\u043D\u044B\u0439 = \u0440\u0430\u0437\u0440\u044F\u0434)",
+        pt: "Corrente (negativa = descarga)",
+        nl: "Stroom (negatief = ontladen)",
+        fr: "Courant (n\xE9gatif = d\xE9charge)",
+        it: "Corrente (negativa = scarica)",
+        es: "Corriente (negativa = descarga)",
+        pl: "Pr\u0105d (ujemny = roz\u0142adowanie)",
+        uk: "\u0421\u0442\u0440\u0443\u043C (\u0432\u0456\u0434'\u0454\u043C\u043D\u0438\u0439 = \u0440\u043E\u0437\u0440\u044F\u0434)",
+        "zh-cn": "\u7535\u6D41\uFF08\u8D1F\u503C = \u653E\u7535\uFF09"
+      },
       type: "number",
       role: "value.current",
       unit: "A"
     },
-    { id: `${b}.firmware`, name: { en: "Firmware", de: "Firmware" }, type: "string", role: "info.firmware" }
+    {
+      id: `${b}.firmware`,
+      name: {
+        en: "Firmware",
+        de: "Firmware",
+        ru: "\u041F\u0440\u043E\u0448\u0438\u0432\u043A\u0430",
+        pt: "Firmware",
+        nl: "Firmware",
+        fr: "Micrologiciel",
+        it: "Firmware",
+        es: "Firmware",
+        pl: "Oprogramowanie",
+        uk: "\u041F\u0440\u043E\u0448\u0438\u0432\u043A\u0430",
+        "zh-cn": "\u56FA\u4EF6"
+      },
+      type: "string",
+      role: "info.firmware"
+    }
   ];
 }
 const PACK_DISCOVERY_MS = 10 * 60 * 1e3;
@@ -615,14 +1294,71 @@ class BatteryControl extends utils.Adapter {
    */
   async createObjects(names, useEvcc) {
     const channels = [
-      ["control", { en: "Control", de: "Steuerung" }],
-      ["status", { en: "Status", de: "Status" }],
-      ["devices", { en: "Batteries", de: "Akkus" }]
+      [
+        "control",
+        {
+          en: "Control",
+          de: "Steuerung",
+          ru: "\u0423\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435",
+          pt: "Controlo",
+          nl: "Regeling",
+          fr: "R\xE9gulation",
+          it: "Regolazione",
+          es: "Control",
+          pl: "Regulacja",
+          uk: "\u041A\u0435\u0440\u0443\u0432\u0430\u043D\u043D\u044F",
+          "zh-cn": "\u63A7\u5236"
+        }
+      ],
+      [
+        "status",
+        {
+          en: "Status",
+          de: "Status",
+          ru: "\u0421\u0442\u0430\u0442\u0443\u0441",
+          pt: "Estado",
+          nl: "Status",
+          fr: "Statut",
+          it: "Stato",
+          es: "Estado",
+          pl: "Status",
+          uk: "\u0421\u0442\u0430\u0442\u0443\u0441",
+          "zh-cn": "\u72B6\u6001"
+        }
+      ],
+      [
+        "devices",
+        {
+          en: "Batteries",
+          de: "Akkus",
+          ru: "\u0410\u043A\u043A\u0443\u043C\u0443\u043B\u044F\u0442\u043E\u0440\u044B",
+          pt: "Baterias",
+          nl: "Batterijen",
+          fr: "Batteries",
+          it: "Batterie",
+          es: "Bater\xEDas",
+          pl: "Akumulatory",
+          uk: "\u0410\u043A\u0443\u043C\u0443\u043B\u044F\u0442\u043E\u0440\u0438",
+          "zh-cn": "\u7535\u6C60"
+        }
+      ]
     ];
     if (useEvcc) {
       channels.push([
         "evcc",
-        { en: "Values for evcc (one virtual battery)", de: "Werte f\xFCr evcc (ein virtueller Akku)" }
+        {
+          en: "Values for evcc (one virtual battery)",
+          de: "Werte f\xFCr evcc (ein virtueller Akku)",
+          ru: "\u0417\u043D\u0430\u0447\u0435\u043D\u0438\u044F \u0434\u043B\u044F evcc (\u043E\u0434\u0438\u043D \u0432\u0438\u0440\u0442\u0443\u0430\u043B\u044C\u043D\u044B\u0439 \u0430\u043A\u043A\u0443\u043C\u0443\u043B\u044F\u0442\u043E\u0440)",
+          pt: "Valores para o evcc (uma bateria virtual)",
+          nl: "Waarden voor evcc (\xE9\xE9n virtuele batterij)",
+          fr: "Valeurs pour evcc (une batterie virtuelle)",
+          it: "Valori per evcc (una batteria virtuale)",
+          es: "Valores para evcc (una bater\xEDa virtual)",
+          pl: "Warto\u015Bci dla evcc (jeden wirtualny akumulator)",
+          uk: "\u0417\u043D\u0430\u0447\u0435\u043D\u043D\u044F \u0434\u043B\u044F evcc (\u043E\u0434\u0438\u043D \u0432\u0456\u0440\u0442\u0443\u0430\u043B\u044C\u043D\u0438\u0439 \u0430\u043A\u0443\u043C\u0443\u043B\u044F\u0442\u043E\u0440)",
+          "zh-cn": "\u4F9B evcc \u4F7F\u7528\u7684\u6570\u503C\uFF08\u4E00\u4E2A\u865A\u62DF\u7535\u6C60\uFF09"
+        }
       ]);
     }
     for (const [id, name] of channels) {
@@ -640,7 +1376,16 @@ class BatteryControl extends utils.Adapter {
           // The stored results give the control tuning after a restart, so the name warns against deleting.
           name: {
             en: "Self test (results are needed by the control, do not delete)",
-            de: "Einmessen (Ergebnisse werden f\xFCr die Regelung gebraucht, nicht l\xF6schen)"
+            de: "Einmessen (Ergebnisse werden f\xFCr die Regelung gebraucht, nicht l\xF6schen)",
+            ru: "\u0421\u0430\u043C\u043E\u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0430 (\u0440\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442\u044B \u043D\u0443\u0436\u043D\u044B \u0434\u043B\u044F \u0440\u0435\u0433\u0443\u043B\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u044F, \u043D\u0435 \u0443\u0434\u0430\u043B\u044F\u0442\u044C)",
+            pt: "Autoteste (resultados necess\xE1rios ao controlo, n\xE3o apagar)",
+            nl: "Zelftest (resultaten nodig voor de regeling, niet verwijderen)",
+            fr: "Autotest (r\xE9sultats n\xE9cessaires \xE0 la r\xE9gulation, ne pas supprimer)",
+            it: "Autotest (risultati necessari alla regolazione, non eliminare)",
+            es: "Autoprueba (resultados necesarios para el control, no borrar)",
+            pl: "Autotest (wyniki potrzebne do regulacji, nie usuwa\u0107)",
+            uk: "\u0421\u0430\u043C\u043E\u043F\u0435\u0440\u0435\u0432\u0456\u0440\u043A\u0430 (\u0440\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442\u0438 \u043F\u043E\u0442\u0440\u0456\u0431\u043D\u0456 \u0434\u043B\u044F \u0440\u0435\u0433\u0443\u043B\u044E\u0432\u0430\u043D\u043D\u044F, \u043D\u0435 \u0432\u0438\u0434\u0430\u043B\u044F\u0442\u0438)",
+            "zh-cn": "\u81EA\u68C0\uFF08\u63A7\u5236\u9700\u8981\u8FD9\u4E9B\u7ED3\u679C\uFF0C\u8BF7\u52FF\u5220\u9664\uFF09"
           }
         },
         native: {}
@@ -712,12 +1457,40 @@ class BatteryControl extends utils.Adapter {
       const b = `devices.${d.name}`;
       await this.extendObject(`${b}.properties`, {
         type: "channel",
-        common: { name: { en: "Values of the device", de: "Werte des Ger\xE4ts" } },
+        common: {
+          name: {
+            en: "Values of the device",
+            de: "Werte des Ger\xE4ts",
+            ru: "\u0417\u043D\u0430\u0447\u0435\u043D\u0438\u044F \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430",
+            pt: "Valores do dispositivo",
+            nl: "Waarden van het apparaat",
+            fr: "Valeurs de l'appareil",
+            it: "Valori del dispositivo",
+            es: "Valores del dispositivo",
+            pl: "Warto\u015Bci urz\u0105dzenia",
+            uk: "\u0417\u043D\u0430\u0447\u0435\u043D\u043D\u044F \u043F\u0440\u0438\u0441\u0442\u0440\u043E\u044E",
+            "zh-cn": "\u8BBE\u5907\u6570\u503C"
+          }
+        },
         native: {}
       });
       await this.extendObject(`${b}.control`, {
         type: "channel",
-        common: { name: { en: "Device settings", de: "Ger\xE4te-Einstellungen" } },
+        common: {
+          name: {
+            en: "Device settings",
+            de: "Ger\xE4te-Einstellungen",
+            ru: "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430",
+            pt: "Defini\xE7\xF5es do dispositivo",
+            nl: "Apparaatinstellingen",
+            fr: "Param\xE8tres de l'appareil",
+            it: "Impostazioni del dispositivo",
+            es: "Ajustes del dispositivo",
+            pl: "Ustawienia urz\u0105dzenia",
+            uk: "\u041D\u0430\u043B\u0430\u0448\u0442\u0443\u0432\u0430\u043D\u043D\u044F \u043F\u0440\u0438\u0441\u0442\u0440\u043E\u044E",
+            "zh-cn": "\u8BBE\u5907\u8BBE\u7F6E"
+          }
+        },
         native: {}
       });
       for (const def of import_zendureControls.CONTROLS) {
@@ -824,7 +1597,21 @@ class BatteryControl extends utils.Adapter {
         if (sns.length) {
           await this.extendObject(`devices.${d.name}.packs`, {
             type: "folder",
-            common: { name: { en: "Battery packs", de: "Akkupacks" } },
+            common: {
+              name: {
+                en: "Battery packs",
+                de: "Akkupacks",
+                ru: "\u0410\u043A\u043A\u0443\u043C\u0443\u043B\u044F\u0442\u043E\u0440\u043D\u044B\u0435 \u0431\u043B\u043E\u043A\u0438",
+                pt: "Packs de bateria",
+                nl: "Batterijpakketten",
+                fr: "Packs de batterie",
+                it: "Pacchi batteria",
+                es: "Paquetes de bater\xEDa",
+                pl: "Pakiety akumulator\xF3w",
+                uk: "\u0410\u043A\u0443\u043C\u0443\u043B\u044F\u0442\u043E\u0440\u043D\u0456 \u0431\u043B\u043E\u043A\u0438",
+                "zh-cn": "\u7535\u6C60\u5305"
+              }
+            },
             native: {}
           });
         }
