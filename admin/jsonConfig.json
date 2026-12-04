@@ -181,15 +181,6 @@
                             "default": true
                         },
                         {
-                            "type": "text",
-                            "attr": "name",
-                            "title": "col_name",
-                            "width": "16%",
-                            "default": "Zendure",
-                            "validator": "!!data.name",
-                            "validatorNoSaveOnError": true
-                        },
-                        {
                             "type": "autocompleteSendTo",
                             "attr": "device",
                             "title": "col_device",
@@ -197,7 +188,21 @@
                             "width": "27%",
                             "command": "getZendureDevices",
                             "freeSolo": true,
-                            "default": ""
+                            "default": "",
+                            "validator": "!!data.device && String(data.device).trim().length > 0",
+                            "validatorErrorText": "err_device",
+                            "validatorNoSaveOnError": true
+                        },
+                        {
+                            "type": "text",
+                            "attr": "name",
+                            "title": "col_name",
+                            "width": "16%",
+                            "default": "Zendure",
+                            "validator": "!!data.name && String(data.name).trim().length > 0",
+                            "validatorNoSaveOnError": true,
+                            "tooltip": "tip_name",
+                            "validatorErrorText": "err_name"
                         },
                         {
                             "type": "text",
@@ -238,7 +243,10 @@
                             "tooltip": "tip_maxOptional",
                             "width": "12%",
                             "default": 0,
-                            "min": 0
+                            "min": 0,
+                            "validator": "!data.maxChargeW || data.maxChargeW >= 50",
+                            "validatorErrorText": "err_minPower",
+                            "validatorNoSaveOnError": true
                         },
                         {
                             "type": "number",
@@ -247,9 +255,161 @@
                             "tooltip": "tip_maxOptional",
                             "width": "12%",
                             "default": 0,
-                            "min": 0
+                            "min": 0,
+                            "validator": "!data.maxDischargeW || data.maxDischargeW >= 50",
+                            "validatorErrorText": "err_minPower",
+                            "validatorNoSaveOnError": true
                         }
+                    ],
+                    "uniqueColumns": [
+                        "name",
+                        "device"
                     ]
+                },
+                "_hLocal": {
+                    "type": "header",
+                    "size": 5,
+                    "text": "header_zendureLocal",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "zendureOwnBroker": {
+                    "type": "checkbox",
+                    "label": "label_zendureOwnBroker",
+                    "help": "help_zendureOwnBroker",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12,
+                    "default": false
+                },
+                "_tLocal": {
+                    "type": "staticText",
+                    "text": "text_zendureLocal",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12,
+                    "hidden": "!data.zendureOwnBroker"
+                },
+                "zendureGridStandard": {
+                    "type": "select",
+                    "label": "label_gridStandard",
+                    "help": "help_gridStandard",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 4,
+                    "lg": 3,
+                    "xl": 3,
+                    "options": [
+                        {
+                            "label": "opt_gs_0",
+                            "value": 0
+                        },
+                        {
+                            "label": "opt_gs_1",
+                            "value": 1
+                        },
+                        {
+                            "label": "opt_gs_2",
+                            "value": 2
+                        },
+                        {
+                            "label": "opt_gs_3",
+                            "value": 3
+                        },
+                        {
+                            "label": "opt_gs_4",
+                            "value": 4
+                        },
+                        {
+                            "label": "opt_gs_5",
+                            "value": 5
+                        },
+                        {
+                            "label": "opt_gs_6",
+                            "value": 6
+                        },
+                        {
+                            "label": "opt_gs_7",
+                            "value": 7
+                        },
+                        {
+                            "label": "opt_gs_8",
+                            "value": 8
+                        },
+                        {
+                            "label": "opt_gs_9",
+                            "value": 9
+                        }
+                    ],
+                    "default": 0,
+                    "hidden": "!data.zendureOwnBroker"
+                },
+                "zendureMinPowerW": {
+                    "type": "number",
+                    "label": "label_minPowerW",
+                    "help": "help_minPowerW",
+                    "min": 10,
+                    "max": 500,
+                    "default": 50,
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 4,
+                    "lg": 3,
+                    "xl": 3,
+                    "newLine": true,
+                    "hidden": "!data.zendureOwnBroker"
+                },
+                "zendureChargeStepW": {
+                    "type": "number",
+                    "label": "label_chargeStepW",
+                    "help": "help_chargeStepW",
+                    "min": 1,
+                    "max": 500,
+                    "default": 50,
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 4,
+                    "lg": 3,
+                    "xl": 3,
+                    "hidden": "!data.zendureOwnBroker"
+                },
+                "zendureDischargeStepW": {
+                    "type": "number",
+                    "label": "label_dischargeStepW",
+                    "help": "help_dischargeStepW",
+                    "min": 1,
+                    "max": 500,
+                    "default": 10,
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 4,
+                    "lg": 3,
+                    "xl": 3,
+                    "hidden": "!data.zendureOwnBroker"
+                },
+                "_lLocal": {
+                    "type": "staticLink",
+                    "text": "link_zendureLocal",
+                    "href": "https://forum.iobroker.net/topic/82263",
+                    "button": true,
+                    "variant": "outlined",
+                    "icon": "info",
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 4,
+                    "lg": 3,
+                    "xl": 3,
+                    "hidden": "!data.zendureOwnBroker"
                 }
             }
         },
@@ -289,8 +449,10 @@
                             "title": "col_name",
                             "width": "8%",
                             "default": "Akku",
-                            "validator": "!!data.name",
-                            "validatorNoSaveOnError": true
+                            "validator": "!!data.name && String(data.name).trim().length > 0",
+                            "validatorNoSaveOnError": true,
+                            "tooltip": "tip_name",
+                            "validatorErrorText": "err_name"
                         },
                         {
                             "type": "objectId",
@@ -424,6 +586,9 @@
                             "min": 0,
                             "max": 100
                         }
+                    ],
+                    "uniqueColumns": [
+                        "name"
                     ]
                 }
             }
@@ -479,7 +644,9 @@
                     "hidden": "!data.useEvcc",
                     "command": "getEvccBatteries",
                     "jsonData": "{\"base\": \"${data.evccBase}\"}",
-                    "alsoDependsOn": ["evccBase"]
+                    "alsoDependsOn": [
+                        "evccBase"
+                    ]
                 }
             }
         },

@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { evccBatteryChoices, evccChoices, splitZendureDevice, zendureChoices } from './discovery';
+import { evccBatteryChoices, evccChoices, splitZendureDevice, zendureChoices, zendureIotChoices } from './discovery';
 
 const st = (val: unknown): ioBroker.State => ({ val }) as ioBroker.State;
 
@@ -45,6 +45,18 @@ describe('discovery', () => {
         ).to.deep.equal([
             { label: '1 – Zendure Speicher', value: '1' },
             { label: '2', value: '2' },
+        ]);
+    });
+
+    it('finds Zendure devices on an own broker', () => {
+        const st = { val: '{}' } as ioBroker.State;
+        const choices = zendureIotChoices({
+            'mqtt.3.2Qe7C9.AbCd1234.properties.report': st,
+            'mqtt.3.iot.2Qe7C9.AbCd1234.properties.report': st,
+            'mqtt.3.something.else': st,
+        });
+        expect(choices).to.deep.equal([
+            { label: 'Zendure 2Qe7C9 – AbCd1234 (own broker, mqtt.3)', value: 'mqtt.3.2Qe7C9.AbCd1234' },
         ]);
     });
 });

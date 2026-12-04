@@ -21,7 +21,8 @@ __export(discovery_exports, {
   evccBatteryChoices: () => evccBatteryChoices,
   evccChoices: () => evccChoices,
   splitZendureDevice: () => splitZendureDevice,
-  zendureChoices: () => zendureChoices
+  zendureChoices: () => zendureChoices,
+  zendureIotChoices: () => zendureIotChoices
 });
 module.exports = __toCommonJS(discovery_exports);
 function zendureChoices(configs) {
@@ -43,6 +44,17 @@ function zendureChoices(configs) {
       result.push({ label: `${model} \u2013 ${m[2]} (${instance})`, value });
     } catch {
     }
+  }
+  return result.sort((a, b) => a.label.localeCompare(b.label));
+}
+function zendureIotChoices(states) {
+  const result = [];
+  for (const id of Object.keys(states)) {
+    const m = /^([^.]+\.\d+)\.([^.]+)\.([^.]+)\.properties\.report$/.exec(id);
+    if (!m || m[2] === "iot") {
+      continue;
+    }
+    result.push({ label: `Zendure ${m[2]} \u2013 ${m[3]} (own broker, ${m[1]})`, value: `${m[1]}.${m[2]}.${m[3]}` });
   }
   return result.sort((a, b) => a.label.localeCompare(b.label));
 }
@@ -80,6 +92,7 @@ function evccBatteryChoices(states, base) {
   evccBatteryChoices,
   evccChoices,
   splitZendureDevice,
-  zendureChoices
+  zendureChoices,
+  zendureIotChoices
 });
 //# sourceMappingURL=discovery.js.map

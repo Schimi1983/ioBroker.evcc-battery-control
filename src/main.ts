@@ -5,11 +5,27 @@ import * as utils from '@iobroker/adapter-core';
 import { capacityProblem } from './lib/capacity';
 import type { GenericDeviceConfig, ZendureDeviceConfig } from './lib/config';
 import { isOwnConfirmation, parseEvccMode, parseSwitch, parseSwitchThreshold } from './lib/controlStates';
-import { type Choice, evccBatteryChoices, evccChoices, splitZendureDevice, zendureChoices } from './lib/discovery';
+import {
+    type Choice,
+    evccBatteryChoices,
+    evccChoices,
+    splitZendureDevice,
+    zendureChoices,
+    zendureIotChoices,
+} from './lib/discovery';
 import { BatteryController, type RuntimeSettings } from './lib/controller';
 import type { BatteryDriver } from './lib/drivers/driver';
 import { GenericDriver } from './lib/drivers/generic';
 import { packsFromDiscovery, ZendureMqttDriver } from './lib/drivers/zendureMqtt';
+import {
+    CONTROLS,
+    controlCommon,
+    controlValue,
+    deviceValue,
+    displayValue,
+    propertyCommon,
+} from './lib/drivers/zendureControls';
+import { DEFAULT_STEPS, iotTopics, type PowerSteps, reportStateId, ZendureIotDriver } from './lib/drivers/zendureIot';
 import { type ControlParams, DEFAULT_PARAMS, SWITCH_THRESHOLD_MAX_W, SWITCH_THRESHOLD_MIN_W } from './lib/params';
 import { type ControlIo, type ControlLog, StateCache } from './lib/stateCache';
 
@@ -420,6 +436,11 @@ class BatteryControl extends utils.Adapter {
     private zendureDrivers: ZendureMqttDriver[] = [];
     private readonly ownValues = new Map<string, string>();
     private readonly pendingWrites = new Set<Promise<unknown>>();
+    /** Whether the object of a written foreign state exists (checked once per id). */
+    private readonly foreignObjectKnown = new Map<string, boolean>();
+    /** property objects of devices on an own broker that exist already */
+    private readonly propertyObjects = new Set<string>();
+    private propertyChain: Promise<void> = Promise.resolve();
     private readonly debugLast = new Map<string, string>();
     private readonly warnLast = new Map<string, string>();
     private readonly settings: RuntimeSettings = {
@@ -468,9 +489,44 @@ class BatteryControl extends utils.Adapter {
             write: (id, val) => this.writeForeign(id, val),
         };
         const used = new Set<string>();
-        this.zendureDrivers = zendure.map(
-            d => new ZendureMqttDriver({ ...d, name: this.uniqueName(d.name, used) }, io, params),
-        );
+        const gridStandard = Math.min(9, Math.max(0, Math.round(Number(cfg.zendureGridStandard) || 0)));
+        const step = (v: unknown, def: number): number => {
+            const n = Math.round(Number(v));
+            return n >= 1 && n <= 500 ? n : def;
+        };
+        const steps: PowerSteps = {
+            chargeStepW: step(cfg.zendureChargeStepW, DEFAULT_STEPS.chargeStepW),
+            dischargeStepW: step(cfg.zendureDischargeStepW, DEFAULT_STEPS.dischargeStepW),
+            minW: step(cfg.zendureMinPowerW, DEFAULT_STEPS.minW),
+        };
+        this.zendureDrivers = [];
+        for (const d of zendure) {
+            const c = { ...d, name: this.uniqueName(d.name, used) };
+            // A device on an own broker reports to <instance>.<productKey>.<deviceId>.properties.report.
+            const t = iotTopics(d.mqttBase, d.deviceId);
+            const local = t ? await this.getForeignObjectAsync(reportStateId(t)) : null;
+            this.zendureDrivers.push(
+                local
+                    ? new ZendureIotDriver(
+                          c,
+                          io,
+                          params,
+                          (instance, topic, message) =>
+                              this.sendTo(instance, 'sendMessage2Client', { topic, message, retain: false }),
+                          gridStandard,
+                          steps,
+                      )
+                    : new ZendureMqttDriver(c, io, params),
+            );
+            if (local) {
+                this.log.info(`${c.name}: connected via an own MQTT broker (experimental).`);
+                if (!cfg.zendureOwnBroker) {
+                    this.log.warn(
+                        `${c.name}: expert mode "own MQTT broker" is off in the Zendure tab - country and power steps use the defaults. Please switch it on and check them.`,
+                    );
+                }
+            }
+        }
         const drivers: BatteryDriver[] = [
             ...this.zendureDrivers,
             ...generic.map(d => new GenericDriver({ ...d, name: this.uniqueName(d.name, used) }, io, params)),
@@ -507,9 +563,14 @@ class BatteryControl extends utils.Adapter {
         this.subscribeStates('control.*');
         this.subscribeStates('devices.*.test.start');
         this.subscribeStates('devices.*.test.stop');
+        await this.setupOwnBrokerControls();
         await this.loadSelfTestResults(drivers.map(d => d.name));
         await this.discoverPacks();
         this.packTimer = this.setInterval(() => void this.discoverPacks(), PACK_DISCOVERY_MS);
+        // Devices on an own broker name their packs only in their first report.
+        if (this.zendureDrivers.some(d => d instanceof ZendureIotDriver)) {
+            this.setTimeout(() => void this.discoverPacks(), 30_000);
+        }
 
         this.log.info(
             `Starting with ${drivers.length} batter${drivers.length === 1 ? 'y' : 'ies'} (${drivers.map(d => d.name).join(', ')}), cycle ${params.intervalMs / 1000} s${cfg.useEvcc ? `, evcc at ${cfg.evccBase}` : ''}.`,
@@ -670,15 +731,130 @@ class BatteryControl extends utils.Adapter {
     }
 
     /**
+     * Creates the control states of the devices on an own broker and fills properties and controls from their
+     * reports.
+     */
+    private async setupOwnBrokerControls(): Promise<void> {
+        const iot = this.zendureDrivers.filter((d): d is ZendureIotDriver => d instanceof ZendureIotDriver);
+        for (const d of iot) {
+            const b = `devices.${d.name}`;
+            await this.extendObject(`${b}.properties`, {
+                type: 'channel',
+                common: { name: { en: 'Values of the device', de: 'Werte des Geräts' } },
+                native: {},
+            });
+            await this.extendObject(`${b}.control`, {
+                type: 'channel',
+                common: { name: { en: 'Device settings', de: 'Geräte-Einstellungen' } },
+                native: {},
+            });
+            for (const def of CONTROLS) {
+                await this.extendObject(`${b}.control.${def.key}`, {
+                    type: 'state',
+                    common: controlCommon(def),
+                    native: {},
+                });
+            }
+            d.onProperties(props => {
+                // Serialized: object creation is async, the reports come every few seconds.
+                this.propertyChain = this.propertyChain
+                    .then(() => this.updateProperties(d, props))
+                    .catch((e: unknown) =>
+                        this.log.debug(
+                            `${d.name}: properties not written: ${e instanceof Error ? e.message : String(e)}`,
+                        ),
+                    );
+            });
+        }
+        if (iot.length) {
+            this.subscribeStates('devices.*.control.*');
+        }
+    }
+
+    /**
+     * Writes the reported values of a device on an own broker into devices.<name>.properties and .control.
+     *
+     * @param d driver
+     * @param props all properties seen so far
+     */
+    private async updateProperties(d: ZendureIotDriver, props: ReadonlyMap<string, unknown>): Promise<void> {
+        const b = `devices.${d.name}`;
+        for (const [key, raw] of props) {
+            const val = displayValue(key, raw);
+            if (val === undefined) {
+                continue;
+            }
+            const id = `${b}.properties.${key.replace(this.FORBIDDEN_CHARS, '_').replace(/\./g, '_')}`;
+            if (!this.propertyObjects.has(id)) {
+                await this.extendObject(id, { type: 'state', common: propertyCommon(key, raw), native: {} });
+                this.propertyObjects.add(id);
+            }
+            this.publish(id, val);
+        }
+        for (const def of CONTROLS) {
+            const val = controlValue(def, props);
+            if (val !== undefined) {
+                this.publish(`${b}.control.${def.key}`, val);
+            }
+        }
+    }
+
+    /**
+     * A user changed a device setting of a device on an own broker.
+     *
+     * @param id full state id
+     * @param name device name
+     * @param key control name
+     * @param val written value
+     */
+    private onControlWrite(id: string, name: string, key: string, val: ioBroker.StateValue): void {
+        const d = this.zendureDrivers.find(
+            (z): z is ZendureIotDriver => z instanceof ZendureIotDriver && z.name === name,
+        );
+        const def = CONTROLS.find(c => c.key === key);
+        if (!d || !def) {
+            return;
+        }
+        const rel = id.substring(this.namespace.length + 1);
+        // The next report confirms the value (or shows that the device did not take it).
+        this.ownValues.delete(rel);
+        const reject = (why: string): void => {
+            this.log.warn(`${name}: ${key} not sent - ${why}.`);
+            const current = controlValue(def, d.properties());
+            if (current !== undefined) {
+                this.publish(rel, current);
+            }
+        };
+        // Two controllers on one battery would work against each other.
+        if (def.locked && this.settings.enabled) {
+            reject('only possible while the control is off (control.enabled = false)');
+            return;
+        }
+        const v = deviceValue(def, val);
+        if (typeof v === 'string') {
+            reject(v);
+            return;
+        }
+        this.log.info(`${name}: ${key} set to ${String(val)} by hand.`);
+        if (key === 'setAutoInputOutputLimit') {
+            d.manualPower(v);
+        } else {
+            d.writeProperties({ [key]: v });
+        }
+    }
+
+    /**
      * Finds the battery packs of the Zendure devices in the Home Assistant discovery, creates their states and
      * removes those of packs that are gone.
      */
     private async discoverPacks(): Promise<void> {
         for (const d of this.zendureDrivers) {
             try {
-                const configs = await this.findForeignStates(d.packDiscoveryPattern);
-                const sns = packsFromDiscovery(configs, d.deviceId);
-                if (!d.setPacks(sns)) {
+                const sns =
+                    d instanceof ZendureIotDriver
+                        ? d.reportedPacks()
+                        : packsFromDiscovery(await this.findForeignStates(d.packDiscoveryPattern), d.deviceId);
+                if (sns.join(',') === d.packs.join(',')) {
                     continue;
                 }
                 this.log.info(
@@ -699,6 +875,8 @@ class BatteryControl extends utils.Adapter {
                     });
                     await this.createStates(packStates(d.name, sn));
                 }
+                // Only now the controller sees the packs: their values are written every cycle and need the objects.
+                d.setPacks(sns);
                 // Packs that no longer belong to the device (replaced, moved to another device).
                 const base = `${this.namespace}.devices.${d.name}.packs.`;
                 const existing = await this.getObjectViewAsync('system', 'channel', {
@@ -829,12 +1007,41 @@ class BatteryControl extends utils.Adapter {
      */
     private writeForeign(id: string, val: ioBroker.StateValue): void {
         this.cache.setLocal(id, val);
-        const p: Promise<unknown> = this.setForeignStateAsync(id, val, false)
+        const p: Promise<unknown> = this.writeOrPublish(id, val)
             .catch((e: unknown) =>
                 this.log.warn(`Could not write ${id}: ${e instanceof Error ? e.message : String(e)}`),
             )
             .finally(() => this.pendingWrites.delete(p));
         this.pendingWrites.add(p);
+    }
+
+    /**
+     * Writes a foreign state, or publishes it directly if its object does not exist.
+     *
+     * The MQTT adapter as client only creates objects for topics it receives. The command topics of a Zendure
+     * device (…/set) are never received, so their objects are missing and a written state would not be published
+     * (seen at a broker that the device reports to directly). In that case the value goes out via the MQTT adapter's
+     * sendMessage2Client, with the topic taken from the state id.
+     *
+     * @param id full state id
+     * @param val value
+     */
+    private async writeOrPublish(id: string, val: ioBroker.StateValue): Promise<void> {
+        let exists = this.foreignObjectKnown.get(id);
+        if (exists === undefined) {
+            exists = !!(await this.getForeignObjectAsync(id));
+            this.foreignObjectKnown.set(id, exists);
+        }
+        const m = exists ? null : /^(mqtt\.\d+)\.(.+)$/.exec(id);
+        if (!m?.[1] || !m[2]) {
+            await this.setForeignStateAsync(id, val, false);
+            return;
+        }
+        this.sendTo(m[1], 'sendMessage2Client', {
+            topic: m[2].replace(/\./g, '/'),
+            message: String(val),
+            retain: false,
+        });
     }
 
     /**
@@ -937,9 +1144,10 @@ class BatteryControl extends utils.Adapter {
         try {
             switch (obj.command) {
                 case 'getZendureDevices':
-                    result = zendureChoices(
-                        await this.findForeignStates('mqtt.*.homeassistant.select.*_acMode.config'),
-                    );
+                    result = [
+                        ...zendureChoices(await this.findForeignStates('mqtt.*.homeassistant.select.*_acMode.config')),
+                        ...zendureIotChoices(await this.findForeignStates('mqtt.*.*.*.properties.report')),
+                    ];
                     break;
                 case 'getEvccBases':
                     result = evccChoices(await this.findForeignStates('mqtt.*.site.grid.power'));
@@ -971,6 +1179,15 @@ class BatteryControl extends utils.Adapter {
      * @param state new state
      */
     private onStateChange(id: string, state: ioBroker.State | null | undefined): void {
+        const controlMatch = id.startsWith(`${this.namespace}.devices.`)
+            ? /\.devices\.([^.]+)\.control\.([^.]+)$/.exec(id)
+            : null;
+        if (controlMatch) {
+            if (state && !state.ack && controlMatch[1] && controlMatch[2]) {
+                this.onControlWrite(id, controlMatch[1], controlMatch[2], state.val);
+            }
+            return;
+        }
         const testMatch = id.startsWith(`${this.namespace}.devices.`)
             ? /\.devices\.([^.]+)\.test\.(start|stop)$/.exec(id)
             : null;
@@ -1039,6 +1256,9 @@ class BatteryControl extends utils.Adapter {
             }
             // The devices have no dead man's switch: without 0 W they would keep the last power.
             this.controller?.shutdown();
+            // Lets the commands of the own-broker devices go out before their timers stop.
+            await new Promise(resolve => setTimeout(resolve, 50));
+            this.zendureDrivers.forEach(d => d instanceof ZendureIotDriver && d.dispose());
             await Promise.race([
                 Promise.allSettled([...this.pendingWrites]),
                 new Promise(resolve => setTimeout(resolve, 2000)),
