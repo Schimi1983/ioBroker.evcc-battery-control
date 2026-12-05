@@ -1928,7 +1928,7 @@ class BatteryControl extends utils.Adapter {
         case "suggestEvccBase": {
           const msg = obj.message;
           const current = typeof (msg == null ? void 0 : msg.value) === "string" ? msg.value.trim() : "";
-          const bases = current ? [] : (0, import_discovery.evccChoices)(await this.findForeignStates("mqtt.*.site.grid.power"));
+          const bases = current ? [] : (0, import_discovery.evccChoices)(await this.findForeignStates("mqtt.*.*.site.grid.power"));
           result = bases.length === 1 ? (_c = bases[0]) == null ? void 0 : _c.value : null;
           break;
         }
@@ -1939,7 +1939,7 @@ class BatteryControl extends utils.Adapter {
           ];
           break;
         case "getEvccBases":
-          result = (0, import_discovery.evccChoices)(await this.findForeignStates("mqtt.*.site.grid.power"));
+          result = (0, import_discovery.evccChoices)(await this.findForeignStates("mqtt.*.*.site.grid.power"));
           break;
         case "getEvccBatteries": {
           const msg = obj.message;
@@ -1967,8 +1967,8 @@ class BatteryControl extends utils.Adapter {
    */
   async gridMeters() {
     const shelly = {
-      ...await this.findForeignStates("shelly.*.Total.InstantPower"),
-      ...await this.findForeignStates("shelly.*.EM*.TotalActivePower")
+      ...await this.findForeignStates("shelly.*.*.Total.InstantPower"),
+      ...await this.findForeignStates("shelly.*.*.EM*.TotalActivePower")
     };
     const shellyNames = {};
     const nameIds = [...new Set(Object.keys(shelly).map((id) => `${id.split(".").slice(0, 3).join(".")}.name`))];
@@ -1981,7 +1981,7 @@ class BatteryControl extends utils.Adapter {
         smartmeter: await this.findForeignStates("smartmeter.*.1-0:16_7_0__255.value"),
         shelly,
         shellyNames,
-        evcc: await this.findForeignStates("mqtt.*.site.grid.power")
+        evcc: await this.findForeignStates("mqtt.*.*.site.grid.power")
       },
       Date.now()
     );

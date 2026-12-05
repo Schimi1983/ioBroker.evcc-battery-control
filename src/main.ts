@@ -2014,7 +2014,7 @@ class BatteryControl extends utils.Adapter {
                 case 'suggestEvccBase': {
                     const msg = obj.message as { value?: unknown } | undefined;
                     const current = typeof msg?.value === 'string' ? msg.value.trim() : '';
-                    const bases = current ? [] : evccChoices(await this.findForeignStates('mqtt.*.site.grid.power'));
+                    const bases = current ? [] : evccChoices(await this.findForeignStates('mqtt.*.*.site.grid.power'));
                     result = bases.length === 1 ? bases[0]?.value : null;
                     break;
                 }
@@ -2025,7 +2025,7 @@ class BatteryControl extends utils.Adapter {
                     ];
                     break;
                 case 'getEvccBases':
-                    result = evccChoices(await this.findForeignStates('mqtt.*.site.grid.power'));
+                    result = evccChoices(await this.findForeignStates('mqtt.*.*.site.grid.power'));
                     break;
                 case 'getEvccBatteries': {
                     const msg = obj.message as { base?: unknown } | undefined;
@@ -2054,8 +2054,8 @@ class BatteryControl extends utils.Adapter {
      */
     private async gridMeters(): Promise<GridMeter[]> {
         const shelly = {
-            ...(await this.findForeignStates('shelly.*.Total.InstantPower')),
-            ...(await this.findForeignStates('shelly.*.EM*.TotalActivePower')),
+            ...(await this.findForeignStates('shelly.*.*.Total.InstantPower')),
+            ...(await this.findForeignStates('shelly.*.*.EM*.TotalActivePower')),
         };
         const shellyNames: Record<string, ioBroker.State> = {};
         const nameIds = [...new Set(Object.keys(shelly).map(id => `${id.split('.').slice(0, 3).join('.')}.name`))];
@@ -2068,7 +2068,7 @@ class BatteryControl extends utils.Adapter {
                 smartmeter: await this.findForeignStates('smartmeter.*.1-0:16_7_0__255.value'),
                 shelly,
                 shellyNames,
-                evcc: await this.findForeignStates('mqtt.*.site.grid.power'),
+                evcc: await this.findForeignStates('mqtt.*.*.site.grid.power'),
             },
             Date.now(),
         );

@@ -181,6 +181,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 ### **WORK IN PROGRESS**
 
 - (Schimi1983) Settings: the new button **Find grid meter** enters a Tibber Pulse (local), smart meter reading head or Shelly 3EM; an empty grid field and evcc instance are filled in when only one is found.
+- (Schimi1983) Settings: the evcc list found no evcc instance since 0.1.0 (the folder below the MQTT instance was not searched).
 
 ### 0.3.5 (2026-12-05)
 
