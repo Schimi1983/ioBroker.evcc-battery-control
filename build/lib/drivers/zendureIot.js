@@ -79,12 +79,14 @@ function roundCharge(w, steps = DEFAULT_STEPS) {
   const step = steps.chargeStepW > 0 ? steps.chargeStepW : 1;
   return Math.max(steps.minW, Math.floor(w / step) * step);
 }
+const LOW_DISCHARGE_W = [30, 60, 90, 100];
 function roundDischarge(w, steps = DEFAULT_STEPS) {
+  var _a;
   if (!(w > 0)) {
     return 0;
   }
-  if (w < steps.minW) {
-    return belowMin(w, steps.minW);
+  if (w < 100) {
+    return w < LOW_DISCHARGE_W[0] / 2 ? 0 : (_a = LOW_DISCHARGE_W.find((v) => v >= w)) != null ? _a : 100;
   }
   const step = steps.dischargeStepW > 0 ? steps.dischargeStepW : 1;
   return Math.ceil(w / step) * step;

@@ -97,5 +97,5 @@
     "label_chargeStepW": "Pas de charge (W)",
     "help_chargeStepW": "Uniquement pour les appareils sur un propre broker : la puissance de charge est arrondie vers le bas à ce pas (ace 1500 : 100)",
     "label_dischargeStepW": "Pas de décharge (W)",
-    "help_dischargeStepW": "Uniquement pour les appareils sur un propre broker : la puissance de décharge est arrondie vers le haut à ce pas"
+    "help_dischargeStepW": "Uniquement pour les appareils sur un propre broker : la puissance de décharge est arrondie vers le haut à ce pas (à partir de 100 W ; en dessous, l'appareil n'accepte que 30, 60, 90 et 100 W)"
 }

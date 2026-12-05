@@ -97,5 +97,5 @@
     "label_chargeStepW": "Ladeschritte (W)",
     "help_chargeStepW": "Nur für Geräte am eigenen Broker: Die Ladeleistung wird auf diesen Schritt abgerundet (ace 1500: 100)",
     "label_dischargeStepW": "Entladeschritte (W)",
-    "help_dischargeStepW": "Nur für Geräte am eigenen Broker: Die Entladeleistung wird auf diesen Schritt aufgerundet"
+    "help_dischargeStepW": "Nur für Geräte am eigenen Broker: Die Entladeleistung wird auf diesen Schritt aufgerundet (ab 100 W; darunter nimmt das Gerät nur 30, 60, 90 und 100 W an)"
 }

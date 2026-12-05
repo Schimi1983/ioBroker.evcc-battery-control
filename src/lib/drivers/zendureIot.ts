@@ -140,7 +140,14 @@ export function roundCharge(w: number, steps: PowerSteps = DEFAULT_STEPS): numbe
 }
 
 /**
- * Rounds a discharge power the way the device takes it: rounded up to the step, 0 or at least the minimum.
+ * Discharge values the firmware takes below 100 W (maxclaudi, forum 05.12.2026): only 0, 30, 60, 90 and 100;
+ * other small values are changed by the device itself or lead to uncontrolled output.
+ */
+const LOW_DISCHARGE_W = [30, 60, 90, 100];
+
+/**
+ * Rounds a discharge power the way the device takes it: below 100 W one of 30/60/90/100 (or 0 under 15 W), above
+ * rounded up to the step.
  *
  * @param w discharge power [W]
  * @param steps power steps
@@ -150,8 +157,8 @@ export function roundDischarge(w: number, steps: PowerSteps = DEFAULT_STEPS): nu
     if (!(w > 0)) {
         return 0;
     }
-    if (w < steps.minW) {
-        return belowMin(w, steps.minW);
+    if (w < 100) {
+        return w < LOW_DISCHARGE_W[0] / 2 ? 0 : (LOW_DISCHARGE_W.find(v => v >= w) ?? 100);
     }
     const step = steps.dischargeStepW > 0 ? steps.dischargeStepW : 1;
     return Math.ceil(w / step) * step;

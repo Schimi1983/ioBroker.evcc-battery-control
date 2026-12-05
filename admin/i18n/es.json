@@ -97,5 +97,5 @@
     "label_chargeStepW": "Pasos de carga (W)",
     "help_chargeStepW": "Solo para dispositivos en un broker propio: la potencia de carga se redondea hacia abajo a este paso (ace 1500: 100)",
     "label_dischargeStepW": "Pasos de descarga (W)",
-    "help_dischargeStepW": "Solo para dispositivos en un broker propio: la potencia de descarga se redondea hacia arriba a este paso"
+    "help_dischargeStepW": "Solo para dispositivos en un broker propio: la potencia de descarga se redondea hacia arriba a este paso (a partir de 100 W; por debajo, el dispositivo solo acepta 30, 60, 90 y 100 W)"
 }

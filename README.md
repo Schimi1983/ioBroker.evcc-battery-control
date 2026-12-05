@@ -58,7 +58,7 @@ Instead of Zendure's official local MQTT (switched on in the app), a Zendure dev
 4. As soon as the device reports, it shows up in the device list as "own broker" – choose it like any other Zendure device.
 5. In the Zendure tab, switch on **Expert mode** below the device list and choose your **country**: the device needs the grid standard of your country.
 
-Below the device list you can set the smallest power (0 or at least this value is sent, default 50 W) and the charge and discharge steps (default 50 and 10 W; the ace 1500 needs 100 W charge steps). The adapter starts the regular reports of the device, asks for all values every 15 minutes, gives the device the time (it has no clock of its own) and switches on smartMode. This connection is new and only tested at a few devices so far – please report problems in the GitHub issues.
+Below the device list you can set the smallest charge power (0 or at least this value is sent, default 50 W) and the charge and discharge steps (default 50 and 10 W; the ace 1500 needs 100 W charge steps). Below 100 W the device only takes the discharge values 30, 60, 90 and 100 W – the adapter uses these automatically. The adapter starts the regular reports of the device, asks for all values every 15 minutes, gives the device the time (it has no clock of its own) and switches on smartMode. This connection is new and only tested at a few devices so far – please report problems in the GitHub issues.
 
 **Values and settings of the device:** all values the device reports appear under `devices.<name>.properties`, named as the device sends them. Under `devices.<name>.control` you can change settings like charge/discharge limit (`minSoc`, `socSet`), maximum power, lamp or fan. `acMode`, `inputLimit`, `outputLimit` and `setAutoInputOutputLimit` (− charge / + discharge) only work while the control is off (`control.enabled` = false) – otherwise two controls would work on one battery. smartMode and country are only shown under `properties`, not changeable here.
 
@@ -178,6 +178,10 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) Own broker: below 100 W only the discharge values 30/60/90/100 W are sent, the only ones the firmware takes (maxclaudi).
+
 ### 0.3.3 (2026-12-04)
 
 - (Schimi1983) Object names in all 11 languages (object check of the repository review).

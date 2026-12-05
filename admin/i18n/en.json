@@ -97,5 +97,5 @@
     "label_chargeStepW": "Charge steps (W)",
     "help_chargeStepW": "Only for devices on an own broker: the charge power is rounded down to this step (ace 1500: 100)",
     "label_dischargeStepW": "Discharge steps (W)",
-    "help_dischargeStepW": "Only for devices on an own broker: the discharge power is rounded up to this step"
+    "help_dischargeStepW": "Only for devices on an own broker: the discharge power is rounded up to this step (above 100 W; below, the device only takes 30, 60, 90 and 100 W)"
 }

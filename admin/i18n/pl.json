@@ -97,5 +97,5 @@
     "label_chargeStepW": "Krok ładowania (W)",
     "help_chargeStepW": "Tylko dla urządzeń przy własnym brokerze: moc ładowania jest zaokrąglana w dół do tego kroku (ace 1500: 100)",
     "label_dischargeStepW": "Krok rozładowania (W)",
-    "help_dischargeStepW": "Tylko dla urządzeń przy własnym brokerze: moc rozładowania jest zaokrąglana w górę do tego kroku"
+    "help_dischargeStepW": "Tylko dla urządzeń przy własnym brokerze: moc rozładowania jest zaokrąglana w górę do tego kroku (od 100 W; poniżej urządzenie przyjmuje tylko 30, 60, 90 i 100 W)"
 }

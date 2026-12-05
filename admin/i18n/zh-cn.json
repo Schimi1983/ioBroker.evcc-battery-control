@@ -97,5 +97,5 @@
     "label_chargeStepW": "充电步长 (W)",
     "help_chargeStepW": "仅适用于连接自有代理的设备：充电功率向下取整到此步长（ace 1500：100）",
     "label_dischargeStepW": "放电步长 (W)",
-    "help_dischargeStepW": "仅适用于连接自有代理的设备：放电功率向上取整到此步长"
+    "help_dischargeStepW": "仅适用于连接自有代理的设备：放电功率向上取整到此步长（100 W 及以上；低于此值时设备只接受 30、60、90 和 100 W）"
 }
