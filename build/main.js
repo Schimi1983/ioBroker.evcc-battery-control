@@ -1210,9 +1210,15 @@ class BatteryControl extends utils.Adapter {
     await this.setupOwnBrokerControls();
     await this.loadSelfTestResults(drivers.map((d) => d.name));
     await this.discoverPacks();
-    this.packTimer = this.setInterval(() => void this.discoverPacks(), PACK_DISCOVERY_MS);
+    this.packTimer = this.setInterval(
+      () => void this.discoverPacks().catch((e) => this.log.debug(`Pack discovery failed: ${String(e)}`)),
+      PACK_DISCOVERY_MS
+    );
     if (this.zendureDrivers.some((d) => d instanceof import_zendureIot.ZendureIotDriver)) {
-      this.setTimeout(() => void this.discoverPacks(), 3e4);
+      this.setTimeout(
+        () => void this.discoverPacks().catch((e) => this.log.debug(`Pack discovery failed: ${String(e)}`)),
+        3e4
+      );
     }
     this.log.info(
       `Starting with ${drivers.length} batter${drivers.length === 1 ? "y" : "ies"} (${drivers.map((d) => d.name).join(", ")}), cycle ${params.intervalMs / 1e3} s${cfg.useEvcc ? `, evcc at ${cfg.evccBase}` : ""}.`
@@ -1280,10 +1286,10 @@ class BatteryControl extends utils.Adapter {
   uniqueName(raw, used) {
     const base = (raw || "battery").trim().replace(this.FORBIDDEN_CHARS, "_").replace(/[\s.]+/g, "_") || "battery";
     let name = base;
-    for (let n = 2; used.has(name); n++) {
+    for (let n = 2; used.has(name.toLowerCase()); n++) {
       name = `${base}_${n}`;
     }
-    used.add(name);
+    used.add(name.toLowerCase());
     return name;
   }
   /**
@@ -1399,20 +1405,47 @@ class BatteryControl extends utils.Adapter {
       ...names.flatMap(deviceStates)
     ];
     await this.createStates(all);
-    const existing = await this.getObjectViewAsync("system", "channel", {
-      startkey: `${this.namespace}.devices.`,
-      endkey: `${this.namespace}.devices.\u9999`
-    });
-    for (const row of existing.rows) {
-      const name = row.id.substring(`${this.namespace}.devices.`.length);
-      if (!name.includes(".") && !names.includes(name)) {
-        await this.delObjectAsync(`devices.${name}`, { recursive: true });
-        this.log.info(`Removed the states of battery "${name}" (no longer in the settings).`);
+    for (const type of ["device", "channel"]) {
+      const existing = await this.getObjectViewAsync("system", type, {
+        startkey: `${this.namespace}.devices.`,
+        endkey: `${this.namespace}.devices.\u9999`
+      });
+      for (const row of existing.rows) {
+        const name = row.id.substring(`${this.namespace}.devices.`.length);
+        if (!name.includes(".") && !names.includes(name)) {
+          await this.removeUnused(`devices.${name}`, `battery "${name}" (no longer in the settings)`);
+        }
       }
     }
     if (!useEvcc && await this.getObjectAsync("evcc")) {
-      await this.delObjectAsync("evcc", { recursive: true });
+      await this.removeUnused("evcc", "evcc values (evcc is switched off)");
     }
+  }
+  /**
+   * Deletes an object tree that is no longer used - unless one of its states has settings of other adapters
+   * (history, alias ... in common.custom). Those would be lost for good, so the tree is kept with a warning.
+   *
+   * @param id own object id (without namespace)
+   * @param what description for the log
+   */
+  async removeUnused(id, what) {
+    const full = `${this.namespace}.${id}`;
+    const states = await this.getObjectViewAsync("system", "state", {
+      startkey: `${full}.`,
+      endkey: `${full}.\u9999`
+    });
+    const custom = states.rows.find((r) => {
+      var _a, _b, _c;
+      return Object.keys((_c = (_b = (_a = r.value) == null ? void 0 : _a.common) == null ? void 0 : _b.custom) != null ? _c : {}).length > 0;
+    });
+    if (custom) {
+      this.log.warn(
+        `Kept the states of ${what}: ${custom.id} has settings of other adapters (e.g. history). Delete the objects yourself if they are no longer needed.`
+      );
+      return;
+    }
+    await this.delObjectAsync(id, { recursive: true });
+    this.log.info(`Removed the states of ${what}.`);
   }
   /**
    * Creates or updates own states.
@@ -1525,7 +1558,7 @@ class BatteryControl extends utils.Adapter {
       if (val === void 0) {
         continue;
       }
-      const id = `${b}.properties.${key.replace(this.FORBIDDEN_CHARS, "_").replace(/\./g, "_")}`;
+      const id = `${b}.properties.${key.replace(/[^A-Za-z0-9_-]/g, "_")}`;
       if (!this.propertyObjects.has(id)) {
         await this.extendObject(id, { type: "state", common: (0, import_zendureControls.propertyCommon)(key, raw), native: {} });
         this.propertyObjects.add(id);
@@ -1632,7 +1665,10 @@ class BatteryControl extends utils.Adapter {
         for (const row of existing.rows) {
           const sn = row.id.substring(base.length);
           if (!sn.includes(".") && !sns.includes(sn)) {
-            await this.delObjectAsync(row.id, { recursive: true });
+            await this.removeUnused(
+              row.id.substring(this.namespace.length + 1),
+              `battery pack ${sn} of ${d.name} (no longer reported)`
+            );
             this.ownValues.forEach((_, key) => key.includes(`.packs.${sn}.`) && this.ownValues.delete(key));
           }
         }

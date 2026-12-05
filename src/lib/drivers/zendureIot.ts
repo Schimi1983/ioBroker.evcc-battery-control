@@ -653,7 +653,8 @@ export class ZendureIotBridge {
         }
         for (const pack of r.packData ?? []) {
             const sn = typeof pack.sn === 'string' ? pack.sn : '';
-            if (!sn) {
+            // The serial goes into object ids, so only plain serials are taken.
+            if (!/^[A-Za-z0-9_-]+$/.test(sn)) {
                 continue;
             }
             this.packSns.add(sn);

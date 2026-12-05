@@ -9,7 +9,7 @@
 
 **Tests:** ![Test and Release](https://github.com/Schimi1983/ioBroker.evcc-battery-control/workflows/Test%20and%20Release/badge.svg)
 
-**🇩🇪 Deutsche Anleitung: [docs/de/README.md](docs/de/README.md)**
+**🇩🇪 German manual: [doc/de/README.md](doc/de/README.md)**
 
 Connects your home batteries with [evcc](https://evcc.io) and keeps the power at your grid meter at **0 W**: when the house draws power from the grid, the batteries discharge; when your solar system feeds into the grid, they charge. Works with one or several batteries, also of different makes. evcc decides what the batteries should do (e.g. charge cheaply from the grid at night, don't discharge while the car charges fast). Without evcc the adapter does plain zero feed-in.
 
@@ -37,7 +37,7 @@ Connects your home batteries with [evcc](https://evcc.io) and keeps the power at
 
 ### Zendure
 
-Add a line with **+** and choose your device in the column **Device** - the list shows all Zendure devices found via MQTT, with model and serial number. The lists only fill while the instance is running. If your device is missing, enter it by hand as `<MQTT folder>.<serial number>`, e.g. `mqtt.0.Zendure.ABC123`.
+For [Zendure](https://zendure.com) devices: add a device with **+** and choose it under **Device** - the list shows all Zendure devices found via MQTT, with model and serial number. The lists only fill while the instance is running. If your device is missing, enter it by hand as `<MQTT folder>.<serial number>`, e.g. `mqtt.0.Zendure.ABC123`.
 
 - The maximum power is read from the device. Only enter a value if you want to use less.
 - **Capacity:** usable capacity of the whole device with all battery packs, as shown in the Zendure app or the data sheet (e.g. `8.04` kWh – comma or point both work). Choose kWh or Wh next to it. Zendure does not report the capacity; evcc plans with this value.
@@ -178,6 +178,12 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) Batteries removed from the settings are deleted again (since 0.3.2 they were kept); states with settings of other adapters (history, alias) are never deleted, a warning tells you.
+- (Schimi1983) Object ids: pack serials and device values only with plain characters; battery names that differ only in case get a number.
+- (Schimi1983) German manual moved to doc/de (ioBroker documentation rules).
+
 ### 0.3.4 (2026-12-05)
 
 - (Schimi1983) Own broker: below 100 W only the discharge values 30/60/90/100 W are sent, the only ones the firmware takes (maxclaudi).

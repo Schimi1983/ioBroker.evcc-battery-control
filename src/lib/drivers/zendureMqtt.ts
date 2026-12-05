@@ -154,7 +154,8 @@ export function packsFromDiscovery(
             const ids = Array.isArray(raw) ? raw : typeof raw === 'string' ? [raw] : [];
             // stat_t: Zendure/sensor/<pack serial>/<pack serial>_socLevel
             const m = typeof c.stat_t === 'string' ? /\/sensor\/([^/]+)\/\1_socLevel$/.exec(c.stat_t) : null;
-            if (m?.[1] && ids.includes(deviceId) && m[1] !== deviceId) {
+            // The serial goes into object ids, so only plain serials are taken.
+            if (m?.[1] && /^[A-Za-z0-9_-]+$/.test(m[1]) && ids.includes(deviceId) && m[1] !== deviceId) {
                 packs.add(m[1]);
             }
         } catch {

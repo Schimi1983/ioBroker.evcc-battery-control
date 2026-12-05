@@ -20,13 +20,13 @@ Verbindet deine Hausakkus mit [evcc](https://evcc.io) und hält die Leistung an 
 
 1. Adapter installieren und die Einstellungen der Instanz öffnen.
 2. **Allgemein:** Netzzähler auswählen.
-3. **Zendure** oder **Andere Akkus:** Akkus eintragen (je eine Zeile).
+3. **Zendure** oder **Andere Akkus:** Akkus eintragen (je Akku ein Block, mit **+** anlegen).
 4. Optional **evcc:** „evcc verwenden“ anhaken und evcc sowie den Akku aus den Listen wählen.
 5. Speichern. Im Log steht, welche Akkus gefunden wurden und was die Regelung tut.
 
 ### Zendure
 
-Mit **+** eine Zeile anlegen und in der Spalte **Gerät** dein Gerät wählen – die Liste zeigt alle per MQTT gefundenen Zendure-Geräte mit Modell und Seriennummer. Die Listen füllen sich nur, wenn die Instanz läuft. Fehlt dein Gerät, trägst du es von Hand als `<MQTT-Ordner>.<Seriennummer>` ein, z. B. `mqtt.0.Zendure.ABC123`.
+Für [Zendure](https://zendure.com)-Geräte: mit **+** ein Gerät anlegen und unter **Gerät** auswählen – die Liste zeigt alle per MQTT gefundenen Zendure-Geräte mit Modell und Seriennummer. Die Listen füllen sich nur, wenn die Instanz läuft. Fehlt dein Gerät, trägst du es von Hand als `<MQTT-Ordner>.<Seriennummer>` ein, z. B. `mqtt.0.Zendure.ABC123`.
 
 - Die Höchstleistung liest der Adapter aus dem Gerät. Nur eintragen, wenn weniger genutzt werden soll.
 - **Kapazität:** nutzbare Kapazität des ganzen Geräts mit allen Akkupacks, wie sie in der Zendure-App oder im Datenblatt steht (z. B. `8,04` kWh – Komma oder Punkt, beides geht). Daneben kWh oder Wh wählen. Zendure meldet die Kapazität nicht; evcc plant mit diesem Wert.

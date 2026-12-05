@@ -101,7 +101,7 @@ function packsFromDiscovery(configs, deviceId) {
       const raw = (_a = c.dev) == null ? void 0 : _a.ids;
       const ids = Array.isArray(raw) ? raw : typeof raw === "string" ? [raw] : [];
       const m = typeof c.stat_t === "string" ? /\/sensor\/([^/]+)\/\1_socLevel$/.exec(c.stat_t) : null;
-      if ((m == null ? void 0 : m[1]) && ids.includes(deviceId) && m[1] !== deviceId) {
+      if ((m == null ? void 0 : m[1]) && /^[A-Za-z0-9_-]+$/.test(m[1]) && ids.includes(deviceId) && m[1] !== deviceId) {
         packs.add(m[1]);
       }
     } catch {

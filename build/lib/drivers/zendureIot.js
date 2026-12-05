@@ -495,7 +495,7 @@ class ZendureIotBridge {
     }
     for (const pack of (_e = r.packData) != null ? _e : []) {
       const sn = typeof pack.sn === "string" ? pack.sn : "";
-      if (!sn) {
+      if (!/^[A-Za-z0-9_-]+$/.test(sn)) {
         continue;
       }
       this.packSns.add(sn);
