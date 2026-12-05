@@ -178,7 +178,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.3.5 (2026-12-05)
 
 - (Schimi1983) Batteries removed from the settings are deleted again (since 0.3.2 they were kept); states with settings of other adapters (history, alias) are never deleted, a warning tells you.
 - (Schimi1983) Object ids: pack serials and device values only with plain characters; battery names that differ only in case get a number.
@@ -199,30 +199,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 ### 0.3.1 (2026-12-04)
 
 - (Schimi1983) Own broker: its timers end with the adapter instance; settings: switch sizes follow the ioBroker rules (repository check).
-
-### 0.3.0 (2026-12-04)
-
-- (Schimi1983) README and settings: note "use at your own risk" (no warranty, no liability); expert mode: switching to an own broker is not supported by Zendure.
-- (Schimi1983) Zendure devices on an own MQTT broker (experimental), based on the work of maxclaudi.
-- (Schimi1983) Zendure devices without smartMode: commands at most every 20 s and only for changes of 30 W or more, to spare their flash.
-- (Schimi1983) Settings: the own broker is an expert mode in the Zendure tab; its settings appear only when it is switched on.
-- (Schimi1983) Own broker: all reported values under devices.<name>.properties, device settings under devices.<name>.control (power settings only while the control is off).
-- (Schimi1983) With the control off, the adapter no longer resends its last command when the device shows other values (it would work against manual control or another adapter).
-- (Schimi1983) Zendure: commands also reach devices whose command states do not exist in the MQTT adapter (published directly).
-- (Schimi1983) Settings: the device comes first in the Zendure table, the name column is called "Display name" and explains itself; pack values are written only after their objects exist.
-- (Schimi1983) Settings: display name and device are required (the page refuses to save otherwise); a device or setpoint chosen twice stops the adapter with an error.
-- (Schimi1983) Settings: batteries are listed as expandable blocks instead of wide tables, readable on small screens too.
-- (Schimi1983) Own broker: smallest power, charge and discharge steps adjustable (defaults 50/50/10 W); maximum power in the Zendure table 0 or at least 50 W.
-- (Schimi1983) Several batteries: while one capacity is missing, all count equally in the charge level for evcc (before, a battery without capacity hardly counted).
-- (Schimi1983) README and settings: local MQTT has to be switched on in the Zendure app.
-- (Schimi1983) Test libraries come from @iobroker/testing (repository checker W0063).
-- (Schimi1983) Zendure: smartMode is always switched on (the option is gone - without it every control step wears out the flash); with the IP address the adapter also checks it directly at the device.
-
-### 0.2.0 (2026-12-02)
-
-- (Schimi1983) The capacity is no longer learned: enter the usable capacity of the whole device with its unit (kWh or Wh, comma or point).
-- (Schimi1983) The self test no longer reports `switchTime` (it was always 0); its folder now says that the results are needed.
-- (Schimi1983) Settings page translated into all languages; evcc example with `minsoc`, `maxsoc` and `batterymodes`.
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
