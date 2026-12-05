@@ -30,7 +30,7 @@ Connects your home batteries with [evcc](https://evcc.io) and keeps the power at
 ## Setup
 
 1. Install the adapter and open the settings of the instance.
-2. **General:** select the grid meter.
+2. **General:** select the grid meter. **Find grid meter** enters it for you if it is unambiguous: a Tibber Pulse (local data switched on in the Tibberlink adapter), a smart meter reading head (smartmeter adapter) or a single Shelly 3EM. Please check that it measures the whole house connection. Otherwise choose its data point with the object browser.
 3. **Zendure** or **Other batteries:** add your batteries (one line each).
 4. Optional **evcc:** tick "Use evcc" and choose evcc and its battery from the lists.
 5. Save. In the log you see which batteries were found and what the control does.
@@ -178,6 +178,10 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) Settings: the new button **Find grid meter** enters a Tibber Pulse (local), smart meter reading head or Shelly 3EM; an empty grid field and evcc instance are filled in when only one is found.
+
 ### 0.3.5 (2026-12-05)
 
 - (Schimi1983) Batteries removed from the settings are deleted again (since 0.3.2 they were kept); states with settings of other adapters (history, alias) are never deleted, a warning tells you.

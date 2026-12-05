@@ -113,3 +113,93 @@ export function evccBatteryChoices(states: Record<string, ioBroker.State | null 
         .sort((a, b) => a[0] - b[0])
         .map(([n, title]) => ({ label: title ? `${n} – ${title}` : String(n), value: String(n) }));
 }
+
+/** Kind of a grid meter found in the object tree. */
+export type GridMeterKind = 'pulse' | 'smartmeter' | 'shelly' | 'evcc';
+
+/** A grid power state found in the object tree. */
+export interface GridMeter {
+    /** state id */
+    id: string;
+    kind: GridMeterKind;
+    /** language-neutral description for the settings page */
+    label: string;
+}
+
+/** States read for the grid meter search, by source. */
+export interface GridMeterStates {
+    /** tibberlink.*.LocalPulse.*.Power */
+    pulse: Record<string, ioBroker.State | null | undefined>;
+    /** smartmeter.*.1-0:16_7_0__255.value */
+    smartmeter: Record<string, ioBroker.State | null | undefined>;
+    /** shelly.*.Total.InstantPower and shelly.*.EM*.TotalActivePower */
+    shelly: Record<string, ioBroker.State | null | undefined>;
+    /** shelly.*.<device>.name */
+    shellyNames: Record<string, ioBroker.State | null | undefined>;
+    /** <evcc folder>.site.grid.power */
+    evcc: Record<string, ioBroker.State | null | undefined>;
+}
+
+/** A meter whose value did not change for this long is not offered (unplugged, adapter stopped, old objects). */
+export const GRID_METER_MAX_AGE_MS = 10 * 60_000;
+
+/**
+ * Finds states that carry the power at the grid connection as one signed value (positive = import).
+ * Only sources whose meaning is fixed by the adapter that writes them; e.g. single-phase Shelly EM (often
+ * on one circuit) or Modbus registers (named by the user) are left out on purpose.
+ *
+ * @param s states by source
+ * @param now current time in ms
+ * @returns meters, best first: Tibber Pulse (local), smart meter reader, Shelly 3EM, evcc
+ */
+export function gridMeterCandidates(s: GridMeterStates, now: number): GridMeter[] {
+    const fresh = (state: ioBroker.State | null | undefined): boolean =>
+        !!state &&
+        typeof state.val === 'number' &&
+        Number.isFinite(state.val) &&
+        now - state.ts < GRID_METER_MAX_AGE_MS;
+    const result: GridMeter[] = [];
+    for (const [id, state] of Object.entries(s.pulse)) {
+        if (/^tibberlink\.\d+\.LocalPulse\.\d+\.Power$/.test(id) && fresh(state)) {
+            result.push({ id, kind: 'pulse', label: `Tibber Pulse (${id})` });
+        }
+    }
+    for (const [id, state] of Object.entries(s.smartmeter)) {
+        if (/^smartmeter\.\d+\.1-0:16_7_0__255\.value$/.test(id) && fresh(state)) {
+            result.push({ id, kind: 'smartmeter', label: `Smartmeter (${id})` });
+        }
+    }
+    for (const [id, state] of Object.entries(s.shelly)) {
+        const m = /^(shelly\.\d+\.[^.]+)\.(?:Total\.InstantPower|EM\d+\.TotalActivePower)$/.exec(id);
+        if (!m?.[1] || !fresh(state)) {
+            continue;
+        }
+        const name = s.shellyNames[`${m[1]}.name`]?.val;
+        const label = typeof name === 'string' && name.trim() ? `Shelly 3EM "${name.trim()}"` : 'Shelly 3EM';
+        result.push({ id, kind: 'shelly', label: `${label} (${id})` });
+    }
+    for (const [id, state] of Object.entries(s.evcc)) {
+        if (id.endsWith('.site.grid.power') && fresh(state)) {
+            result.push({ id, kind: 'evcc', label: `evcc (${id})` });
+        }
+    }
+    const order: GridMeterKind[] = ['pulse', 'smartmeter', 'shelly', 'evcc'];
+    return result.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || a.id.localeCompare(b.id));
+}
+
+/**
+ * Picks the grid meter to enter automatically. Only when the choice is unambiguous: one Tibber Pulse (it always
+ * sits at the utility meter), otherwise exactly one smart meter reader or Shelly 3EM. evcc's grid value is never
+ * picked - it is updated only every evcc cycle (often 10-30 s), too slow for zero feed-in.
+ *
+ * @param meters result of gridMeterCandidates
+ * @returns the meter, or undefined
+ */
+export function pickGridMeter(meters: GridMeter[]): GridMeter | undefined {
+    const pulse = meters.filter(m => m.kind === 'pulse');
+    if (pulse.length) {
+        return pulse.length === 1 ? pulse[0] : undefined;
+    }
+    const direct = meters.filter(m => m.kind === 'smartmeter' || m.kind === 'shelly');
+    return direct.length === 1 ? direct[0] : undefined;
+}

@@ -19,7 +19,7 @@ Verbindet deine Hausakkus mit [evcc](https://evcc.io) und hält die Leistung an 
 ## Einrichtung
 
 1. Adapter installieren und die Einstellungen der Instanz öffnen.
-2. **Allgemein:** Netzzähler auswählen.
+2. **Allgemein:** Netzzähler auswählen. **Netzzähler suchen** trägt ihn ein, wenn er eindeutig ist: ein Tibber Pulse (lokale Daten im Tibberlink-Adapter eingeschaltet), ein Smartmeter-Lesekopf (Smartmeter-Adapter) oder ein einzelner Shelly 3EM. Bitte prüfen, ob er den ganzen Hausanschluss misst. Sonst den Datenpunkt über den Objektbrowser auswählen.
 3. **Zendure** oder **Andere Akkus:** Akkus eintragen (je Akku ein Block, mit **+** anlegen).
 4. Optional **evcc:** „evcc verwenden“ anhaken und evcc sowie den Akku aus den Listen wählen.
 5. Speichern. Im Log steht, welche Akkus gefunden wurden und was die Regelung tut.

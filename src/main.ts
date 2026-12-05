@@ -7,9 +7,11 @@ import { capacityProblem } from './lib/capacity';
 import type { GenericDeviceConfig, ZendureDeviceConfig } from './lib/config';
 import { isOwnConfirmation, parseEvccMode, parseSwitch, parseSwitchThreshold } from './lib/controlStates';
 import {
-    type Choice,
     evccBatteryChoices,
     evccChoices,
+    type GridMeter,
+    gridMeterCandidates,
+    pickGridMeter,
     splitZendureDevice,
     zendureChoices,
     zendureIotChoices,
@@ -1996,9 +1998,26 @@ class BatteryControl extends utils.Adapter {
         if (!obj?.command || !obj.callback) {
             return;
         }
-        let result: Choice[] = [];
+        let result: unknown = [];
         try {
             switch (obj.command) {
+                case 'suggestGridMeter': {
+                    // defaultSendTo of the grid field: only fills an empty field, null keeps the current value.
+                    const msg = obj.message as { value?: unknown } | undefined;
+                    const current = typeof msg?.value === 'string' ? msg.value.trim() : '';
+                    result = current ? null : (pickGridMeter(await this.gridMeters())?.id ?? null);
+                    break;
+                }
+                case 'findGridMeter':
+                    result = await this.findGridMeter();
+                    break;
+                case 'suggestEvccBase': {
+                    const msg = obj.message as { value?: unknown } | undefined;
+                    const current = typeof msg?.value === 'string' ? msg.value.trim() : '';
+                    const bases = current ? [] : evccChoices(await this.findForeignStates('mqtt.*.site.grid.power'));
+                    result = bases.length === 1 ? bases[0]?.value : null;
+                    break;
+                }
                 case 'getZendureDevices':
                     result = [
                         ...zendureChoices(await this.findForeignStates('mqtt.*.homeassistant.select.*_acMode.config')),
@@ -2026,6 +2045,57 @@ class BatteryControl extends utils.Adapter {
             this.log.debug(`${obj.command} failed: ${e instanceof Error ? e.message : String(e)}`);
         }
         this.sendTo(obj.from, obj.command, result, obj.callback);
+    }
+
+    /**
+     * Reads the grid meters the settings page can offer.
+     *
+     * @returns meters, best first
+     */
+    private async gridMeters(): Promise<GridMeter[]> {
+        const shelly = {
+            ...(await this.findForeignStates('shelly.*.Total.InstantPower')),
+            ...(await this.findForeignStates('shelly.*.EM*.TotalActivePower')),
+        };
+        const shellyNames: Record<string, ioBroker.State> = {};
+        const nameIds = [...new Set(Object.keys(shelly).map(id => `${id.split('.').slice(0, 3).join('.')}.name`))];
+        if (nameIds.length) {
+            Object.assign(shellyNames, await this.getForeignStatesAsync(nameIds));
+        }
+        return gridMeterCandidates(
+            {
+                pulse: await this.findForeignStates('tibberlink.*.LocalPulse.*.Power'),
+                smartmeter: await this.findForeignStates('smartmeter.*.1-0:16_7_0__255.value'),
+                shelly,
+                shellyNames,
+                evcc: await this.findForeignStates('mqtt.*.site.grid.power'),
+            },
+            Date.now(),
+        );
+    }
+
+    /**
+     * Button "find grid meter" of the settings page: enters the meter if the choice is unambiguous, otherwise
+     * lists what was found. The texts are keys of admin/i18n (result of the sendTo button).
+     *
+     * @returns answer for the button
+     */
+    private async findGridMeter(): Promise<{ result: string; args: string[]; native?: { gridStateId: string } }> {
+        const meters = await this.gridMeters();
+        const picked = pickGridMeter(meters);
+        if (picked) {
+            const others = meters.filter(m => m !== picked).map(m => m.label);
+            return {
+                result: others.length ? 'result_gridFoundMore' : 'result_gridFound',
+                args: [picked.label, others.join(', ')],
+                native: { gridStateId: picked.id },
+            };
+        }
+        if (meters.length) {
+            return { result: 'result_gridChoose', args: [meters.map(m => m.label).join(', ')] };
+        }
+        const cloud = await this.findForeignStates('tibberlink.*.Homes.*.LiveMeasurement.power');
+        return { result: Object.keys(cloud).length ? 'result_gridPulseCloud' : 'result_gridNone', args: [] };
     }
 
     /**

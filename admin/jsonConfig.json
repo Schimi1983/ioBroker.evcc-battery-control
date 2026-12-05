@@ -60,7 +60,9 @@
                     "type": "objectId",
                     "label": "label_gridStateId",
                     "help": "help_gridStateId",
-                    "newLine": true
+                    "newLine": true,
+                    "defaultSendTo": "suggestGridMeter",
+                    "allowSaveWithError": true
                 },
                 "gridInvert": {
                     "type": "checkbox",
@@ -71,6 +73,27 @@
                     "md": 4,
                     "lg": 4,
                     "xl": 4
+                },
+                "findGridMeter": {
+                    "type": "sendTo",
+                    "command": "findGridMeter",
+                    "label": "button_findGridMeter",
+                    "tooltip": "tooltip_findGridMeter",
+                    "useNative": true,
+                    "variant": "outlined",
+                    "result": {
+                        "result_gridFound": "result_gridFound",
+                        "result_gridFoundMore": "result_gridFoundMore",
+                        "result_gridChoose": "result_gridChoose",
+                        "result_gridPulseCloud": "result_gridPulseCloud",
+                        "result_gridNone": "result_gridNone"
+                    },
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 3
                 },
                 "intervalSec": {
                     "xs": 12,
@@ -732,7 +755,9 @@
                     "hidden": "!data.useEvcc",
                     "command": "getEvccBases",
                     "freeSolo": true,
-                    "maxLength": 100
+                    "maxLength": 100,
+                    "defaultSendTo": "suggestEvccBase",
+                    "allowSaveWithError": true
                 },
                 "evccBatteryIndex": {
                     "xs": 12,

@@ -18,8 +18,11 @@ var __copyProps = (to, from, except, desc) => {
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 var discovery_exports = {};
 __export(discovery_exports, {
+  GRID_METER_MAX_AGE_MS: () => GRID_METER_MAX_AGE_MS,
   evccBatteryChoices: () => evccBatteryChoices,
   evccChoices: () => evccChoices,
+  gridMeterCandidates: () => gridMeterCandidates,
+  pickGridMeter: () => pickGridMeter,
   splitZendureDevice: () => splitZendureDevice,
   zendureChoices: () => zendureChoices,
   zendureIotChoices: () => zendureIotChoices
@@ -87,10 +90,53 @@ function evccBatteryChoices(states, base) {
   }
   return [...found.entries()].sort((a, b) => a[0] - b[0]).map(([n, title]) => ({ label: title ? `${n} \u2013 ${title}` : String(n), value: String(n) }));
 }
+const GRID_METER_MAX_AGE_MS = 10 * 6e4;
+function gridMeterCandidates(s, now) {
+  var _a;
+  const fresh = (state) => !!state && typeof state.val === "number" && Number.isFinite(state.val) && now - state.ts < GRID_METER_MAX_AGE_MS;
+  const result = [];
+  for (const [id, state] of Object.entries(s.pulse)) {
+    if (/^tibberlink\.\d+\.LocalPulse\.\d+\.Power$/.test(id) && fresh(state)) {
+      result.push({ id, kind: "pulse", label: `Tibber Pulse (${id})` });
+    }
+  }
+  for (const [id, state] of Object.entries(s.smartmeter)) {
+    if (/^smartmeter\.\d+\.1-0:16_7_0__255\.value$/.test(id) && fresh(state)) {
+      result.push({ id, kind: "smartmeter", label: `Smartmeter (${id})` });
+    }
+  }
+  for (const [id, state] of Object.entries(s.shelly)) {
+    const m = /^(shelly\.\d+\.[^.]+)\.(?:Total\.InstantPower|EM\d+\.TotalActivePower)$/.exec(id);
+    if (!(m == null ? void 0 : m[1]) || !fresh(state)) {
+      continue;
+    }
+    const name = (_a = s.shellyNames[`${m[1]}.name`]) == null ? void 0 : _a.val;
+    const label = typeof name === "string" && name.trim() ? `Shelly 3EM "${name.trim()}"` : "Shelly 3EM";
+    result.push({ id, kind: "shelly", label: `${label} (${id})` });
+  }
+  for (const [id, state] of Object.entries(s.evcc)) {
+    if (id.endsWith(".site.grid.power") && fresh(state)) {
+      result.push({ id, kind: "evcc", label: `evcc (${id})` });
+    }
+  }
+  const order = ["pulse", "smartmeter", "shelly", "evcc"];
+  return result.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || a.id.localeCompare(b.id));
+}
+function pickGridMeter(meters) {
+  const pulse = meters.filter((m) => m.kind === "pulse");
+  if (pulse.length) {
+    return pulse.length === 1 ? pulse[0] : void 0;
+  }
+  const direct = meters.filter((m) => m.kind === "smartmeter" || m.kind === "shelly");
+  return direct.length === 1 ? direct[0] : void 0;
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  GRID_METER_MAX_AGE_MS,
   evccBatteryChoices,
   evccChoices,
+  gridMeterCandidates,
+  pickGridMeter,
   splitZendureDevice,
   zendureChoices,
   zendureIotChoices
