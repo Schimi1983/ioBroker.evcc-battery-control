@@ -1297,7 +1297,7 @@ class BatteryControl extends utils.Adapter {
                 .map(d => `"${d.name || '?'}"`);
             p.push(
                 off.length
-                    ? `no active battery - ${off.join(', ')} ${off.length === 1 ? 'is' : 'are'} switched off (tick "Active")`
+                    ? `no active battery - ${off.join(', ')} ${off.length === 1 ? 'is' : 'are'} switched off (tick "Control this battery")`
                     : 'no battery configured',
             );
         }

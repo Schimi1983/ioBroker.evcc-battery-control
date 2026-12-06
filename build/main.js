@@ -1245,7 +1245,7 @@ class BatteryControl extends utils.Adapter {
     if (zendure.length + generic.length === 0) {
       const off = [...(_a = this.config.zendureDevices) != null ? _a : [], ...(_b = this.config.genericDevices) != null ? _b : []].filter((d) => !d.enabled).map((d) => `"${d.name || "?"}"`);
       p.push(
-        off.length ? `no active battery - ${off.join(", ")} ${off.length === 1 ? "is" : "are"} switched off (tick "Active")` : "no battery configured"
+        off.length ? `no active battery - ${off.join(", ")} ${off.length === 1 ? "is" : "are"} switched off (tick "Control this battery")` : "no battery configured"
       );
     }
     zendure.forEach((d, i) => {
