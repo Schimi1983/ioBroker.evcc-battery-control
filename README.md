@@ -178,7 +178,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.4.0 (2026-12-06)
 
 - (Schimi1983) Settings: the new button **Find grid meter** enters a Tibber Pulse (local), smart meter reading head or Shelly 3EM; an empty grid field and evcc instance are filled in when only one is found.
 - (Schimi1983) Settings: the evcc list found no evcc instance since 0.1.0 (the folder below the MQTT instance was not searched).
@@ -200,10 +200,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 ### 0.3.2 (2026-12-04)
 
 - (Schimi1983) Object tree: `devices` is a folder, each battery a device, `packs` a folder (ioBroker object hierarchy); evcc capacity has role value.energy.
-
-### 0.3.1 (2026-12-04)
-
-- (Schimi1983) Own broker: its timers end with the adapter instance; settings: switch sizes follow the ioBroker rules (repository check).
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
