@@ -1290,7 +1290,16 @@ class BatteryControl extends utils.Adapter {
             p.push('no grid meter selected');
         }
         if (zendure.length + generic.length === 0) {
-            p.push('no battery configured');
+            // Entries that exist but are not ticked "Active" are the usual cause - name them instead of
+            // reporting "no battery", which made testers look for a missing entry.
+            const off = [...(this.config.zendureDevices ?? []), ...(this.config.genericDevices ?? [])]
+                .filter(d => !d.enabled)
+                .map(d => `"${d.name || '?'}"`);
+            p.push(
+                off.length
+                    ? `no active battery - ${off.join(', ')} ${off.length === 1 ? 'is' : 'are'} switched off (tick "Active")`
+                    : 'no battery configured',
+            );
         }
         zendure.forEach((d, i) => {
             if (!d.mqttBase || !d.deviceId) {
