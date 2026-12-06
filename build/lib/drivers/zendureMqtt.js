@@ -310,7 +310,9 @@ class ZendureMqttDriver {
     const req = http.get(`http://${host}/properties/report`, { timeout: 5e3 }, (res) => {
       if (res.statusCode !== 200) {
         res.resume();
-        fail(`HTTP ${res.statusCode}`);
+        fail(
+          res.statusCode === 404 ? "HTTP 404 - this device has no local interface (zenSDK), please leave the IP address empty" : `HTTP ${res.statusCode}`
+        );
         return;
       }
       let data = "";

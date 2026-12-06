@@ -30,7 +30,7 @@
     "col_capacityUnit": "单位",
     "tip_capacity": "整台设备（所有电池包）的可用容量，以应用或数据表为准，例如 8.04 kWh。逗号和点均可。会报告给 evcc。",
     "col_ip": "IP 地址（可选）",
-    "tip_ip": "推荐：遵守 Zendure 应用中设置的充电上限，并检查 smartMode 是否保持开启",
+    "tip_ip": "推荐：遵守 Zendure 应用中设置的充电上限，并检查 smartMode 是否保持开启（仅适用于带 Zendure 本地接口 zenSDK 的设备——若日志显示 HTTP 404，请留空）",
     "col_maxChargeW": "最大充电 (W)",
     "col_maxDischargeW": "最大放电 (W)",
     "tip_maxOptional": "0 = 设备的最大能力。仅当想使用更少时才输入数值。",
