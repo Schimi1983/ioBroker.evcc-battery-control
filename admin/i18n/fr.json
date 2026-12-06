@@ -74,7 +74,7 @@
     "label_autoTune": "Réglage automatique (après l'auto-test)",
     "help_autoTune": "Une fois toutes les batteries mesurées, l'adaptateur règle le facteur intégral sur la batterie la plus lente. Auto-test : état devices.<nom>.test.start",
     "col_device": "Appareil",
-    "tip_device": "Choisir dans la liste - elle affiche tous les appareils Zendure trouvés via MQTT. Seulement si l'appareil manque : le saisir à la main sous la forme <dossier MQTT>.<numéro de série>, p. ex. mqtt.0.Zendure.ABC123",
+    "tip_device": "Choisir dans la liste - elle affiche tous les appareils Zendure trouvés via MQTT. Seulement si l'appareil manque : le saisir à la main sous la forme <dossier MQTT>.<numéro de série>, p. ex. mqtt.0.Zendure.ABC123. Liste vide ? Démarrez d'abord l'instance (▶ en haut), puis rouvrez la liste.",
     "header_support": "Soutenir le développement",
     "support_text": "L'adaptateur est gratuit. S'il vous est utile, vous pouvez soutenir son développement volontairement.",
     "link_sponsor": "GitHub Sponsors",
@@ -105,5 +105,6 @@
     "label_chargeStepW": "Pas de charge (W)",
     "help_chargeStepW": "Uniquement pour les appareils sur un propre broker : la puissance de charge est arrondie vers le bas à ce pas (ace 1500 : 100)",
     "label_dischargeStepW": "Pas de décharge (W)",
-    "help_dischargeStepW": "Uniquement pour les appareils sur un propre broker : la puissance de décharge est arrondie vers le haut à ce pas (à partir de 100 W ; en dessous, l'appareil n'accepte que 30, 60, 90 et 100 W)"
+    "help_dischargeStepW": "Uniquement pour les appareils sur un propre broker : la puissance de décharge est arrondie vers le haut à ce pas (à partir de 100 W ; en dessous, l'appareil n'accepte que 30, 60, 90 et 100 W)",
+    "text_notRunning": "L'instance ne tourne pas. Démarrez-la d'abord (▶ en haut) - ce n'est qu'ensuite que vos appareils sont trouvés et que la liste des appareils et le bouton « Rechercher le compteur réseau » fonctionnent."
 }

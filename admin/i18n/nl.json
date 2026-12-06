@@ -74,7 +74,7 @@
     "label_autoTune": "Automatisch instellen (na de zelftest)",
     "help_autoTune": "Zijn alle accu's gemeten, dan stelt de adapter de integrale factor in op de traagste accu. Zelftest: state devices.<naam>.test.start",
     "col_device": "Apparaat",
-    "tip_device": "Kies uit de lijst - die toont alle via MQTT gevonden Zendure-apparaten. Alleen als het apparaat ontbreekt: met de hand invullen als <MQTT-map>.<serienummer>, bijv. mqtt.0.Zendure.ABC123",
+    "tip_device": "Kies uit de lijst - die toont alle via MQTT gevonden Zendure-apparaten. Alleen als het apparaat ontbreekt: met de hand invullen als <MQTT-map>.<serienummer>, bijv. mqtt.0.Zendure.ABC123. Lijst leeg? Start eerst de instantie (▶ bovenaan) en open de lijst opnieuw.",
     "header_support": "Steun de ontwikkeling",
     "support_text": "De adapter is gratis. Is hij nuttig voor u, dan kunt u de ontwikkeling vrijwillig steunen.",
     "link_sponsor": "GitHub Sponsors",
@@ -105,5 +105,6 @@
     "label_chargeStepW": "Laadstappen (W)",
     "help_chargeStepW": "Alleen voor apparaten op een eigen broker: het laadvermogen wordt naar beneden afgerond op deze stap (ace 1500: 100)",
     "label_dischargeStepW": "Ontlaadstappen (W)",
-    "help_dischargeStepW": "Alleen voor apparaten op een eigen broker: het ontlaadvermogen wordt naar boven afgerond op deze stap (vanaf 100 W; daaronder accepteert het apparaat alleen 30, 60, 90 en 100 W)"
+    "help_dischargeStepW": "Alleen voor apparaten op een eigen broker: het ontlaadvermogen wordt naar boven afgerond op deze stap (vanaf 100 W; daaronder accepteert het apparaat alleen 30, 60, 90 en 100 W)",
+    "text_notRunning": "De instantie draait niet. Start hem eerst (▶ bovenaan) - pas dan worden je apparaten gevonden en werken de apparatenlijst en de knop \"Netmeter zoeken\"."
 }

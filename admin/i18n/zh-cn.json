@@ -74,7 +74,7 @@
     "label_autoTune": "自动整定（自检后）",
     "help_autoTune": "所有电池测量完成后，适配器按最慢的电池设置积分系数。自检：状态 devices.<名称>.test.start",
     "col_device": "设备",
-    "tip_device": "从列表中选择 - 列表显示通过 MQTT 找到的所有 Zendure 设备。仅当设备缺失时：手动输入为 <MQTT 文件夹>.<序列号>，例如 mqtt.0.Zendure.ABC123",
+    "tip_device": "从列表中选择 - 列表显示通过 MQTT 找到的所有 Zendure 设备。仅当设备缺失时：手动输入为 <MQTT 文件夹>.<序列号>，例如 mqtt.0.Zendure.ABC123。列表为空？请先启动实例（顶部的 ▶），然后重新打开列表。",
     "header_support": "支持开发",
     "support_text": "本适配器免费。如果它对您有用，您可以自愿支持其开发。",
     "link_sponsor": "GitHub Sponsors",
@@ -105,5 +105,6 @@
     "label_chargeStepW": "充电步长 (W)",
     "help_chargeStepW": "仅适用于连接自有代理的设备：充电功率向下取整到此步长（ace 1500：100）",
     "label_dischargeStepW": "放电步长 (W)",
-    "help_dischargeStepW": "仅适用于连接自有代理的设备：放电功率向上取整到此步长（100 W 及以上；低于此值时设备只接受 30、60、90 和 100 W）"
+    "help_dischargeStepW": "仅适用于连接自有代理的设备：放电功率向上取整到此步长（100 W 及以上；低于此值时设备只接受 30、60、90 和 100 W）",
+    "text_notRunning": "实例未运行。请先启动它（顶部的 ▶）——只有这样才能找到您的设备，设备列表和“查找电网电表”按钮才能使用。"
 }

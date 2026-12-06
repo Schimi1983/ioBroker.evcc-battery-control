@@ -74,7 +74,7 @@
     "label_autoTune": "Automatisch abstimmen (nach dem Einmessen)",
     "help_autoTune": "Sind alle Akkus eingemessen, stellt der Adapter den Integralfaktor passend zum langsamsten Akku ein. Einmessen: Datenpunkt devices.<Name>.test.start",
     "col_device": "Gerät",
-    "tip_device": "Aus der Liste wählen – sie zeigt alle Zendure-Geräte, die per MQTT gefunden wurden. Nur wenn das Gerät fehlt: von Hand als <MQTT-Ordner>.<Seriennummer> eintragen, z. B. mqtt.0.Zendure.ABC123",
+    "tip_device": "Aus der Liste wählen – sie zeigt alle Zendure-Geräte, die per MQTT gefunden wurden. Nur wenn das Gerät fehlt: von Hand als <MQTT-Ordner>.<Seriennummer> eintragen, z. B. mqtt.0.Zendure.ABC123. Liste leer? Erst die Instanz starten (▶ oben), dann die Liste erneut öffnen.",
     "header_support": "Entwicklung unterstützen",
     "support_text": "Der Adapter ist kostenlos. Wenn er dir nützt, kannst du die Entwicklung freiwillig unterstützen.",
     "link_sponsor": "GitHub Sponsors",
@@ -105,5 +105,6 @@
     "label_chargeStepW": "Ladeschritte (W)",
     "help_chargeStepW": "Nur für Geräte am eigenen Broker: Die Ladeleistung wird auf diesen Schritt abgerundet (ace 1500: 100)",
     "label_dischargeStepW": "Entladeschritte (W)",
-    "help_dischargeStepW": "Nur für Geräte am eigenen Broker: Die Entladeleistung wird auf diesen Schritt aufgerundet (ab 100 W; darunter nimmt das Gerät nur 30, 60, 90 und 100 W an)"
+    "help_dischargeStepW": "Nur für Geräte am eigenen Broker: Die Entladeleistung wird auf diesen Schritt aufgerundet (ab 100 W; darunter nimmt das Gerät nur 30, 60, 90 und 100 W an)",
+    "text_notRunning": "Die Instanz läuft nicht. Bitte zuerst starten (▶ oben) – erst dann werden deine Geräte gefunden und die Geräteliste und der Knopf „Netzzähler suchen“ funktionieren."
 }

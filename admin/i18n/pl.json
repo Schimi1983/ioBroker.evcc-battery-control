@@ -74,7 +74,7 @@
     "label_autoTune": "Dostrajaj automatycznie (po autoteście)",
     "help_autoTune": "Gdy wszystkie akumulatory są zmierzone, adapter ustawia współczynnik całkujący pod najwolniejszy akumulator. Autotest: stan devices.<nazwa>.test.start",
     "col_device": "Urządzenie",
-    "tip_device": "Wybierz z listy - pokazuje wszystkie urządzenia Zendure znalezione przez MQTT. Tylko gdy urządzenia brakuje: wpisz ręcznie jako <folder MQTT>.<numer seryjny>, np. mqtt.0.Zendure.ABC123",
+    "tip_device": "Wybierz z listy - pokazuje wszystkie urządzenia Zendure znalezione przez MQTT. Tylko gdy urządzenia brakuje: wpisz ręcznie jako <folder MQTT>.<numer seryjny>, np. mqtt.0.Zendure.ABC123. Lista pusta? Najpierw uruchom instancję (▶ u góry), a potem ponownie otwórz listę.",
     "header_support": "Wesprzyj rozwój",
     "support_text": "Adapter jest darmowy. Jeśli jest dla Ciebie przydatny, możesz dobrowolnie wesprzeć jego rozwój.",
     "link_sponsor": "GitHub Sponsors",
@@ -105,5 +105,6 @@
     "label_chargeStepW": "Krok ładowania (W)",
     "help_chargeStepW": "Tylko dla urządzeń przy własnym brokerze: moc ładowania jest zaokrąglana w dół do tego kroku (ace 1500: 100)",
     "label_dischargeStepW": "Krok rozładowania (W)",
-    "help_dischargeStepW": "Tylko dla urządzeń przy własnym brokerze: moc rozładowania jest zaokrąglana w górę do tego kroku (od 100 W; poniżej urządzenie przyjmuje tylko 30, 60, 90 i 100 W)"
+    "help_dischargeStepW": "Tylko dla urządzeń przy własnym brokerze: moc rozładowania jest zaokrąglana w górę do tego kroku (od 100 W; poniżej urządzenie przyjmuje tylko 30, 60, 90 i 100 W)",
+    "text_notRunning": "Instancja nie działa. Najpierw ją uruchom (▶ u góry) - dopiero wtedy urządzenia zostaną znalezione, a lista urządzeń i przycisk „Szukaj licznika sieciowego” zadziałają."
 }

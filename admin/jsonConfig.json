@@ -6,6 +6,21 @@
             "type": "panel",
             "label": "tab_general",
             "items": {
+                "notRunning_tabGeneral": {
+                    "type": "staticText",
+                    "text": "text_notRunning",
+                    "hidden": "_alive",
+                    "style": {
+                        "color": "#d32f2f",
+                        "fontWeight": "bold"
+                    },
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
                 "_hGuide": {
                     "xs": 12,
                     "sm": 12,
@@ -176,6 +191,21 @@
             "type": "panel",
             "label": "tab_zendure",
             "items": {
+                "notRunning_tabZendure": {
+                    "type": "staticText",
+                    "text": "text_notRunning",
+                    "hidden": "_alive",
+                    "style": {
+                        "color": "#d32f2f",
+                        "fontWeight": "bold"
+                    },
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
                 "_tZendure": {
                     "xs": 12,
                     "sm": 12,

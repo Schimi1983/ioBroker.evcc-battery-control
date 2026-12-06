@@ -74,7 +74,7 @@
     "label_autoTune": "Ajustar automaticamente (após o autoteste)",
     "help_autoTune": "Quando todas as baterias estão medidas, o adaptador ajusta o fator integral à bateria mais lenta. Autoteste: estado devices.<nome>.test.start",
     "col_device": "Dispositivo",
-    "tip_device": "Escolha na lista - mostra todos os dispositivos Zendure encontrados via MQTT. Só se o dispositivo faltar: introduza-o à mão como <pasta MQTT>.<número de série>, p. ex. mqtt.0.Zendure.ABC123",
+    "tip_device": "Escolha na lista - mostra todos os dispositivos Zendure encontrados via MQTT. Só se o dispositivo faltar: introduza-o à mão como <pasta MQTT>.<número de série>, p. ex. mqtt.0.Zendure.ABC123. Lista vazia? Inicie primeiro a instância (▶ em cima) e abra a lista novamente.",
     "header_support": "Apoiar o desenvolvimento",
     "support_text": "O adaptador é gratuito. Se lhe for útil, pode apoiar o seu desenvolvimento voluntariamente.",
     "link_sponsor": "GitHub Sponsors",
@@ -105,5 +105,6 @@
     "label_chargeStepW": "Passos de carga (W)",
     "help_chargeStepW": "Apenas para dispositivos num broker próprio: a potência de carga é arredondada para baixo a este passo (ace 1500: 100)",
     "label_dischargeStepW": "Passos de descarga (W)",
-    "help_dischargeStepW": "Apenas para dispositivos num broker próprio: a potência de descarga é arredondada para cima a este passo (a partir de 100 W; abaixo disso o dispositivo só aceita 30, 60, 90 e 100 W)"
+    "help_dischargeStepW": "Apenas para dispositivos num broker próprio: a potência de descarga é arredondada para cima a este passo (a partir de 100 W; abaixo disso o dispositivo só aceita 30, 60, 90 e 100 W)",
+    "text_notRunning": "A instância não está em execução. Inicie-a primeiro (▶ em cima) - só então os seus dispositivos são encontrados e a lista de dispositivos e o botão \"Procurar medidor da rede\" funcionam."
 }

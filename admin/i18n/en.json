@@ -74,7 +74,7 @@
     "label_autoTune": "Tune automatically (after the self test)",
     "help_autoTune": "When all batteries were measured, the adapter sets the integral factor to suit the slowest battery. Self test: state devices.<name>.test.start",
     "col_device": "Device",
-    "tip_device": "Choose from the list - it shows all Zendure devices found via MQTT. Only if the device is missing: enter it by hand as <MQTT folder>.<serial number>, e.g. mqtt.0.Zendure.ABC123",
+    "tip_device": "Choose from the list - it shows all Zendure devices found via MQTT. Only if the device is missing: enter it by hand as <MQTT folder>.<serial number>, e.g. mqtt.0.Zendure.ABC123. List empty? Start the instance first (▶ at the top), then open the list again.",
     "header_support": "Support the development",
     "support_text": "The adapter is free. If it is useful to you, you can support its development voluntarily.",
     "link_sponsor": "GitHub Sponsors",
@@ -105,5 +105,6 @@
     "label_chargeStepW": "Charge steps (W)",
     "help_chargeStepW": "Only for devices on an own broker: the charge power is rounded down to this step (ace 1500: 100)",
     "label_dischargeStepW": "Discharge steps (W)",
-    "help_dischargeStepW": "Only for devices on an own broker: the discharge power is rounded up to this step (above 100 W; below, the device only takes 30, 60, 90 and 100 W)"
+    "help_dischargeStepW": "Only for devices on an own broker: the discharge power is rounded up to this step (above 100 W; below, the device only takes 30, 60, 90 and 100 W)",
+    "text_notRunning": "The instance is not running. Start it first (▶ at the top) - only then are your devices found and the device list and the button \"Find grid meter\" work."
 }
