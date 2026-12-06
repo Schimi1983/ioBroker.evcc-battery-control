@@ -2018,12 +2018,20 @@ class BatteryControl extends utils.Adapter {
                     result = bases.length === 1 ? bases[0]?.value : null;
                     break;
                 }
-                case 'getZendureDevices':
-                    result = [
+                case 'getZendureDevices': {
+                    // Timed because the own-broker search reads all states of every MQTT instance; on a small
+                    // host with a busy MQTT client this can be slow (debug log helps testers to report it).
+                    const started = Date.now();
+                    const devices = [
                         ...zendureChoices(await this.findForeignStates('mqtt.*.homeassistant.select.*_acMode.config')),
                         ...zendureIotChoices(await this.findForeignStates('mqtt.*.*.*.properties.report')),
                     ];
+                    this.log.debug(
+                        `Zendure device search: ${devices.length} found in ${Date.now() - started} ms (${devices.map(d => d.label).join(', ') || '-'})`,
+                    );
+                    result = devices;
                     break;
+                }
                 case 'getEvccBases':
                     result = evccChoices(await this.findForeignStates('mqtt.*.*.site.grid.power'));
                     break;

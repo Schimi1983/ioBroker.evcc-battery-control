@@ -1932,12 +1932,18 @@ class BatteryControl extends utils.Adapter {
           result = bases.length === 1 ? (_c = bases[0]) == null ? void 0 : _c.value : null;
           break;
         }
-        case "getZendureDevices":
-          result = [
+        case "getZendureDevices": {
+          const started = Date.now();
+          const devices = [
             ...(0, import_discovery.zendureChoices)(await this.findForeignStates("mqtt.*.homeassistant.select.*_acMode.config")),
             ...(0, import_discovery.zendureIotChoices)(await this.findForeignStates("mqtt.*.*.*.properties.report"))
           ];
+          this.log.debug(
+            `Zendure device search: ${devices.length} found in ${Date.now() - started} ms (${devices.map((d) => d.label).join(", ") || "-"})`
+          );
+          result = devices;
           break;
+        }
         case "getEvccBases":
           result = (0, import_discovery.evccChoices)(await this.findForeignStates("mqtt.*.*.site.grid.power"));
           break;
