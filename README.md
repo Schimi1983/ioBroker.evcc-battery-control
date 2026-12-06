@@ -180,6 +180,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 -->
 ### **WORK IN PROGRESS**
 
+- (Schimi1983) Adapter description: batteries of any make, evcc optional.
 - (Schimi1983) Zendure: devices without the local interface (HTTP 404 on the IP address) get a clear hint to leave the IP empty.
 
 ### 0.4.0 (2026-12-06)

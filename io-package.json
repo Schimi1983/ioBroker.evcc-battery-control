@@ -109,17 +109,17 @@
       "zh-cn": "evcc 电池控制"
     },
     "desc": {
-      "en": "Zero feed-in for one or more home batteries at the grid meter, controlled by evcc's battery modes and optimizer - also works without evcc",
-      "de": "Nulleinspeisung für einen oder mehrere Hausakkus am Netzzähler, gesteuert über die Akkumodi und den Optimizer von evcc – funktioniert auch ohne evcc",
-      "ru": "Регулирование нулевой подачи в сеть для одного или нескольких домашних аккумуляторов по сетевому счётчику, опционально с режимами evcc",
-      "pt": "Controle de injeção zero para uma ou mais baterias domésticas no medidor da rede, opcionalmente com os modos de bateria do evcc",
-      "nl": "Nul-teruglevering-regeling voor een of meer thuisbatterijen aan de netmeter, optioneel met de batterijmodi van evcc",
-      "fr": "Régulation d'injection zéro pour une ou plusieurs batteries domestiques au compteur réseau, avec les modes batterie evcc en option",
-      "it": "Regolazione a immissione zero per una o più batterie domestiche al contatore di rete, opzionalmente con le modalità batteria di evcc",
-      "es": "Control de inyección cero para una o varias baterías domésticas en el contador de red, opcionalmente con los modos de batería de evcc",
-      "pl": "Regulacja zerowego oddawania do sieci dla jednego lub kilku akumulatorów domowych przy liczniku sieciowym, opcjonalnie z trybami evcc",
-      "uk": "Регулювання нульової подачі в мережу для одного або кількох домашніх акумуляторів за мережевим лічильником, опційно з режимами evcc",
-      "zh-cn": "在电网电表处为一个或多个家用电池实现零馈网控制，可选 evcc 电池模式"
+      "en": "Zero feed-in for home batteries of any make (Zendure built in, others via their states) at the grid meter - optionally following evcc's battery modes and optimizer",
+      "de": "Nulleinspeisung für Hausakkus aller Hersteller (Zendure direkt, andere über ihre Datenpunkte) am Netzzähler – optional nach den Akkumodi und dem Optimizer von evcc",
+      "ru": "Нулевая подача в сеть для домашних аккумуляторов любых производителей (Zendure напрямую, другие через их точки данных) по сетевому счётчику — опционально по режимам и оптимизатору evcc",
+      "pt": "Injeção zero para baterias domésticas de qualquer marca (Zendure diretamente, outras pelos seus pontos de dados) no medidor da rede - opcionalmente com os modos de bateria e o otimizador do evcc",
+      "nl": "Nul-teruglevering voor thuisbatterijen van elk merk (Zendure direct, andere via hun datapunten) aan de netmeter - optioneel volgens de batterijmodi en de optimizer van evcc",
+      "fr": "Injection zéro pour batteries domestiques de toute marque (Zendure directement, les autres via leurs points de données) au compteur réseau - en option selon les modes batterie et l'optimiseur d'evcc",
+      "it": "Immissione zero per batterie domestiche di qualsiasi marca (Zendure direttamente, le altre tramite i loro datapoint) al contatore di rete - opzionalmente secondo le modalità batteria e l'ottimizzatore di evcc",
+      "es": "Inyección cero para baterías domésticas de cualquier marca (Zendure directamente, las demás mediante sus puntos de datos) en el contador de red, opcionalmente según los modos de batería y el optimizador de evcc",
+      "pl": "Zerowe oddawanie do sieci dla akumulatorów domowych dowolnego producenta (Zendure bezpośrednio, inne przez ich punkty danych) przy liczniku sieciowym - opcjonalnie według trybów i optymalizatora evcc",
+      "uk": "Нульова подача в мережу для домашніх акумуляторів будь-яких виробників (Zendure напряму, інші через їхні точки даних) за мережевим лічильником — опційно за режимами та оптимізатором evcc",
+      "zh-cn": "在电网电表处为任意品牌的家用电池实现零馈网（Zendure 直接支持，其他通过其数据点）——可选按 evcc 的电池模式和优化器运行"
     },
     "authors": [
       "Schimi <github@world-mg.de>"
