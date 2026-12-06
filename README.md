@@ -180,6 +180,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 -->
 ### **WORK IN PROGRESS**
 
+- (Schimi1983) Zendure own broker: warning when the device reports, but does not answer the requests of the adapter (commands do not reach it).
 - (Schimi1983) Settings: the checkbox "Active" is now "Control this battery" at the top of each battery (it looked like it belonged to the IP address); if all batteries are switched off, the log names them instead of "no battery configured".
 - (Schimi1983) Debug log for the Zendure device search (count and duration).
 - (Schimi1983) Adapter description: batteries of any make, evcc optional.

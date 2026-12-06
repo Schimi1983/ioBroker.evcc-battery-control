@@ -51,6 +51,8 @@ const QUIET_MS = 30 * 1000;
 const SILENT_RETRY_MS = 30 * 1000;
 /** No report for this long despite asking: the device counts as gone; a new start sequence follows. */
 const SILENT_MS = 120 * 1000;
+/** No answer to the requests this long after the first start sequence: the commands do not reach the device. */
+const NO_ANSWER_MS = 90 * 1000;
 /** The second step of the start sequence follows this fast (maxclaudi: at most 2 s). */
 const START_STEP_MS = 500;
 
@@ -293,6 +295,10 @@ export class ZendureIotBridge {
     private startPending = false;
     private pending: Record<string, number> | null = null;
     private silentReported = false;
+    /** Time of the first start sequence, 0 before. */
+    private firstStartTs = 0;
+    /** "Reports, but no answer" was logged. */
+    private noAnswerReported = false;
     private firstReportSeen = false;
     private firstReportPending = false;
     private firstReportTs = 0;
@@ -545,6 +551,9 @@ export class ZendureIotBridge {
      */
     private start(now: number): void {
         this.started = true;
+        if (this.firstStartTs === 0) {
+            this.firstStartTs = now;
+        }
         const inverter = num(this.props.get('inverseMaxPower'));
         const max = inverter > 0 ? inverter : this.maxDischargeW > 0 ? this.maxDischargeW : NaN;
         const properties: Record<string, number> = { gridStandard: this.gridStandard, outputLimit: 200 };
@@ -582,6 +591,7 @@ export class ZendureIotBridge {
      * @param now time [ms]
      */
     private checkSilence(now: number): void {
+        this.checkAnswer(now);
         const avail = `${this.virtualBase}.${this.t.deviceId}.availability`;
         const quietFor = this.lastReportTs === 0 ? Infinity : now - this.lastReportTs;
         if (quietFor > QUIET_MS && now - this.lastGetAll >= SILENT_RETRY_MS) {
@@ -600,6 +610,27 @@ export class ZendureIotBridge {
                     `${this.name}: no report from the device for ${Math.round(SILENT_MS / 1000)} s - is it connected to the broker and does the MQTT adapter subscribe /${this.t.productKey}/${this.t.deviceId}/#?`,
                 );
             }
+        }
+    }
+
+    /**
+     * Warns once if the device reports, but never answers the requests: its own reports only carry changed
+     * values, while the answer to "getAll" carries acMode and the limits. Seen with a device behind an external
+     * broker (MQTT adapter as client) - the requests did not arrive in a form the device took.
+     *
+     * @param now time [ms]
+     */
+    private checkAnswer(now: number): void {
+        const answered = this.props.has('outputLimit') || this.props.has('acMode') || this.props.has('inputLimit');
+        if (answered || this.noAnswerReported || this.firstStartTs === 0 || this.lastReportTs === 0) {
+            return;
+        }
+        if (now - this.firstStartTs > NO_ANSWER_MS) {
+            this.noAnswerReported = true;
+            this.io.log.warn(
+                `iotNoAnswer_${this.name}`,
+                `${this.name}: the device sends reports, but does not answer the requests of the adapter - the commands do not reach it. Check with an MQTT tool that iot/${this.t.productKey}/${this.t.deviceId}/properties/read arrives as plain JSON {"properties":["getAll"]}; with the MQTT adapter as client, the option to send state objects must be off.`,
+            );
         }
     }
 

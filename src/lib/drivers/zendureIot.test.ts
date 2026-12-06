@@ -75,6 +75,7 @@ describe('ZendureIotDriver', () => {
     let cache: StateCache;
     let sent: { topic: string; body: Record<string, unknown> }[];
     let driver: ZendureIotDriver;
+    let warns: string[];
 
     const report = (body: unknown): void => {
         const t = Date.now();
@@ -90,9 +91,14 @@ describe('ZendureIotDriver', () => {
         clock = sinon.useFakeTimers({ now: 10_000_000, toFake: ['Date', 'setTimeout', 'clearTimeout'] });
         cache = new StateCache();
         sent = [];
+        warns = [];
         const io: ControlIo = {
             cache,
-            log: { info: () => undefined, debug: () => undefined, warn: () => undefined },
+            log: {
+                info: () => undefined,
+                debug: () => undefined,
+                warn: (...args: unknown[]) => void warns.push(args.map(String).join(' ')),
+            },
             write: () => {
                 throw new Error('no real state may be written');
             },
@@ -223,6 +229,26 @@ describe('ZendureIotDriver', () => {
         const reply = sent.find(s => s.topic === 'iot/2Qe7C9/AbCd1234/time-sync/reply');
         expect(reply?.body).to.include({ messageId: 10, timestamp: Math.floor(t / 1000) });
         expect(String(reply?.body.zoneOffset)).to.match(/^[+-]\d\d:\d\d$/);
+    });
+
+    it('warns once when the device reports but never answers the requests', () => {
+        for (let i = 0; i < 25; i++) {
+            report({ properties: { electricLevel: 53 } });
+            driver.status();
+            clock.tick(5_000);
+        }
+        const hits = warns.filter(w => w.includes('does not answer'));
+        expect(hits).to.have.length(1);
+        expect(hits[0]).to.include('iot/2Qe7C9/AbCd1234/properties/read');
+    });
+
+    it('does not warn when the device answers', () => {
+        for (let i = 0; i < 25; i++) {
+            report({ properties: { electricLevel: 53, ...(i === 2 ? { acMode: 2, outputLimit: 0 } : {}) } });
+            driver.status();
+            clock.tick(5_000);
+        }
+        expect(warns.filter(w => w.includes('does not answer'))).to.have.length(0);
     });
 
     it('counts a device without reports for 2 minutes as offline', () => {
