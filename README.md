@@ -178,7 +178,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.4.1 (2026-12-07)
 
 - (Schimi1983) Zendure own broker: every message of the device is processed - the answer to "get all values" comes as several messages at once and only the last one was read, so devices (e.g. Hyper 2000) could stay yellow.
 - (Schimi1983) Settings: a red note shows when the instance is not running - the device list and "Find grid meter" need the running instance.
@@ -206,10 +206,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 ### 0.3.3 (2026-12-04)
 
 - (Schimi1983) Object names in all 11 languages (object check of the repository review).
-
-### 0.3.2 (2026-12-04)
-
-- (Schimi1983) Object tree: `devices` is a folder, each battery a device, `packs` a folder (ioBroker object hierarchy); evcc capacity has role value.energy.
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
