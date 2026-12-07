@@ -21,8 +21,11 @@ __export(stateCache_exports, {
   StateCache: () => StateCache
 });
 module.exports = __toCommonJS(stateCache_exports);
+const MAX_QUEUE = 50;
 class StateCache {
   states = /* @__PURE__ */ new Map();
+  /** States whose every update is kept until drained (see queue). */
+  queues = /* @__PURE__ */ new Map();
   /**
    * Stores a state (from the initial read or a stateChange event).
    *
@@ -34,7 +37,39 @@ class StateCache {
       this.states.delete(id);
       return;
     }
-    this.states.set(id, { val: state.val, ts: state.ts, lc: state.lc, ack: state.ack });
+    const entry = { val: state.val, ts: state.ts, lc: state.lc, ack: state.ack };
+    this.states.set(id, entry);
+    const q = this.queues.get(id);
+    if (q) {
+      q.push(entry);
+      if (q.length > MAX_QUEUE) {
+        q.shift();
+      }
+    }
+  }
+  /**
+   * Keeps every update of a state, not only the latest. Needed where several values arrive in the same moment
+   * on one state, e.g. a Zendure device answers "getAll" with several MQTT messages on the same topic in a few
+   * milliseconds - the cycle (2-5 s) would see only the last one.
+   *
+   * @param id full state id
+   */
+  queue(id) {
+    if (!this.queues.has(id)) {
+      this.queues.set(id, []);
+    }
+  }
+  /**
+   * @param id full state id registered with queue()
+   * @returns the updates since the last call, oldest first
+   */
+  drain(id) {
+    const q = this.queues.get(id);
+    if (!(q == null ? void 0 : q.length)) {
+      return [];
+    }
+    this.queues.set(id, []);
+    return q;
   }
   /**
    * Notes an own write right away. The stateChange event follows later; without this the next cycle (2 s) could

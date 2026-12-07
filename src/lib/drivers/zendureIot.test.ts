@@ -251,6 +251,21 @@ describe('ZendureIotDriver', () => {
         expect(warns.filter(w => w.includes('does not answer'))).to.have.length(0);
     });
 
+    it('takes every message of the getAll answer, not only the last one', () => {
+        // The device answers getAll with several messages on the same topic within milliseconds.
+        let seen: ReadonlyMap<string, unknown> | undefined;
+        driver.onProperties(p => (seen = p));
+        report({ properties: { packNum: 1 }, packData: [{ sn: 'PACK1' }] });
+        report({ properties: { acMode: 2, outputLimit: 0, inputLimit: 0, electricLevel: 53, smartMode: 1 } });
+        report({ properties: {}, packData: [{ sn: 'PACK1', totalVol: 4940 }] });
+        const s = driver.status();
+        expect(s.online).to.equal(true);
+        expect(seen?.get('acMode')).to.equal(2);
+        expect(seen?.get('outputLimit')).to.equal(0);
+        expect(driver.reportedPacks()).to.deep.equal(['PACK1']);
+        expect(warns.filter(w => w.includes('does not answer'))).to.have.length(0);
+    });
+
     it('counts a device without reports for 2 minutes as offline', () => {
         report({ properties: { acMode: 2, electricLevel: 50, smartMode: 1 } });
         expect(driver.status().online).to.equal(true);

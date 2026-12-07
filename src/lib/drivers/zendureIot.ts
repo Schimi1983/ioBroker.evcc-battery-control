@@ -326,6 +326,7 @@ export class ZendureIotBridge {
         private readonly steps: PowerSteps = DEFAULT_STEPS,
     ) {
         this.virtualBase = `${VIRTUAL}.${t.instance.replace('.', '_')}.${t.productKey}`;
+        io.cache.queue(reportStateId(t));
     }
 
     /** @returns the real states to subscribe */
@@ -353,10 +354,17 @@ export class ZendureIotBridge {
      */
     public sync(now: number): void {
         const c = this.io.cache;
-        const rep = c.get(reportStateId(this.t));
-        if (rep && rep.ts > this.lastReportTs && typeof rep.val === 'string') {
-            this.lastReportTs = rep.ts;
-            this.onReport(rep.val, now);
+        const repId = reportStateId(this.t);
+        // Every report counts: the answer to getAll comes as several messages on the same topic within a few
+        // milliseconds (packs first, then the main values) - reading only the latest value lost the main values.
+        const queued = c.drain(repId);
+        const rep = c.get(repId);
+        const reports = queued.length ? queued : rep && rep.ts > this.lastReportTs ? [rep] : [];
+        for (const r of reports) {
+            if (typeof r.val === 'string') {
+                this.lastReportTs = Math.max(this.lastReportTs, r.ts);
+                this.onReport(r.val, now);
+            }
         }
         const ts = c.get(timeSyncStateId(this.t));
         if (ts && ts.ts > this.lastTimeSyncTs) {
@@ -629,7 +637,7 @@ export class ZendureIotBridge {
             this.noAnswerReported = true;
             this.io.log.warn(
                 `iotNoAnswer_${this.name}`,
-                `${this.name}: the device sends reports, but does not answer the requests of the adapter - the commands do not reach it. Check with an MQTT tool that iot/${this.t.productKey}/${this.t.deviceId}/properties/read arrives as plain JSON {"properties":["getAll"]}; with the MQTT adapter as client, the option to send state objects must be off.`,
+                `${this.name}: the device sends reports, but does not answer the requests of the adapter (no acMode/outputLimit after getAll). Check with an MQTT tool that iot/${this.t.productKey}/${this.t.deviceId}/properties/read arrives as plain JSON {"properties":["getAll"]}; with the MQTT adapter as client, the option to send state objects must be off.`,
             );
         }
     }

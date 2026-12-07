@@ -180,6 +180,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 -->
 ### **WORK IN PROGRESS**
 
+- (Schimi1983) Zendure own broker: every message of the device is processed - the answer to "get all values" comes as several messages at once and only the last one was read, so devices (e.g. Hyper 2000) could stay yellow.
 - (Schimi1983) Settings: a red note shows when the instance is not running - the device list and "Find grid meter" need the running instance.
 - (Schimi1983) Zendure own broker: warning when the device reports, but does not answer the requests of the adapter (commands do not reach it).
 - (Schimi1983) Settings: the checkbox "Active" is now "Control this battery" at the top of each battery (it looked like it belonged to the IP address); if all batteries are switched off, the log names them instead of "no battery configured".

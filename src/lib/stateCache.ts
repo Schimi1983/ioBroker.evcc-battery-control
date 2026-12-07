@@ -1,3 +1,6 @@
+/** Updates kept per queued state at most. */
+const MAX_QUEUE = 50;
+
 /** A cached foreign state. */
 export interface CachedState {
     val: ioBroker.StateValue;
@@ -15,6 +18,8 @@ export interface CachedState {
  */
 export class StateCache {
     private readonly states = new Map<string, CachedState>();
+    /** States whose every update is kept until drained (see queue). */
+    private readonly queues = new Map<string, CachedState[]>();
 
     /**
      * Stores a state (from the initial read or a stateChange event).
@@ -27,7 +32,42 @@ export class StateCache {
             this.states.delete(id);
             return;
         }
-        this.states.set(id, { val: state.val, ts: state.ts, lc: state.lc, ack: state.ack });
+        const entry = { val: state.val, ts: state.ts, lc: state.lc, ack: state.ack };
+        this.states.set(id, entry);
+        const q = this.queues.get(id);
+        if (q) {
+            q.push(entry);
+            // Bounded: a reader that stops draining must not grow memory without end.
+            if (q.length > MAX_QUEUE) {
+                q.shift();
+            }
+        }
+    }
+
+    /**
+     * Keeps every update of a state, not only the latest. Needed where several values arrive in the same moment
+     * on one state, e.g. a Zendure device answers "getAll" with several MQTT messages on the same topic in a few
+     * milliseconds - the cycle (2-5 s) would see only the last one.
+     *
+     * @param id full state id
+     */
+    public queue(id: string): void {
+        if (!this.queues.has(id)) {
+            this.queues.set(id, []);
+        }
+    }
+
+    /**
+     * @param id full state id registered with queue()
+     * @returns the updates since the last call, oldest first
+     */
+    public drain(id: string): CachedState[] {
+        const q = this.queues.get(id);
+        if (!q?.length) {
+            return [];
+        }
+        this.queues.set(id, []);
+        return q;
     }
 
     /**
