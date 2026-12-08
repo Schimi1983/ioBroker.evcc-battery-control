@@ -235,7 +235,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.5.2 (2026-12-08)
 
 - (Schimi1983) External watchdog: `info.heartbeat` (time of the last control cycle) and `info.failsafe` (MQTT messages that set every battery to 0 W, built from all battery types), with an example in the README.
 - (Schimi1983) Fronius GEN24 template: warning when the revert timeout `InOutWRte_RvrtTms` is 0.
@@ -268,12 +268,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 
 - (Schimi1983) Settings: the new button **Find grid meter** enters a Tibber Pulse (local), smart meter reading head or Shelly 3EM; an empty grid field and evcc instance are filled in when only one is found.
 - (Schimi1983) Settings: the evcc list found no evcc instance since 0.1.0 (the folder below the MQTT instance was not searched).
-
-### 0.3.5 (2026-12-05)
-
-- (Schimi1983) Batteries removed from the settings are deleted again (since 0.3.2 they were kept); states with settings of other adapters (history, alias) are never deleted, a warning tells you.
-- (Schimi1983) Object ids: pack serials and device values only with plain characters; battery names that differ only in case get a number.
-- (Schimi1983) German manual moved to doc/de (ioBroker documentation rules).
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 

@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "evcc-battery-control",
-    "version": "0.5.1",
+    "version": "0.5.2",
     "news": {
+      "0.5.2": {
+        "en": "External watchdog: `info.heartbeat` (time of the last control cycle) and `info.failsafe` (MQTT messages that set every battery to 0 W, built from all battery types), with an example in the README.\nFronius GEN24 template: warning when the revert timeout `InOutWRte_RvrtTms` is 0.",
+        "de": "Externer Watchdog: `info.heartbeat` (Zeit des letzten Steuerzyklus) und `info.failsafe` (MQTT-Nachrichten, die alle Akkus auf 0 W setzen), mit einem Beispiel in der README-Datei.\nFronius GEN24-Vorlage: Warnung, wenn das Revert-Timeout 0 ist.",
+        "ru": "Внешний контрольный орган: `info.heartbeat` (время последнего цикла управления) и `info.failsafe` (сообщения MQTT, устанавливающие мощность каждой батареи на 0 Вт, собранные для всех типов батарей); пример приведен в README.\nШаблон Fronius GEN24: предупреждение, когда тайм-аут возврата `inOutWrte_RVRTTMS` равен 0.",
+        "pt": "Vigilância externa: `info.heartbeat` (hora do último ciclo de controle) e `info.failsafe` (mensagens MQTT que definem cada bateria para 0 W, com todos os tipos), com um exemplo no README.\nModelo Fronius GEN24: aviso quando o tempo limite `inOutWrte_rvrttms` é 0.",
+        "nl": "Externe waakhond: `info.heartbeat` (tijdstip van de laatste controlecyclus) en `info.failsafe` (MQTT-berichten die elke batterij op 0 W zetten, gebaseerd op alle soorten batterijen), met een voorbeeld in de README.\nFronius GEN24-sjabloon: waarschuwing wanneer de terugkeertime-out `InOutWrte_rvrttms` 0 is.",
+        "fr": "Surveillance externe : « info.heartbeat » (heure du dernier cycle de contrôle) et « info.failsafe » (messages MQTT réglant chaque pile à 0 W, tous types de piles confondus), avec un exemple dans le README.\nModèle Fronius GEN24 : alerte lorsque le délai de retour `InoutWrte_RVRTTMs` est égal à 0.",
+        "it": "Watchdog esterno: `info.heartbeat` (ora dell'ultimo ciclo di controllo) e `info.failsafe` (messaggi MQTT che impostano ogni batteria a 0 W), con un esempio nel README.\nModello Fronius GEN24: avviso se il timeout `InoutWRTE_RVRTTMS` è 0.",
+        "es": "Control externo: `info.heartbeat` (hora del último ciclo de control) e `info.failsafe` (mensajes MQTT que ponen cada batería en 0 W, con todos los tipos de pilas), con un ejemplo en el README.\nPlantilla Fronius GEN24: aviso cuando el tiempo de espera de reversión `InOutWRTE_RVRTTMS` es 0.",
+        "pl": "Zewnętrzny nadzór: `info.heartbeat` (czas ostatniego cyklu kontrolnego) i `info.failsafe` (komunikaty MQTT, które ustawiają każdą baterię na 0 W, zbudowane ze wszystkich typów baterii), z przykładem w README.\nSzablon Fronius GEN24: ostrzeżenie, gdy limit czasu cofania `InOutWrte_RVRTTMS` wynosi 0.",
+        "uk": "Зовнішній сторожовий пед: `info.heartbeat` (час останнього циклу управління) та `info.failsafe` (повідомлення MQTT, які встановлюють кожен акумулятор на 0 Вт, побудований з усіх типів акумуляторів), із прикладом у README.\nШаблон Fronius GEN24: попередження, коли тайм-аут повернення `inoutWrte_RVRTTMS` дорівнює 0.",
+        "zh-cn": "外部监视程序：“info.heartbeat”（最后一个控制周期的时间）和 “info.failsafe”（将所有电池类型设置为 0 W 的 MQTT 消息），自述文件中有示例。\nFronius GEN24 模板：当还原超时 `inoutWrte_rvrtms` 为 0 时发出警告。"
+      },
       "0.5.1": {
         "en": "Fixed: batteries with separate charge and discharge setpoints and regular re-write (e.g. Fronius GEN24 template) briefly stopped every 30 s.",
         "de": "Behoben: Akkus mit separatem Lade- und Entladewert und regelmäßigem Umschreiben (z. B. Fronius GEN24-Vorlage) stoppten kurz alle 30 s.",
@@ -80,19 +93,6 @@
         "pl": "Własny broker: poniżej 100 W wysyłane są tylko wartości rozładowania 30/60/90/100 W, jedyne, które bierze oprogramowanie układowe (maxclaudi).",
         "uk": "Власний брокер: нижче 100 Вт надсилаються тільки значення розряду 30/60/90/100 Вт, єдині забирає прошивка (maxclaudi).",
         "zh-cn": "自有经纪商：低于 100 W 时，仅发送放电值 30/60/90/100 W，固件仅发送放电值（maxclaudi）。"
-      },
-      "0.3.3": {
-        "en": "Object names in all 11 languages (object check of the repository review).",
-        "de": "Objektnamen in allen 11 Sprachen (Objektcheck des Repositorys).",
-        "ru": "Имена объектов на всех 11 языках (проверка объектов при проверке репозитория).",
-        "pt": "Nomes de objetos em 11 idiomas (revisão do repositório).",
-        "nl": "Objectnamen in alle 11 talen (objectcontrole van de beoordeling van de repository).",
-        "fr": "Des noms d'objets dans les 11 langues (vérification des objets dans le dépôt).",
-        "it": "Nomi degli oggetti in tutte le 11 lingue (revisione del repository).",
-        "es": "Nombres de objetos en los 11 idiomas (revisión de objetos del repositorio).",
-        "pl": "Nazwy obiektów we wszystkich 11 językach (sprawdzenie obiektu przeglądu repozytorium).",
-        "uk": "Назви об'єктів на всіх 11 мовах (перевірка об'єкта рецензування репозиторію).",
-        "zh-cn": "所有 11 种语言的对象名称（存储库查看的对象检查）。"
       }
     },
     "titleLang": {
