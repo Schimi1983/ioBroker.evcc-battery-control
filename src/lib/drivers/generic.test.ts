@@ -26,9 +26,16 @@ const cfg: GenericDeviceConfig = {
 /**
  * @param soc state of charge
  * @param powerW measured power
+ * @param extra settings that differ from the default
+ * @param writes collects every write of the driver
  * @returns a driver with these values
  */
-function driverWith(soc: number, powerW: number): GenericDriver {
+function driverWith(
+    soc: number,
+    powerW: number,
+    extra: Partial<GenericDeviceConfig> = {},
+    writes: [string, unknown][] = [],
+): GenericDriver {
     const cache = new StateCache();
     const t = Date.now();
     cache.update('b.0.soc', { val: soc, ts: t, lc: t, ack: true, from: 'test', q: 0 });
@@ -36,9 +43,12 @@ function driverWith(soc: number, powerW: number): GenericDriver {
     const io: ControlIo = {
         cache,
         log: { info: () => undefined, debug: () => undefined, warn: () => undefined },
-        write: (id, val) => cache.setLocal(id, val),
+        write: (id, val) => {
+            writes.push([id, val]);
+            cache.setLocal(id, val);
+        },
     };
-    return new GenericDriver(cfg, io, DEFAULT_PARAMS);
+    return new GenericDriver({ ...cfg, ...extra }, io, DEFAULT_PARAMS);
 }
 
 describe('GenericDriver', () => {
@@ -63,5 +73,48 @@ describe('GenericDriver', () => {
     it('writes the signed setpoint', () => {
         const d = driverWith(50, 0);
         expect(d.apply(-500, false).appliedW).to.equal(-500);
+    });
+
+    it('writes percent of the reference power and reads it back as watts', () => {
+        const writes: [string, unknown][] = [];
+        const d = driverWith(
+            50,
+            0,
+            {
+                setpointMode: 'split',
+                setpointId: '',
+                chargeId: 'b.0.in',
+                dischargeId: 'b.0.out',
+                setpointUnit: 'percent',
+                setpointRefW: 5000,
+            },
+            writes,
+        );
+        expect(d.apply(1250, true).appliedW).to.equal(1250);
+        expect(writes).to.deep.include(['b.0.in', 25]);
+        expect(d.currentPowerW()).to.equal(0); // measured power wins over the setpoint
+    });
+
+    it('writes the same setpoint again after rewriteSec', () => {
+        const writes: [string, unknown][] = [];
+        const d = driverWith(50, 0, { rewriteSec: 30 }, writes);
+        d.apply(-500, false);
+        const n = writes.length;
+        d.apply(-500, false);
+        expect(writes.length).to.equal(n); // unchanged, not yet due
+        const realNow = Date.now;
+        try {
+            Date.now = () => realNow() + 31_000;
+            d.apply(-500, false);
+        } finally {
+            Date.now = realNow;
+        }
+        expect(writes.length).to.equal(n + 1);
+        expect(writes[writes.length - 1]).to.deep.equal(['b.0.set', -500]);
+    });
+
+    it('takes the priority from the settings (default normal)', () => {
+        expect(driverWith(50, 0).priority).to.equal(2);
+        expect(driverWith(50, 0, { priority: 1 }).priority).to.equal(1);
     });
 });

@@ -1,5 +1,5 @@
 import { parseCapacityWh } from '../capacity';
-import type { GenericDeviceConfig } from '../config';
+import { type GenericDeviceConfig, normPriority } from '../config';
 import type { ControlParams } from '../params';
 import type { ControlIo } from '../stateCache';
 import type { ApplyResult, DeviceStatus } from '../types';
@@ -12,12 +12,15 @@ import type { BatteryDriver } from './driver';
  */
 export class GenericDriver implements BatteryDriver {
     public readonly name: string;
+    public readonly priority: number;
     public readonly hwChargeW: number;
     public readonly hwDischargeW: number;
     public appliedW = 0;
 
     /** Failure detection: since when a power other than 0 W is set (0 = at 0 W). */
     private activeSince = 0;
+    /** Time of the last write [ms], for the regular re-write. */
+    private lastWriteMs = 0;
 
     /** @inheritdoc */
     public readonly capacityWh: number;
@@ -33,9 +36,44 @@ export class GenericDriver implements BatteryDriver {
         private readonly params: ControlParams,
     ) {
         this.name = cfg.name;
+        this.priority = normPriority(cfg.priority);
         this.hwChargeW = Math.max(0, cfg.maxChargeW || 0);
         this.hwDischargeW = Math.max(0, cfg.maxDischargeW || 0);
         this.capacityWh = parseCapacityWh(cfg.capacity, cfg.capacityUnit);
+    }
+
+    /** Power that corresponds to 100 % when the setpoint is a percentage, 0 when it is in watts. */
+    private get refW(): number {
+        return this.cfg.setpointUnit === 'percent' && (this.cfg.setpointRefW ?? 0) > 0
+            ? Number(this.cfg.setpointRefW)
+            : 0;
+    }
+
+    /**
+     * @param w power [W]
+     * @returns the value to write: watts, or percent of refW (0.1 % steps) for e.g. SunSpec InWRte/OutWRte
+     */
+    private toDevice(w: number): number {
+        return this.refW ? Math.round((w / this.refW) * 1000) / 10 : w;
+    }
+
+    /**
+     * @param v value as read from the setpoint state
+     * @returns power [W] (rounded)
+     */
+    private fromDevice(v: number): number {
+        return this.refW ? Math.round((v / 100) * this.refW) : v;
+    }
+
+    /**
+     * Writes a setpoint state in device units.
+     *
+     * @param id state id
+     * @param w power [W]
+     */
+    private write(id: string, w: number): void {
+        this.io.write(id, this.toDevice(w));
+        this.lastWriteMs = Date.now();
     }
 
     /** True for one setpoint with sign, false for separate charge/discharge states. */
@@ -119,10 +157,13 @@ export class GenericDriver implements BatteryDriver {
         }
         const c = this.io.cache;
         if (this.signed) {
-            const v = c.num(this.cfg.setpointId, 0);
+            const v = this.fromDevice(c.num(this.cfg.setpointId, 0));
             return this.cfg.setpointInvert ? -v : v;
         }
-        return Math.abs(c.num(this.cfg.chargeId, 0)) - Math.abs(c.num(this.cfg.dischargeId, 0));
+        return (
+            Math.abs(this.fromDevice(c.num(this.cfg.chargeId, 0))) -
+            Math.abs(this.fromDevice(c.num(this.cfg.dischargeId, 0)))
+        );
     }
 
     /** @inheritdoc */
@@ -146,17 +187,26 @@ export class GenericDriver implements BatteryDriver {
         const w = Math.round(targetW);
         const c = this.io.cache;
         const threshold = this.params.writeThresholdW;
+        // Devices with a revert timeout (e.g. SunSpec storage control) fall back on their own after it; writing the
+        // same value again in time keeps them under control, and they still fall back if this adapter stops.
+        const rewrite =
+            (this.cfg.rewriteSec ?? 0) > 0 && Date.now() - this.lastWriteMs >= (this.cfg.rewriteSec ?? 0) * 1000;
         // Same write rule as for Zendure: stop, start from 0 W and fixed targets always go through, small
         // changes in free control are skipped to keep the write load low.
         const needsWrite = (current: number, wanted: number): boolean =>
+            rewrite ||
             !Number.isFinite(current) ||
             (current !== wanted && (wanted === 0 || current === 0 || fixed || Math.abs(wanted - current) >= threshold));
+        const read = (id: string): number => {
+            const raw = c.num(id, NaN);
+            return Number.isFinite(raw) ? this.fromDevice(raw) : NaN;
+        };
 
         if (this.signed) {
-            const raw = c.num(this.cfg.setpointId, NaN);
+            const raw = read(this.cfg.setpointId);
             const current = Number.isFinite(raw) ? (this.cfg.setpointInvert ? -raw : raw) : NaN;
             if (needsWrite(current, w)) {
-                this.io.write(this.cfg.setpointId, this.cfg.setpointInvert ? -w : w);
+                this.write(this.cfg.setpointId, this.cfg.setpointInvert ? -w : w);
                 this.appliedW = w;
             } else {
                 this.appliedW = Number.isFinite(current) ? current : w;
@@ -166,17 +216,17 @@ export class GenericDriver implements BatteryDriver {
 
         const charge = Math.max(0, w);
         const discharge = Math.max(0, -w);
-        const curCharge = c.num(this.cfg.chargeId, NaN);
-        const curDischarge = c.num(this.cfg.dischargeId, NaN);
+        const curCharge = read(this.cfg.chargeId);
+        const curDischarge = read(this.cfg.dischargeId);
         // The direction that is not used goes to 0 W first, so the device never gets both at once.
         if (charge > 0 ? needsWrite(curDischarge, 0) : needsWrite(curCharge, 0)) {
-            this.io.write(charge > 0 ? this.cfg.dischargeId : this.cfg.chargeId, 0);
+            this.write(charge > 0 ? this.cfg.dischargeId : this.cfg.chargeId, 0);
         }
         const id = charge > 0 ? this.cfg.chargeId : this.cfg.dischargeId;
         const current = charge > 0 ? curCharge : curDischarge;
         const wanted = charge > 0 ? charge : discharge;
         if (needsWrite(current, wanted)) {
-            this.io.write(id, wanted);
+            this.write(id, wanted);
             this.appliedW = w;
         } else {
             const held = Number.isFinite(current) ? current : wanted;
@@ -188,10 +238,10 @@ export class GenericDriver implements BatteryDriver {
     /** @inheritdoc */
     public zero(): void {
         if (this.signed) {
-            this.io.write(this.cfg.setpointId, 0);
+            this.write(this.cfg.setpointId, 0);
         } else {
-            this.io.write(this.cfg.chargeId, 0);
-            this.io.write(this.cfg.dischargeId, 0);
+            this.write(this.cfg.chargeId, 0);
+            this.write(this.cfg.dischargeId, 0);
         }
         this.appliedW = 0;
     }

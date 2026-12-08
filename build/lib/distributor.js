@@ -32,9 +32,60 @@ class Distributor {
   /**
    * @param totalW total power (+ charge / − discharge)
    * @param status status of the devices (same order as the devices)
+   * @param priorities priority per device (1 = first, 2 = normal, 3 = last); missing or all equal = no priority
    * @returns power per device (+ charge / − discharge); failed, full or empty devices get 0
    */
-  distribute(totalW, status) {
+  distribute(totalW, status, priorities) {
+    if (priorities && status.length > 1 && new Set(priorities.slice(0, status.length)).size > 1) {
+      return this.byPriority(totalW, status, priorities);
+    }
+    return this.balanced(totalW, status);
+  }
+  /**
+   * Priority: the batteries of the first group take what they can, only the rest goes to the next group - e.g.
+   * a home battery first, an additional one only when the first is full (charging) or empty (discharging), or
+   * when the power exceeds what the first can do. Within a group proportional to what each can do.
+   *
+   * @param totalW total power (+ charge / − discharge)
+   * @param status device status
+   * @param priorities priority per device
+   * @returns power per device
+   */
+  byPriority(totalW, status, priorities) {
+    const target = new Array(status.length).fill(0);
+    if (totalW === 0) {
+      return target;
+    }
+    const charging = totalW > 0;
+    const direction = charging ? 1 : -1;
+    const possible = (i) => {
+      const st = status[i];
+      return st ? charging ? st.canChargeW : st.canDischargeW : 0;
+    };
+    let rest = Math.abs(totalW);
+    for (const p of [...new Set(priorities)].sort((a, b) => a - b)) {
+      const group = status.map((_, i) => i).filter((i) => priorities[i] === p && possible(i) > 0);
+      const cap = group.reduce((sum, i) => sum + possible(i), 0);
+      if (rest <= 0.5 || cap <= 0) {
+        continue;
+      }
+      const take = Math.min(rest, cap);
+      for (const i of group) {
+        target[i] = take * possible(i) / cap;
+      }
+      rest -= take;
+    }
+    this.active = 0;
+    return target.map((v) => Math.round(v * direction) || 0);
+  }
+  /**
+   * SoC balancing with staging (no priorities).
+   *
+   * @param totalW total power (+ charge / − discharge)
+   * @param status device status
+   * @returns power per device
+   */
+  balanced(totalW, status) {
     const n = status.length;
     const target = new Array(n).fill(0);
     if (totalW === 0 || n === 0) {

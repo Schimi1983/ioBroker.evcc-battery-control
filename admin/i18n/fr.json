@@ -118,5 +118,18 @@
     "help_chargeStepW": "Uniquement pour les appareils sur un propre broker : la puissance de charge est arrondie vers le bas à ce pas (ace 1500 : 100)",
     "label_dischargeStepW": "Pas de décharge (W)",
     "help_dischargeStepW": "Uniquement pour les appareils sur un propre broker : la puissance de décharge est arrondie vers le haut à ce pas (à partir de 100 W ; en dessous, l'appareil n'accepte que 30, 60, 90 et 100 W)",
-    "text_notRunning": "L'instance ne tourne pas. Démarrez-la d'abord (▶ en haut) - ce n'est qu'ensuite que vos appareils sont trouvés et que la liste des appareils et le bouton « Rechercher le compteur réseau » fonctionnent."
+    "text_notRunning": "L'instance ne tourne pas. Démarrez-la d'abord (▶ en haut) - ce n'est qu'ensuite que vos appareils sont trouvés et que la liste des appareils et le bouton « Rechercher le compteur réseau » fonctionnent.",
+    "label_priority": "Priorité",
+    "help_priority": "Les batteries « en premier » reçoivent la puissance d'abord, les suivantes seulement le reste - p. ex. quand la première est pleine ou vide. Toutes égales = équilibrage selon l'état de charge.",
+    "opt_prio1": "en premier",
+    "opt_prio2": "normale",
+    "opt_prio3": "en dernier",
+    "label_setpointUnit": "Unité de la consigne",
+    "help_setpointUnit": "Watts, ou pourcentage d'une puissance de référence (p. ex. Fronius GEN24 InWRte/OutWRte)",
+    "opt_unitW": "Watts (W)",
+    "opt_unitPercent": "Pourcentage (%)",
+    "label_setpointRefW": "100 % correspondent à (W)",
+    "help_setpointRefW": "p. ex. la puissance de charge maximale de l'onduleur (Fronius : WChaMax)",
+    "label_rewriteSec": "Réécrire toutes les (s)",
+    "help_rewriteSec": "0 = uniquement en cas de changement. Pour les appareils qui reviennent à leur propre régulation après un délai (p. ex. Fronius InOutWRte_RvrtTms) : régler plus court que ce délai."
 }

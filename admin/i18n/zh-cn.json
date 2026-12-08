@@ -118,5 +118,18 @@
     "help_chargeStepW": "仅适用于连接自有代理的设备：充电功率向下取整到此步长（ace 1500：100）",
     "label_dischargeStepW": "放电步长 (W)",
     "help_dischargeStepW": "仅适用于连接自有代理的设备：放电功率向上取整到此步长（100 W 及以上；低于此值时设备只接受 30、60、90 和 100 W）",
-    "text_notRunning": "实例未运行。请先启动它（顶部的 ▶）——只有这样才能找到您的设备，设备列表和“查找电网电表”按钮才能使用。"
+    "text_notRunning": "实例未运行。请先启动它（顶部的 ▶）——只有这样才能找到您的设备，设备列表和“查找电网电表”按钮才能使用。",
+    "label_priority": "优先级",
+    "help_priority": "“优先”的电池先获得功率，后续电池只获得剩余部分——例如当第一个已满或已空时。全部相同 = 按电量均衡。",
+    "opt_prio1": "优先",
+    "opt_prio2": "普通",
+    "opt_prio3": "最后",
+    "label_setpointUnit": "设定值单位",
+    "help_setpointUnit": "瓦特，或参考功率的百分比（例如 Fronius GEN24 InWRte/OutWRte）",
+    "opt_unitW": "瓦特 (W)",
+    "opt_unitPercent": "百分比 (%)",
+    "label_setpointRefW": "100% 对应 (W)",
+    "help_setpointRefW": "例如逆变器的最大充电功率（Fronius：WChaMax）",
+    "label_rewriteSec": "每隔多少秒重新写入 (s)",
+    "help_rewriteSec": "0 = 仅在变化时写入。对于超时后会回到自身控制的设备（例如 Fronius InOutWRte_RvrtTms）：设置为短于该超时。"
 }

@@ -27,20 +27,26 @@ __export(directionTest_exports, {
   testWrites: () => testWrites
 });
 module.exports = __toCommonJS(directionTest_exports);
+function toDevice(cfg, w) {
+  var _a;
+  const ref = cfg.setpointUnit === "percent" && ((_a = cfg.setpointRefW) != null ? _a : 0) > 0 ? Number(cfg.setpointRefW) : 0;
+  return ref ? Math.round(w / ref * 1e3) / 10 : w;
+}
 const TEST_POWER_W = 100;
 const TEST_DURATION_MS = 3e4;
 const TEST_REACTION_W = 30;
 function testWrites(cfg, direction) {
   const w = direction === "charge" ? TEST_POWER_W : -TEST_POWER_W;
   if (cfg.setpointMode === "signed") {
-    return [[cfg.setpointId, cfg.setpointInvert ? -w : w]];
+    return [[cfg.setpointId, toDevice(cfg, cfg.setpointInvert ? -w : w)]];
   }
+  const p = toDevice(cfg, TEST_POWER_W);
   return direction === "charge" ? [
     [cfg.dischargeId, 0],
-    [cfg.chargeId, TEST_POWER_W]
+    [cfg.chargeId, p]
   ] : [
     [cfg.chargeId, 0],
-    [cfg.dischargeId, TEST_POWER_W]
+    [cfg.dischargeId, p]
   ];
 }
 function stopWrites(cfg) {

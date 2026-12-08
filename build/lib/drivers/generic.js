@@ -22,6 +22,7 @@ __export(generic_exports, {
 });
 module.exports = __toCommonJS(generic_exports);
 var import_capacity = require("../capacity");
+var import_config = require("../config");
 class GenericDriver {
   /**
    * @param cfg device configuration
@@ -33,18 +34,51 @@ class GenericDriver {
     this.io = io;
     this.params = params;
     this.name = cfg.name;
+    this.priority = (0, import_config.normPriority)(cfg.priority);
     this.hwChargeW = Math.max(0, cfg.maxChargeW || 0);
     this.hwDischargeW = Math.max(0, cfg.maxDischargeW || 0);
     this.capacityWh = (0, import_capacity.parseCapacityWh)(cfg.capacity, cfg.capacityUnit);
   }
   name;
+  priority;
   hwChargeW;
   hwDischargeW;
   appliedW = 0;
   /** Failure detection: since when a power other than 0 W is set (0 = at 0 W). */
   activeSince = 0;
+  /** Time of the last write [ms], for the regular re-write. */
+  lastWriteMs = 0;
   /** @inheritdoc */
   capacityWh;
+  /** Power that corresponds to 100 % when the setpoint is a percentage, 0 when it is in watts. */
+  get refW() {
+    var _a;
+    return this.cfg.setpointUnit === "percent" && ((_a = this.cfg.setpointRefW) != null ? _a : 0) > 0 ? Number(this.cfg.setpointRefW) : 0;
+  }
+  /**
+   * @param w power [W]
+   * @returns the value to write: watts, or percent of refW (0.1 % steps) for e.g. SunSpec InWRte/OutWRte
+   */
+  toDevice(w) {
+    return this.refW ? Math.round(w / this.refW * 1e3) / 10 : w;
+  }
+  /**
+   * @param v value as read from the setpoint state
+   * @returns power [W] (rounded)
+   */
+  fromDevice(v) {
+    return this.refW ? Math.round(v / 100 * this.refW) : v;
+  }
+  /**
+   * Writes a setpoint state in device units.
+   *
+   * @param id state id
+   * @param w power [W]
+   */
+  write(id, w) {
+    this.io.write(id, this.toDevice(w));
+    this.lastWriteMs = Date.now();
+  }
   /** True for one setpoint with sign, false for separate charge/discharge states. */
   get signed() {
     return this.cfg.setpointMode !== "split";
@@ -112,10 +146,10 @@ class GenericDriver {
     }
     const c = this.io.cache;
     if (this.signed) {
-      const v = c.num(this.cfg.setpointId, 0);
+      const v = this.fromDevice(c.num(this.cfg.setpointId, 0));
       return this.cfg.setpointInvert ? -v : v;
     }
-    return Math.abs(c.num(this.cfg.chargeId, 0)) - Math.abs(c.num(this.cfg.dischargeId, 0));
+    return Math.abs(this.fromDevice(c.num(this.cfg.chargeId, 0))) - Math.abs(this.fromDevice(c.num(this.cfg.dischargeId, 0)));
   }
   /** @inheritdoc */
   batteryPowerW() {
@@ -132,15 +166,21 @@ class GenericDriver {
   }
   /** @inheritdoc */
   apply(targetW, fixed) {
+    var _a, _b;
     const w = Math.round(targetW);
     const c = this.io.cache;
     const threshold = this.params.writeThresholdW;
-    const needsWrite = (current2, wanted2) => !Number.isFinite(current2) || current2 !== wanted2 && (wanted2 === 0 || current2 === 0 || fixed || Math.abs(wanted2 - current2) >= threshold);
+    const rewrite = ((_a = this.cfg.rewriteSec) != null ? _a : 0) > 0 && Date.now() - this.lastWriteMs >= ((_b = this.cfg.rewriteSec) != null ? _b : 0) * 1e3;
+    const needsWrite = (current2, wanted2) => rewrite || !Number.isFinite(current2) || current2 !== wanted2 && (wanted2 === 0 || current2 === 0 || fixed || Math.abs(wanted2 - current2) >= threshold);
+    const read = (id2) => {
+      const raw = c.num(id2, NaN);
+      return Number.isFinite(raw) ? this.fromDevice(raw) : NaN;
+    };
     if (this.signed) {
-      const raw = c.num(this.cfg.setpointId, NaN);
+      const raw = read(this.cfg.setpointId);
       const current2 = Number.isFinite(raw) ? this.cfg.setpointInvert ? -raw : raw : NaN;
       if (needsWrite(current2, w)) {
-        this.io.write(this.cfg.setpointId, this.cfg.setpointInvert ? -w : w);
+        this.write(this.cfg.setpointId, this.cfg.setpointInvert ? -w : w);
         this.appliedW = w;
       } else {
         this.appliedW = Number.isFinite(current2) ? current2 : w;
@@ -149,16 +189,16 @@ class GenericDriver {
     }
     const charge = Math.max(0, w);
     const discharge = Math.max(0, -w);
-    const curCharge = c.num(this.cfg.chargeId, NaN);
-    const curDischarge = c.num(this.cfg.dischargeId, NaN);
+    const curCharge = read(this.cfg.chargeId);
+    const curDischarge = read(this.cfg.dischargeId);
     if (charge > 0 ? needsWrite(curDischarge, 0) : needsWrite(curCharge, 0)) {
-      this.io.write(charge > 0 ? this.cfg.dischargeId : this.cfg.chargeId, 0);
+      this.write(charge > 0 ? this.cfg.dischargeId : this.cfg.chargeId, 0);
     }
     const id = charge > 0 ? this.cfg.chargeId : this.cfg.dischargeId;
     const current = charge > 0 ? curCharge : curDischarge;
     const wanted = charge > 0 ? charge : discharge;
     if (needsWrite(current, wanted)) {
-      this.io.write(id, wanted);
+      this.write(id, wanted);
       this.appliedW = w;
     } else {
       const held = Number.isFinite(current) ? current : wanted;
@@ -169,10 +209,10 @@ class GenericDriver {
   /** @inheritdoc */
   zero() {
     if (this.signed) {
-      this.io.write(this.cfg.setpointId, 0);
+      this.write(this.cfg.setpointId, 0);
     } else {
-      this.io.write(this.cfg.chargeId, 0);
-      this.io.write(this.cfg.dischargeId, 0);
+      this.write(this.cfg.chargeId, 0);
+      this.write(this.cfg.dischargeId, 0);
     }
     this.appliedW = 0;
   }

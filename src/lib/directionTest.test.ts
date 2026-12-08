@@ -40,6 +40,14 @@ describe('directionTest', () => {
         ]);
     });
 
+    it('writes percent of the reference power if asked', () => {
+        const pct: DirectionTestConfig = { ...split, setpointUnit: 'percent', setpointRefW: 5000 };
+        expect(testWrites(pct, 'charge')).to.deep.equal([
+            ['a.0.d', 0],
+            ['a.0.c', 2],
+        ]);
+    });
+
     it('reports a missing setpoint', () => {
         expect(missingSetpoint({ ...signed, setpointId: '' })).to.equal('result_testNoSetpoint');
         expect(missingSetpoint({ ...split, dischargeId: '' })).to.equal('result_testNoSetpoint');

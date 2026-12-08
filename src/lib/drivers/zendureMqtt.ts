@@ -1,6 +1,6 @@
 import { parseCapacityWh } from '../capacity';
 import * as http from 'node:http';
-import type { ZendureDeviceConfig } from '../config';
+import { normPriority, type ZendureDeviceConfig } from '../config';
 import type { ControlParams } from '../params';
 import type { ControlIo } from '../stateCache';
 import type { ApplyResult, DeviceDirection, DeviceInfo, DeviceStatus, PackInfo } from '../types';
@@ -181,6 +181,7 @@ function normalizeAcMode(val: string): typeof AC_INPUT | typeof AC_OUTPUT | null
  */
 export class ZendureMqttDriver implements BatteryDriver {
     public readonly name: string;
+    public readonly priority: number;
     public hwChargeW = DEFAULT_MAX_W;
     public hwDischargeW = DEFAULT_MAX_W;
     public appliedW = 0;
@@ -228,6 +229,7 @@ export class ZendureMqttDriver implements BatteryDriver {
         private readonly params: ControlParams,
     ) {
         this.name = cfg.name;
+        this.priority = normPriority(cfg.priority);
         this.id = buildIds(cfg.mqttBase, cfg.deviceId);
         this.capacityWh = parseCapacityWh(cfg.capacity, cfg.capacityUnit);
     }

@@ -333,7 +333,11 @@ class BatteryController {
    */
   applyAll(totalW, fixed, status) {
     var _a, _b;
-    const targets = this.distributor.distribute(totalW, status);
+    const targets = this.distributor.distribute(
+      totalW,
+      status,
+      this.drivers.map((d) => d.priority)
+    );
     const direction = Math.sign(totalW);
     const wanted = direction > 0 ? "charge" : "discharge";
     let sum = 0;

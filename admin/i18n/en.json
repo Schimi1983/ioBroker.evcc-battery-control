@@ -118,5 +118,18 @@
     "help_chargeStepW": "Only for devices on an own broker: the charge power is rounded down to this step (ace 1500: 100)",
     "label_dischargeStepW": "Discharge steps (W)",
     "help_dischargeStepW": "Only for devices on an own broker: the discharge power is rounded up to this step (above 100 W; below, the device only takes 30, 60, 90 and 100 W)",
-    "text_notRunning": "The instance is not running. Start it first (▶ at the top) - only then are your devices found and the device list and the button \"Find grid meter\" work."
+    "text_notRunning": "The instance is not running. Start it first (▶ at the top) - only then are your devices found and the device list and the button \"Find grid meter\" work.",
+    "label_priority": "Priority",
+    "help_priority": "Batteries with \"first\" take the power first; the next ones only get what is left, e.g. when the first is full or empty. All equal = balanced by state of charge.",
+    "opt_prio1": "first",
+    "opt_prio2": "normal",
+    "opt_prio3": "last",
+    "label_setpointUnit": "Setpoint unit",
+    "help_setpointUnit": "Watts, or percent of a reference power (e.g. Fronius GEN24 InWRte/OutWRte)",
+    "opt_unitW": "Watts (W)",
+    "opt_unitPercent": "Percent (%)",
+    "label_setpointRefW": "100 % equals (W)",
+    "help_setpointRefW": "e.g. the inverter's maximum charge power (Fronius: WChaMax)",
+    "label_rewriteSec": "Write again every (s)",
+    "help_rewriteSec": "0 = only on changes. For devices that fall back to their own control after a timeout (e.g. Fronius InOutWRte_RvrtTms): set shorter than that timeout."
 }

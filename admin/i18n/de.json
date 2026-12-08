@@ -118,5 +118,18 @@
     "help_chargeStepW": "Nur für Geräte am eigenen Broker: Die Ladeleistung wird auf diesen Schritt abgerundet (ace 1500: 100)",
     "label_dischargeStepW": "Entladeschritte (W)",
     "help_dischargeStepW": "Nur für Geräte am eigenen Broker: Die Entladeleistung wird auf diesen Schritt aufgerundet (ab 100 W; darunter nimmt das Gerät nur 30, 60, 90 und 100 W an)",
-    "text_notRunning": "Die Instanz läuft nicht. Bitte zuerst starten (▶ oben) – erst dann werden deine Geräte gefunden und die Geräteliste und der Knopf „Netzzähler suchen“ funktionieren."
+    "text_notRunning": "Die Instanz läuft nicht. Bitte zuerst starten (▶ oben) – erst dann werden deine Geräte gefunden und die Geräteliste und der Knopf „Netzzähler suchen“ funktionieren.",
+    "label_priority": "Vorrang",
+    "help_priority": "Akkus mit „zuerst“ bekommen die Leistung zuerst, die nächsten nur, was übrig bleibt – z. B. wenn der erste voll oder leer ist. Alle gleich = Ausgleich nach Ladestand.",
+    "opt_prio1": "zuerst",
+    "opt_prio2": "normal",
+    "opt_prio3": "zuletzt",
+    "label_setpointUnit": "Einheit des Sollwerts",
+    "help_setpointUnit": "Watt, oder Prozent einer Bezugsleistung (z. B. Fronius GEN24 InWRte/OutWRte)",
+    "opt_unitW": "Watt (W)",
+    "opt_unitPercent": "Prozent (%)",
+    "label_setpointRefW": "100 % entsprechen (W)",
+    "help_setpointRefW": "z. B. die maximale Ladeleistung des Wechselrichters (Fronius: WChaMax)",
+    "label_rewriteSec": "Erneut schreiben alle (s)",
+    "help_rewriteSec": "0 = nur bei Änderungen. Für Geräte, die nach einer Zeit selbst auf ihre eigene Regelung zurückfallen (z. B. Fronius InOutWRte_RvrtTms): kürzer als diese Zeit einstellen."
 }

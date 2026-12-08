@@ -412,7 +412,11 @@ export class BatteryController {
      * @returns sum of the applied power and whether a device was blocked by the switch lock
      */
     private applyAll(totalW: number, fixed: boolean, status: DeviceStatus[]): { sum: number; blocked: boolean } {
-        const targets = this.distributor.distribute(totalW, status);
+        const targets = this.distributor.distribute(
+            totalW,
+            status,
+            this.drivers.map(d => d.priority),
+        );
         const direction = Math.sign(totalW);
         const wanted = direction > 0 ? 'charge' : 'discharge';
         let sum = 0;

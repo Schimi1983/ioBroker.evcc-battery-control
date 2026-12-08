@@ -13,6 +13,19 @@ export interface DirectionTestConfig {
     dischargeId: string;
     powerId: string;
     powerInvert: boolean;
+    /** "percent": the setpoint is written in % of setpointRefW. */
+    setpointUnit?: 'W' | 'percent';
+    setpointRefW?: number;
+}
+
+/**
+ * @param cfg battery settings
+ * @param w power [W]
+ * @returns the value to write (watts, or percent of the reference power in 0.1 % steps)
+ */
+function toDevice(cfg: DirectionTestConfig, w: number): number {
+    const ref = cfg.setpointUnit === 'percent' && (cfg.setpointRefW ?? 0) > 0 ? Number(cfg.setpointRefW) : 0;
+    return ref ? Math.round((w / ref) * 1000) / 10 : w;
 }
 
 /** Charge or discharge. */
@@ -36,16 +49,17 @@ export type TestVerdict = 'ok' | 'reversed' | 'none';
 export function testWrites(cfg: DirectionTestConfig, direction: TestDirection): [string, number][] {
     const w = direction === 'charge' ? TEST_POWER_W : -TEST_POWER_W;
     if (cfg.setpointMode === 'signed') {
-        return [[cfg.setpointId, cfg.setpointInvert ? -w : w]];
+        return [[cfg.setpointId, toDevice(cfg, cfg.setpointInvert ? -w : w)]];
     }
+    const p = toDevice(cfg, TEST_POWER_W);
     return direction === 'charge'
         ? [
               [cfg.dischargeId, 0],
-              [cfg.chargeId, TEST_POWER_W],
+              [cfg.chargeId, p],
           ]
         : [
               [cfg.chargeId, 0],
-              [cfg.dischargeId, TEST_POWER_W],
+              [cfg.dischargeId, p],
           ];
 }
 

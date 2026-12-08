@@ -2026,7 +2026,9 @@ class BatteryControl extends utils.Adapter {
       chargeId: str("chargeId"),
       dischargeId: str("dischargeId"),
       powerId: str("powerId"),
-      powerInvert: bool("powerInvert")
+      powerInvert: bool("powerInvert"),
+      setpointUnit: str("setpointUnit") === "percent" ? "percent" : "W",
+      setpointRefW: Number(str("setpointRefW")) || 0
     };
     if (this.settings.enabled) {
       return { result: "result_testControlOn", args: [] };

@@ -23,6 +23,8 @@ export interface ZendureDeviceConfig {
     /** Only use less power than the device can (0 = device value). */
     maxChargeW: number;
     maxDischargeW: number;
+    /** Order in which batteries get power: 1 = first, 2 = normal, 3 = last (missing = 2). */
+    priority?: number;
 }
 
 /** Any battery whose power can be set via ioBroker states. */
@@ -47,4 +49,21 @@ export interface GenericDeviceConfig {
     capacityUnit: CapacityUnit;
     minSoc: number;
     maxSoc: number;
+    /** Order in which batteries get power: 1 = first, 2 = normal, 3 = last (missing = 2). */
+    priority?: number;
+    /** Unit of the setpoint: watts, or percent of setpointRefW (e.g. SunSpec InWRte/OutWRte). Missing = "W". */
+    setpointUnit?: 'W' | 'percent';
+    /** Power that corresponds to 100 % [W] (e.g. the inverter's WChaMax). */
+    setpointRefW?: number;
+    /** Write the setpoint again every n seconds even if unchanged (0 = off), for devices with a revert timeout. */
+    rewriteSec?: number;
+}
+
+/**
+ * @param p priority as entered (1 = first, 2 = normal, 3 = last)
+ * @returns a valid priority, 2 for anything else
+ */
+export function normPriority(p: unknown): number {
+    const n = Number(p);
+    return n === 1 || n === 3 ? n : 2;
 }

@@ -58,4 +58,21 @@ describe('Distributor', () => {
         const full = { ...dev(100), canChargeW: 0 };
         expect(new Distributor(DEFAULT_PARAMS).distribute(800, [full, dev(60)])).to.deep.equal([0, 800]);
     });
+
+    it('gives the first priority what it can take, the rest to the next', () => {
+        const d = new Distributor(DEFAULT_PARAMS);
+        // BYD (priority 1) can take 1000 W, Zendure (2) gets the rest.
+        expect(d.distribute(1500, [dev(50, null, 1000), dev(50, null, 2400)], [1, 2])).to.deep.equal([1000, 500]);
+        expect(d.distribute(-600, [dev(50, null, 1000), dev(50, null, 2400)], [1, 2])).to.deep.equal([-600, 0]);
+    });
+
+    it('uses the next priority when the first is full', () => {
+        const full = { ...dev(100, null, 1000), canChargeW: 0 };
+        expect(new Distributor(DEFAULT_PARAMS).distribute(800, [full, dev(50)], [1, 2])).to.deep.equal([0, 800]);
+    });
+
+    it('ignores equal priorities (SoC balancing as before)', () => {
+        const r = new Distributor(DEFAULT_PARAMS).distribute(-500, [dev(40), dev(80)], [2, 2]);
+        expect(r).to.deep.equal([0, -500]);
+    });
 });

@@ -72,6 +72,22 @@ Below the device list you can set the smallest charge power (0 or at least this 
 | Max. charge / discharge | what the battery may do in watts |
 | Capacity / unit | usable capacity, e.g. `5.12` kWh (comma or point) |
 | Min. % / Max. % | the battery is not discharged below / charged above this |
+| Setpoint unit | watts, or **percent** of a reference power ("100 % equals") – for devices that expect percent |
+| Write again every | 0 = only on changes; for devices that fall back to their own control after a timeout, set it shorter than that timeout |
+
+**Test the direction** before the first start: switch the control off (`control.enabled` = false), save the settings and use **Test: charge 100 W** / **Test: discharge 100 W**. The adapter tells you whether the battery went the right way or whether you have to tick "Invert".
+
+**Priority** (Zendure and other batteries): batteries with *first* take the power first, the next ones only get what is left – e.g. when the first one is full (charging) or empty (discharging). If all batteries have the same priority, the power is balanced by state of charge.
+
+#### Example: Fronius GEN24 with its battery (untested, feedback welcome)
+
+The GEN24 regulates its battery itself. With its storage control registers (SunSpec model 124) the adapter can set charge and discharge limits, so that only **one** control works on the grid meter.
+
+1. Enable Modbus TCP with storage control on the GEN24 and add it in the **modbus** adapter, e.g. with the Fronius GEN24 template from [ioBroker/modbus-templates](https://github.com/ioBroker/modbus-templates).
+2. Set `StorCtl_Mod` once to `3` (charge and discharge limit active).
+3. In **Other batteries**: state of charge = `ChaState`, control via **charge + discharge** with charge = `InWRte`, discharge = `OutWRte`, setpoint unit **percent**, "100 % equals" = `WChaMax` in watts, write again every e.g. `30` s (shorter than `InOutWRte_RvrtTms`).
+4. Give the GEN24 priority **first** if its battery should be used before others.
+5. evcc must not control the GEN24 battery at the same time.
 
 ## Everyday use
 

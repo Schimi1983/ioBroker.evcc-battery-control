@@ -17,6 +17,8 @@ export interface BatteryDriver {
     readonly hwDischargeW: number;
     /** Power commanded in the last cycle [W]. */
     readonly appliedW: number;
+    /** Order in which the battery gets power: 1 = first, 2 = normal, 3 = last. */
+    readonly priority: number;
 
     /** @returns all foreign state ids the driver reads (they are subscribed and cached) */
     stateIds(): string[];

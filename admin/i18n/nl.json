@@ -118,5 +118,18 @@
     "help_chargeStepW": "Alleen voor apparaten op een eigen broker: het laadvermogen wordt naar beneden afgerond op deze stap (ace 1500: 100)",
     "label_dischargeStepW": "Ontlaadstappen (W)",
     "help_dischargeStepW": "Alleen voor apparaten op een eigen broker: het ontlaadvermogen wordt naar boven afgerond op deze stap (vanaf 100 W; daaronder accepteert het apparaat alleen 30, 60, 90 en 100 W)",
-    "text_notRunning": "De instantie draait niet. Start hem eerst (▶ bovenaan) - pas dan worden je apparaten gevonden en werken de apparatenlijst en de knop \"Netmeter zoeken\"."
+    "text_notRunning": "De instantie draait niet. Start hem eerst (▶ bovenaan) - pas dan worden je apparaten gevonden en werken de apparatenlijst en de knop \"Netmeter zoeken\".",
+    "label_priority": "Voorrang",
+    "help_priority": "Batterijen met \"eerst\" krijgen het vermogen eerst, de volgende alleen wat overblijft - bijv. als de eerste vol of leeg is. Allemaal gelijk = verdeling op laadtoestand.",
+    "opt_prio1": "eerst",
+    "opt_prio2": "normaal",
+    "opt_prio3": "laatst",
+    "label_setpointUnit": "Eenheid van de instelwaarde",
+    "help_setpointUnit": "Watt, of procent van een referentievermogen (bijv. Fronius GEN24 InWRte/OutWRte)",
+    "opt_unitW": "Watt (W)",
+    "opt_unitPercent": "Procent (%)",
+    "label_setpointRefW": "100 % komt overeen met (W)",
+    "help_setpointRefW": "bijv. het maximale laadvermogen van de omvormer (Fronius: WChaMax)",
+    "label_rewriteSec": "Opnieuw schrijven elke (s)",
+    "help_rewriteSec": "0 = alleen bij wijzigingen. Voor apparaten die na een tijd terugvallen op hun eigen regeling (bijv. Fronius InOutWRte_RvrtTms): korter instellen dan die tijd."
 }

@@ -274,6 +274,32 @@
                             "xl": 3
                         },
                         {
+                            "type": "select",
+                            "attr": "priority",
+                            "label": "label_priority",
+                            "help": "help_priority",
+                            "default": 2,
+                            "options": [
+                                {
+                                    "label": "opt_prio1",
+                                    "value": 1
+                                },
+                                {
+                                    "label": "opt_prio2",
+                                    "value": 2
+                                },
+                                {
+                                    "label": "opt_prio3",
+                                    "value": 3
+                                }
+                            ],
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 4,
+                            "lg": 3,
+                            "xl": 3
+                        },
+                        {
                             "type": "text",
                             "attr": "capacity",
                             "label": "col_capacity",
@@ -555,6 +581,32 @@
                             "newLine": true
                         },
                         {
+                            "type": "select",
+                            "attr": "priority",
+                            "label": "label_priority",
+                            "help": "help_priority",
+                            "default": 2,
+                            "options": [
+                                {
+                                    "label": "opt_prio1",
+                                    "value": 1
+                                },
+                                {
+                                    "label": "opt_prio2",
+                                    "value": 2
+                                },
+                                {
+                                    "label": "opt_prio3",
+                                    "value": 3
+                                }
+                            ],
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 4,
+                            "lg": 3,
+                            "xl": 3
+                        },
+                        {
                             "type": "objectId",
                             "attr": "socId",
                             "label": "col_socId",
@@ -643,6 +695,57 @@
                             "hidden": "data.setpointMode !== 'split'"
                         },
                         {
+                            "type": "select",
+                            "attr": "setpointUnit",
+                            "label": "label_setpointUnit",
+                            "help": "help_setpointUnit",
+                            "default": "W",
+                            "options": [
+                                {
+                                    "label": "opt_unitW",
+                                    "value": "W"
+                                },
+                                {
+                                    "label": "opt_unitPercent",
+                                    "value": "percent"
+                                }
+                            ],
+                            "newLine": true,
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 4,
+                            "lg": 3,
+                            "xl": 3
+                        },
+                        {
+                            "type": "number",
+                            "attr": "setpointRefW",
+                            "label": "label_setpointRefW",
+                            "help": "help_setpointRefW",
+                            "default": 0,
+                            "min": 0,
+                            "hidden": "data.setpointUnit !== 'percent'",
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 4,
+                            "lg": 3,
+                            "xl": 3
+                        },
+                        {
+                            "type": "number",
+                            "attr": "rewriteSec",
+                            "label": "label_rewriteSec",
+                            "help": "help_rewriteSec",
+                            "default": 0,
+                            "min": 0,
+                            "max": 600,
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 4,
+                            "lg": 3,
+                            "xl": 3
+                        },
+                        {
                             "type": "objectId",
                             "attr": "powerId",
                             "label": "col_powerId",
@@ -673,7 +776,7 @@
                             "command": "testCharge",
                             "label": "button_testCharge",
                             "tooltip": "tooltip_test",
-                            "jsonData": "{\"setpointMode\":\"${data.setpointMode}\",\"setpointId\":\"${data.setpointId}\",\"setpointInvert\":\"${data.setpointInvert}\",\"chargeId\":\"${data.chargeId}\",\"dischargeId\":\"${data.dischargeId}\",\"powerId\":\"${data.powerId}\",\"powerInvert\":\"${data.powerInvert}\"}",
+                            "jsonData": "{\"setpointMode\":\"${data.setpointMode}\",\"setpointId\":\"${data.setpointId}\",\"setpointInvert\":\"${data.setpointInvert}\",\"chargeId\":\"${data.chargeId}\",\"dischargeId\":\"${data.dischargeId}\",\"powerId\":\"${data.powerId}\",\"powerInvert\":\"${data.powerInvert}\",\"setpointUnit\":\"${data.setpointUnit}\",\"setpointRefW\":\"${data.setpointRefW}\"}",
                             "variant": "outlined",
                             "showProcess": true,
                             "timeout": 60000,
@@ -700,7 +803,7 @@
                             "command": "testDischarge",
                             "label": "button_testDischarge",
                             "tooltip": "tooltip_test",
-                            "jsonData": "{\"setpointMode\":\"${data.setpointMode}\",\"setpointId\":\"${data.setpointId}\",\"setpointInvert\":\"${data.setpointInvert}\",\"chargeId\":\"${data.chargeId}\",\"dischargeId\":\"${data.dischargeId}\",\"powerId\":\"${data.powerId}\",\"powerInvert\":\"${data.powerInvert}\"}",
+                            "jsonData": "{\"setpointMode\":\"${data.setpointMode}\",\"setpointId\":\"${data.setpointId}\",\"setpointInvert\":\"${data.setpointInvert}\",\"chargeId\":\"${data.chargeId}\",\"dischargeId\":\"${data.dischargeId}\",\"powerId\":\"${data.powerId}\",\"powerInvert\":\"${data.powerInvert}\",\"setpointUnit\":\"${data.setpointUnit}\",\"setpointRefW\":\"${data.setpointRefW}\"}",
                             "variant": "outlined",
                             "showProcess": true,
                             "timeout": 60000,

@@ -118,5 +118,18 @@
     "help_chargeStepW": "Solo para dispositivos en un broker propio: la potencia de carga se redondea hacia abajo a este paso (ace 1500: 100)",
     "label_dischargeStepW": "Pasos de descarga (W)",
     "help_dischargeStepW": "Solo para dispositivos en un broker propio: la potencia de descarga se redondea hacia arriba a este paso (a partir de 100 W; por debajo, el dispositivo solo acepta 30, 60, 90 y 100 W)",
-    "text_notRunning": "La instancia no está en marcha. Iníciela primero (▶ arriba): solo entonces se encuentran sus dispositivos y funcionan la lista de dispositivos y el botón «Buscar contador de red»."
+    "text_notRunning": "La instancia no está en marcha. Iníciela primero (▶ arriba): solo entonces se encuentran sus dispositivos y funcionan la lista de dispositivos y el botón «Buscar contador de red».",
+    "label_priority": "Prioridad",
+    "help_priority": "Las baterías «primero» reciben la potencia antes; las siguientes solo lo que sobra, p. ej. cuando la primera está llena o vacía. Todas iguales = equilibrio por estado de carga.",
+    "opt_prio1": "primero",
+    "opt_prio2": "normal",
+    "opt_prio3": "último",
+    "label_setpointUnit": "Unidad de la consigna",
+    "help_setpointUnit": "Vatios o porcentaje de una potencia de referencia (p. ej. Fronius GEN24 InWRte/OutWRte)",
+    "opt_unitW": "Vatios (W)",
+    "opt_unitPercent": "Porcentaje (%)",
+    "label_setpointRefW": "100 % equivalen a (W)",
+    "help_setpointRefW": "p. ej. la potencia máxima de carga del inversor (Fronius: WChaMax)",
+    "label_rewriteSec": "Volver a escribir cada (s)",
+    "help_rewriteSec": "0 = solo con cambios. Para dispositivos que vuelven a su propia regulación tras un tiempo (p. ej. Fronius InOutWRte_RvrtTms): poner menos que ese tiempo."
 }

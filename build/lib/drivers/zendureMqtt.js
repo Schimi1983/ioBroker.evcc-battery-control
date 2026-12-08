@@ -37,6 +37,7 @@ __export(zendureMqtt_exports, {
 module.exports = __toCommonJS(zendureMqtt_exports);
 var import_capacity = require("../capacity");
 var http = __toESM(require("node:http"));
+var import_config = require("../config");
 var import_driver = require("./driver");
 const AC_INPUT = "Input mode";
 const AC_OUTPUT = "Output mode";
@@ -124,10 +125,12 @@ class ZendureMqttDriver {
     this.io = io;
     this.params = params;
     this.name = cfg.name;
+    this.priority = (0, import_config.normPriority)(cfg.priority);
     this.id = buildIds(cfg.mqttBase, cfg.deviceId);
     this.capacityWh = (0, import_capacity.parseCapacityWh)(cfg.capacity, cfg.capacityUnit);
   }
   name;
+  priority;
   hwChargeW = DEFAULT_MAX_W;
   hwDischargeW = DEFAULT_MAX_W;
   appliedW = 0;

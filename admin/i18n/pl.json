@@ -118,5 +118,18 @@
     "help_chargeStepW": "Tylko dla urządzeń przy własnym brokerze: moc ładowania jest zaokrąglana w dół do tego kroku (ace 1500: 100)",
     "label_dischargeStepW": "Krok rozładowania (W)",
     "help_dischargeStepW": "Tylko dla urządzeń przy własnym brokerze: moc rozładowania jest zaokrąglana w górę do tego kroku (od 100 W; poniżej urządzenie przyjmuje tylko 30, 60, 90 i 100 W)",
-    "text_notRunning": "Instancja nie działa. Najpierw ją uruchom (▶ u góry) - dopiero wtedy urządzenia zostaną znalezione, a lista urządzeń i przycisk „Szukaj licznika sieciowego” zadziałają."
+    "text_notRunning": "Instancja nie działa. Najpierw ją uruchom (▶ u góry) - dopiero wtedy urządzenia zostaną znalezione, a lista urządzeń i przycisk „Szukaj licznika sieciowego” zadziałają.",
+    "label_priority": "Priorytet",
+    "help_priority": "Akumulatory „najpierw” dostają moc jako pierwsze, kolejne tylko resztę - np. gdy pierwszy jest pełny lub pusty. Wszystkie równe = wyrównywanie według stanu naładowania.",
+    "opt_prio1": "najpierw",
+    "opt_prio2": "normalny",
+    "opt_prio3": "na końcu",
+    "label_setpointUnit": "Jednostka wartości zadanej",
+    "help_setpointUnit": "Waty lub procent mocy odniesienia (np. Fronius GEN24 InWRte/OutWRte)",
+    "opt_unitW": "Waty (W)",
+    "opt_unitPercent": "Procent (%)",
+    "label_setpointRefW": "100 % odpowiada (W)",
+    "help_setpointRefW": "np. maksymalna moc ładowania falownika (Fronius: WChaMax)",
+    "label_rewriteSec": "Zapisuj ponownie co (s)",
+    "help_rewriteSec": "0 = tylko przy zmianach. Dla urządzeń, które po czasie wracają do własnej regulacji (np. Fronius InOutWRte_RvrtTms): ustaw krócej niż ten czas."
 }
