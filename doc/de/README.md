@@ -34,7 +34,7 @@ Je Akku ein Eintrag – mit **+** anlegen:
 
    | Geräteart | Was du wählst / brauchst |
    |---|---|
-   | Zendure (lokales MQTT) | das Gerät aus der Liste (Modell und Seriennummer) |
+   | Zendure (lokales MQTT oder eigener Broker) | das Gerät aus der Liste (Modell und Seriennummer); ein Gerät am eigenen Broker zeigt „own broker“, siehe [eigener MQTT-Broker](#zendure-am-eigenen-mqtt-broker-experimentell) |
    | Zendure über Adapter **zendure-solarflow** | das Gerät aus der Liste; dessen eigene Automatik für das Gerät ausschalten |
    | Victron GX über Adapter **victron-gx** | das Gerät aus der Liste; ESS-Modus 3 (externe Steuerung), „Modbus-Steuerung“ in victron-gx an; einphasige Anlagen |
    | Fronius GEN24 über den **modbus**-Adapter | das Gerät aus der Liste; Speichersteuerung freigeschaltet, Vorlage Fronius GEN24 des modbus-Adapters, `StorCtl_Mod` = 3; evcc darf diesen Akku nicht steuern |
@@ -145,7 +145,7 @@ Statt über das offizielle lokale MQTT von Zendure (in der App eingeschaltet) ka
 1. Einen MQTT-Broker betreiben, z. B. Mosquitto.
 2. Das Gerät auf diesen Broker umstellen (zURLtool oder ESP-Bridge, siehe Thread).
 3. Eine Instanz des MQTT-Adapters als **Client** zu diesem Broker anlegen und `/<productKey>/<deviceId>/#` abonnieren lassen.
-4. Sobald das Gerät meldet, erscheint es in der Geräteliste der Geräteart „Zendure (lokales MQTT)“ als „own broker“ – wie jedes andere Zendure-Gerät auswählen.
+4. Sobald das Gerät meldet, erscheint es in der Geräteliste der Geräteart „Zendure (lokales MQTT oder eigener Broker)“ als „own broker“ – wie jedes andere Zendure-Gerät auswählen.
 5. Im Reiter **Experte** „Zendure-Geräte am eigenen MQTT-Broker“ einschalten und dein **Land** wählen: Das Gerät braucht die Netznorm deines Landes.
 
 Dort lassen sich auch die kleinste Ladeleistung (gesendet wird 0 oder mindestens dieser Wert, Vorgabe 50 W) und die Lade- und Entladeschritte einstellen (Vorgabe 50 und 10 W; der ace 1500 braucht 100-W-Ladeschritte). Unter 100 W nimmt das Gerät beim Entladen nur 30, 60, 90 und 100 W an – das berücksichtigt der Adapter selbst. Der Adapter startet die regelmäßigen Meldungen des Geräts, fragt alle 15 Minuten alle Werte ab, gibt dem Gerät die Uhrzeit (es hat keine eigene Uhr) und schaltet smartMode ein. Diese Anbindung ist neu und erst an wenigen Geräten getestet – Probleme bitte in den GitHub-Issues melden.

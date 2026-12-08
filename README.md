@@ -45,7 +45,7 @@ One entry per battery – create it with **+**:
 
    | Device type | What you choose / need |
    |---|---|
-   | Zendure (local MQTT) | the device from the list (model and serial number) |
+   | Zendure (local MQTT or own broker) | the device from the list (model and serial number); a device on an own broker shows "own broker", see [own MQTT broker](#zendure-on-an-own-mqtt-broker-experimental) |
    | Zendure via adapter **zendure-solarflow** | the device from the list; switch off that adapter's own automation for the device |
    | Victron GX via adapter **victron-gx** | the device from the list; ESS mode 3 (external control), "Modbus control" on in victron-gx; single-phase systems |
    | Fronius GEN24 via the **modbus** adapter | the device from the list; storage control enabled, Fronius GEN24 template of the modbus adapter, `StorCtl_Mod` = 3; evcc must not control this battery |
@@ -185,7 +185,7 @@ Instead of Zendure's official local MQTT (switched on in the app), a Zendure dev
 1. Run an MQTT broker, e.g. Mosquitto.
 2. Switch the device over to that broker (zURLtool or ESP bridge, see the thread).
 3. Add an instance of the MQTT adapter as **client** to that broker and let it subscribe `/<productKey>/<deviceId>/#`.
-4. As soon as the device reports, it shows up in the device list of the type "Zendure (local MQTT)" as "own broker" – choose it like any other Zendure device.
+4. As soon as the device reports, it shows up in the device list of the type "Zendure (local MQTT or own broker)" as "own broker" – choose it like any other Zendure device.
 5. In the **Expert** tab switch on **Zendure devices on an own MQTT broker** and choose your **country**: the device needs the grid standard of your country.
 
 There you can also set the smallest charge power (0 or at least this value is sent, default 50 W) and the charge and discharge steps (default 50 and 10 W; the ace 1500 needs 100 W charge steps). Below 100 W the device only takes the discharge values 30, 60, 90 and 100 W – the adapter uses these automatically. The adapter starts the regular reports of the device, asks for all values every 15 minutes, gives the device the time (it has no clock of its own) and switches on smartMode. This connection is new and only tested at a few devices so far – please report problems in the GitHub issues.
