@@ -1132,6 +1132,8 @@ function packStates(name: string, sn: string): OwnState[] {
 
 /** Packs rarely change; the discovery is checked again every 10 minutes. */
 const PACK_DISCOVERY_MS = 10 * 60 * 1000;
+/** Minimum interval of info.heartbeat [ms]; a watchdog should wait about 30–60 s. */
+const HEARTBEAT_MS = 10_000;
 
 /** The adapter: settings, objects, state cache and the cycle timer around BatteryController. */
 class BatteryControl extends utils.Adapter {
@@ -1140,6 +1142,8 @@ class BatteryControl extends utils.Adapter {
     private cycleTimer: ioBroker.Interval | undefined;
     private packTimer: ioBroker.Interval | undefined;
     private zendureDrivers: ZendureMqttDriver[] = [];
+    /** Time last written to info.heartbeat [ms]. */
+    private heartbeatMs = 0;
     private readonly ownValues = new Map<string, string>();
     private readonly pendingWrites = new Set<Promise<unknown>>();
     /** Whether the object of a written foreign state exists (checked once per id). */
@@ -1306,7 +1310,23 @@ class BatteryControl extends utils.Adapter {
             `Starting with ${drivers.length} batter${drivers.length === 1 ? 'y' : 'ies'} (${drivers.map(d => d.name).join(', ')}), cycle ${params.intervalMs / 1000} s${cfg.useEvcc ? `, evcc at ${cfg.evccBase}` : ''}.`,
         );
         this.controller.start();
-        this.cycleTimer = this.setInterval(() => this.controller?.cycle(), params.intervalMs);
+        this.cycleTimer = this.setInterval(() => {
+            this.controller?.cycle();
+            this.heartbeat();
+        }, params.intervalMs);
+    }
+
+    /**
+     * Writes info.heartbeat (time of the last cycle that controlled the batteries), at most every HEARTBEAT_MS. It
+     * stops while the control is off or failing, so an external watchdog (e.g. on another server, via MQTT) can set
+     * the batteries to 0 W when the adapter, the host or the connection fails.
+     */
+    private heartbeat(): void {
+        const ts = this.controller?.lastControlMs ?? 0;
+        if (ts > 0 && ts - this.heartbeatMs >= HEARTBEAT_MS) {
+            this.heartbeatMs = ts;
+            this.setState('info.heartbeat', ts, true).catch(() => undefined);
+        }
     }
 
     /**

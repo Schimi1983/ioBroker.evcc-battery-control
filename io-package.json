@@ -229,6 +229,35 @@
         "def": false
       },
       "native": {}
+    },
+    {
+      "_id": "info.heartbeat",
+      "type": "state",
+      "common": {
+        "role": "value.time",
+        "name": {
+          "en": "Last control cycle (heartbeat)",
+          "de": "Letzter Regeltakt (Lebenszeichen)",
+          "ru": "Последний цикл регулирования (сигнал активности)",
+          "pt": "Último ciclo de regulação (sinal de vida)",
+          "nl": "Laatste regelcyclus (levensteken)",
+          "fr": "Dernier cycle de régulation (signe de vie)",
+          "it": "Ultimo ciclo di regolazione (segnale di vita)",
+          "es": "Último ciclo de regulación (señal de vida)",
+          "pl": "Ostatni cykl regulacji (sygnał życia)",
+          "uk": "Останній цикл регулювання (сигнал активності)",
+          "zh-cn": "最后一次调节周期（心跳）"
+        },
+        "desc": {
+          "en": "Updated about every 10 s while the adapter controls the batteries; stops when the control is off or fails",
+          "de": "Wird etwa alle 10 s aktualisiert, solange der Adapter die Akkus regelt; bleibt stehen, wenn die Regelung aus ist oder ausfällt"
+        },
+        "type": "number",
+        "read": true,
+        "write": false,
+        "def": 0
+      },
+      "native": {}
     }
   ]
 }

@@ -60,6 +60,11 @@ export class BatteryController {
     private holdGridW = 0;
     private holdStepW = 0;
     private lastCycleMs = 0;
+    /**
+     * Time of the last cycle that controlled the batteries [ms] (0 = none yet). Basis of info.heartbeat: an external
+     * watchdog sets the batteries to 0 W when it stops (adapter, host or connection failed).
+     */
+    public lastControlMs = 0;
     private lastRefreshMs = 0;
     private wasDisabled = false;
     /** Warns when the control swings back and forth. */
@@ -319,6 +324,7 @@ export class BatteryController {
             if (this.test) {
                 this.oscillation.reset();
                 this.runSelfTest(now, status);
+                this.lastControlMs = now;
                 return;
             }
             if (fault.key) {
@@ -336,6 +342,7 @@ export class BatteryController {
                 this.surplusW = NaN;
                 this.fixedBefore = false;
                 this.publishStatus(target.source, target.mode, target.info, applied.sum, 0, 0);
+                this.lastControlMs = now;
                 return;
             }
 
@@ -405,6 +412,7 @@ export class BatteryController {
                 this.pi.preload(applied.sum);
             }
             this.publishStatus(target.source, target.mode, target.info, applied.sum, maxCharge, maxDischarge);
+            this.lastControlMs = now;
         } catch (e) {
             this.io.log.warn('cycle', `Error in the control cycle: ${e instanceof Error ? e.message : String(e)}`);
         }

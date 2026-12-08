@@ -103,6 +103,7 @@ All values are in the object tree under `evcc-battery-control.0`:
 | `devices.<name>.*` | power, charge level, status and limits per battery |
 | `devices.<name>.test.start` | measure this battery (see [Self test](#self-test)) |
 | `status.tuning` | where the control settings come from (self test or settings) |
+| `info.heartbeat` | time of the last control cycle, updated about every 10 s while the adapter controls (for an [external watchdog](#external-watchdog-optional)) |
 | `devices.<name>.capacity` | capacity from the settings (kWh) |
 
 ### Safety
@@ -114,6 +115,26 @@ All values are in the object tree under `evcc-battery-control.0`:
 - With separate charge and discharge setpoints, the unused direction is set to 0 W and confirmed before the other one is written.
 - The log warns when the control oscillates or a battery reacts clearly slower than at its self test (the tuning is not changed automatically – repeat the self test).
 - These protections reduce risks but cannot rule them out – use at your own risk (see the note at the top).
+
+### External watchdog (optional)
+
+If ioBroker crashes hard or the network fails, the adapter can no longer set the batteries to 0 W, and a Zendure keeps its last command. If your MQTT broker runs **outside ioBroker** (e.g. Mosquitto or EMQX on another server), a small watchdog there can take over: `info.heartbeat` holds the time of the last control cycle (ms since 1970) and is updated about every 10 s while the adapter controls the batteries. Let your MQTT adapter publish it, and set the batteries to 0 W when it gets older than about 60 s. Example for a Zendure on the same broker (bash, mosquitto-clients; topics depend on your MQTT settings, the clocks of both servers must be in sync):
+
+```bash
+#!/bin/bash
+BROKER=192.168.1.10                              # broker the Zendure is connected to
+HB=evcc-battery-control/0/info/heartbeat         # as published by your MQTT adapter
+SN=ABC123                                        # serial number of the Zendure
+while true; do
+  hb=$(mosquitto_sub -h "$BROKER" -t "$HB" -C 1 -W 20 2>/dev/null)
+  age=$(( $(date +%s%3N) - ${hb:-0} ))
+  if [ "$age" -gt 60000 ]; then
+    mosquitto_pub -h "$BROKER" -t "Zendure/number/$SN/outputLimit/set" -m 0
+    mosquitto_pub -h "$BROKER" -t "Zendure/number/$SN/inputLimit/set" -m 0
+  fi
+  sleep 10
+done
+```
 
 ## Self test
 
@@ -210,6 +231,10 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) New state `info.heartbeat` (time of the last control cycle) for an external watchdog, with an example in the README.
+
 ### 0.5.1 (2026-12-08)
 
 - (Schimi1983) Fixed: batteries with separate charge and discharge setpoints and regular re-write (e.g. Fronius GEN24 template) briefly stopped every 30 s.

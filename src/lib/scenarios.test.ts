@@ -534,6 +534,26 @@ describe('Scenarios (closed loop, all driver types)', () => {
     }
 });
 
+describe('Scenarios (heartbeat)', () => {
+    it('marks every controlling cycle and stops while the control is off', () => {
+        const clock = sinon.useFakeTimers({ now: 10_000_000, toFake: ['Date'] });
+        try {
+            const site = new Site();
+            site.start(COMBOS['Zendure alone'](site), false);
+            site.run(clock, 10);
+            expect(site.controller.lastControlMs).to.be.within(Date.now() - 2000, Date.now());
+            site.settings.enabled = false;
+            site.run(clock, 30);
+            expect(Date.now() - site.controller.lastControlMs).to.be.at.least(28_000);
+            site.settings.enabled = true;
+            site.run(clock, 4);
+            expect(site.controller.lastControlMs).to.be.within(Date.now() - 2000, Date.now());
+        } finally {
+            clock.restore();
+        }
+    });
+});
+
 describe('Scenarios (benchmark)', () => {
     it('cycle time', function () {
         if (!process.env.SIM_BENCH) {

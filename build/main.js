@@ -1081,12 +1081,15 @@ function packStates(name, sn) {
   ];
 }
 const PACK_DISCOVERY_MS = 10 * 60 * 1e3;
+const HEARTBEAT_MS = 1e4;
 class BatteryControl extends utils.Adapter {
   cache = new import_stateCache.StateCache();
   controller;
   cycleTimer;
   packTimer;
   zendureDrivers = [];
+  /** Time last written to info.heartbeat [ms]. */
+  heartbeatMs = 0;
   ownValues = /* @__PURE__ */ new Map();
   pendingWrites = /* @__PURE__ */ new Set();
   /** Whether the object of a written foreign state exists (checked once per id). */
@@ -1241,8 +1244,22 @@ class BatteryControl extends utils.Adapter {
     this.controller.start();
     this.cycleTimer = this.setInterval(() => {
       var _a;
-      return (_a = this.controller) == null ? void 0 : _a.cycle();
+      (_a = this.controller) == null ? void 0 : _a.cycle();
+      this.heartbeat();
     }, params.intervalMs);
+  }
+  /**
+   * Writes info.heartbeat (time of the last cycle that controlled the batteries), at most every HEARTBEAT_MS. It
+   * stops while the control is off or failing, so an external watchdog (e.g. on another server, via MQTT) can set
+   * the batteries to 0 W when the adapter, the host or the connection fails.
+   */
+  heartbeat() {
+    var _a, _b;
+    const ts = (_b = (_a = this.controller) == null ? void 0 : _a.lastControlMs) != null ? _b : 0;
+    if (ts > 0 && ts - this.heartbeatMs >= HEARTBEAT_MS) {
+      this.heartbeatMs = ts;
+      this.setState("info.heartbeat", ts, true).catch(() => void 0);
+    }
   }
   /**
    * 0.5.0 joined the lists "Zendure" and "Other batteries" into one list. Copies the old lists once and saves

@@ -92,6 +92,7 @@ Alle Werte stehen im Objektbaum unter `evcc-battery-control.0`:
 | `devices.<Name>.*` | Leistung, Ladestand, Zustand und Grenzen je Akku |
 | `devices.<Name>.test.start` | diesen Akku einmessen (siehe [Einmessen](#einmessen)) |
 | `status.tuning` | woher die Reglereinstellung kommt (Einmessen oder Einstellungen) |
+| `info.heartbeat` | Zeit des letzten Regeltakts, etwa alle 10 s aktualisiert, solange der Adapter regelt (für einen [externen Watchdog](#externer-watchdog-optional)) |
 
 ### Sicherheit
 
@@ -102,6 +103,26 @@ Alle Werte stehen im Objektbaum unter `evcc-battery-control.0`:
 - Bei getrennten Datenpunkten für Laden und Entladen wird die ungenutzte Richtung auf 0 W gesetzt und bestätigt, bevor die andere geschrieben wird.
 - Das Log warnt, wenn die Regelung schwingt oder ein Akku deutlich langsamer reagiert als beim Einmessen (die Regelung wird nicht automatisch verstellt – dann neu einmessen).
 - Diese Schutzfunktionen senken Risiken, schließen sie aber nicht aus – Nutzung auf eigene Gefahr (siehe Hinweis oben).
+
+### Externer Watchdog (optional)
+
+Stürzt ioBroker hart ab oder fällt das Netzwerk aus, kann der Adapter die Akkus nicht mehr auf 0 W setzen, und ein Zendure behält seinen letzten Befehl. Läuft dein MQTT-Broker **außerhalb von ioBroker** (z. B. Mosquitto oder EMQX auf einem anderen Server), kann dort ein kleiner Watchdog übernehmen: `info.heartbeat` enthält die Zeit des letzten Regeltakts (ms seit 1970) und wird etwa alle 10 s aktualisiert, solange der Adapter die Akkus regelt. Lass deinen MQTT-Adapter ihn veröffentlichen und setze die Akkus auf 0 W, wenn er älter als etwa 60 s ist. Beispiel für einen Zendure am selben Broker (bash, mosquitto-clients; die Topics hängen von deinen MQTT-Einstellungen ab, die Uhren beider Server müssen synchron laufen):
+
+```bash
+#!/bin/bash
+BROKER=192.168.1.10                              # Broker, mit dem der Zendure verbunden ist
+HB=evcc-battery-control/0/info/heartbeat         # wie vom MQTT-Adapter veröffentlicht
+SN=ABC123                                        # Seriennummer des Zendure
+while true; do
+  hb=$(mosquitto_sub -h "$BROKER" -t "$HB" -C 1 -W 20 2>/dev/null)
+  age=$(( $(date +%s%3N) - ${hb:-0} ))
+  if [ "$age" -gt 60000 ]; then
+    mosquitto_pub -h "$BROKER" -t "Zendure/number/$SN/outputLimit/set" -m 0
+    mosquitto_pub -h "$BROKER" -t "Zendure/number/$SN/inputLimit/set" -m 0
+  fi
+  sleep 10
+done
+```
 
 ## Einmessen
 
