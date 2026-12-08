@@ -92,7 +92,7 @@ describe('config', () => {
             ),
         );
         expect(z).to.deep.equal([{ ...zendure, priority: 2 }]);
-        expect(g[0]).to.deep.equal({ ...generic, preset: '', presetDevice: '', advanced: false });
+        expect(g[0]).to.deep.equal({ ...generic, preset: '', presetDevice: '', advanced: false, safeSwitch: false });
         expect(g[1]).to.include({ preset: 'fronius-modbus', presetDevice: 'modbus.1.holdingRegisters' });
     });
 

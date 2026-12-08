@@ -117,4 +117,61 @@ describe('GenericDriver', () => {
         expect(driverWith(50, 0).priority).to.equal(2);
         expect(driverWith(50, 0, { priority: 1 }).priority).to.equal(1);
     });
+
+    it('holds back small direction changes (switch threshold), fixed targets go through', () => {
+        const d = driverWith(50, 0);
+        d.apply(500, false, 100);
+        expect(d.apply(-60, false, 100).appliedW).to.equal(0);
+        expect(d.status().direction).to.equal('charge');
+        expect(d.apply(-300, false, 100).appliedW).to.equal(-300); // no safe switch: direct
+        expect(d.apply(80, true, 100).appliedW).to.equal(80);
+    });
+
+    it('safe direction switch: 0 W first, the new direction only after the power ramped down', () => {
+        const writes: [string, unknown][] = [];
+        const d = driverWith(50, 0, { safeSwitch: true }, writes);
+        const cache = (d as unknown as { io: ControlIo }).io.cache;
+        const power = (w: number, ts: number): void =>
+            cache.update('b.0.power', { val: w, ts, lc: ts, ack: true, from: 't', q: 0 });
+        const realNow = Date.now;
+        const t0 = realNow();
+        try {
+            Date.now = () => t0;
+            d.apply(800, false, 100);
+            Date.now = () => t0 + 60_000; // relay cooldown over
+            power(800, t0 + 60_000);
+            const r = d.apply(-500, false, 100);
+            expect(r).to.deep.equal({ blocked: true, appliedW: 0 });
+            expect(writes.at(-1)).to.deep.equal(['b.0.set', 0]);
+            Date.now = () => t0 + 70_000;
+            power(300, t0 + 70_000); // still ramping down
+            expect(d.apply(-500, false, 100).blocked).to.equal(true);
+            Date.now = () => t0 + 75_000;
+            power(10, t0 + 75_000);
+            expect(d.apply(-500, false, 100).appliedW).to.equal(-500);
+            expect(d.status().direction).to.equal('discharge');
+        } finally {
+            Date.now = realNow;
+        }
+    });
+
+    it('split setpoints: the new direction waits until the unused one shows a confirmed 0', () => {
+        const writes: [string, unknown][] = [];
+        const d = driverWith(
+            50,
+            0,
+            { setpointMode: 'split', setpointId: '', chargeId: 'b.0.in', dischargeId: 'b.0.out' },
+            writes,
+        );
+        const cache = (d as unknown as { io: ControlIo }).io.cache;
+        const t = Date.now();
+        cache.update('b.0.out', { val: 400, ts: t, lc: t, ack: true, from: 't', q: 0 });
+        cache.update('b.0.in', { val: 0, ts: t - 60_000, lc: t - 60_000, ack: true, from: 't', q: 0 });
+        expect(d.apply(500, true).appliedW).to.equal(0);
+        expect(writes).to.deep.equal([['b.0.out', 0]]);
+        expect(d.apply(500, true).appliedW).to.equal(0); // own 0, not yet confirmed
+        cache.update('b.0.out', { val: 0, ts: Date.now(), lc: Date.now(), ack: true, from: 't', q: 0 });
+        expect(d.apply(500, true).appliedW).to.equal(500);
+        expect(writes.at(-1)).to.deep.equal(['b.0.in', 500]);
+    });
 });

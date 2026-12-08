@@ -170,5 +170,8 @@
     "tip_intervalSec": "À quelle fréquence l'adaptateur recalcule et envoie de nouvelles valeurs. Plus vite que la mise à jour du compteur n'apporte rien.",
     "tip_autoTune": "Recommandé. Une fois chaque batterie mesurée (devices.<nom>.test.start), l'adaptateur adapte la régulation à la batterie la plus lente pour éviter les oscillations.",
     "tip_kp": "Intensité de la réaction immédiate à un écart. Plus haut = plus rapide mais plus nerveux.",
-    "tip_ki": "Vitesse à laquelle un écart restant est corrigé dans le temps. Trop haut fait osciller la régulation."
+    "tip_ki": "Vitesse à laquelle un écart restant est corrigé dans le temps. Trop haut fait osciller la régulation.",
+    "label_safeSwitch": "Changer de sens uniquement via 0 W ⓘ",
+    "help_safeSwitch": "Pour les appareils avec un relais entre charge et décharge",
+    "tip_safeSwitch": "Avant un passage entre charge et décharge, la batterie est mise à 0 W ; le nouveau sens ne suit que lorsque la puissance mesurée est proche de 0 W (sans mesure après 15 s), au plus toutes les 30 s. Ménage le relais p. ex. des appareils Zendure. Inutile pour des onduleurs comme Victron ou Fronius."
 }

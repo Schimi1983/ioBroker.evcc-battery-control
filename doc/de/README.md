@@ -64,6 +64,7 @@ Je Akku ein Eintrag – mit **+** anlegen:
 | Gemessene Leistung | optional, aber empfohlen: ruhigere Regelung bei vollem/leerem Akku, und die Test-Knöpfe können die Richtung prüfen |
 | Erweitert → Einheit des Sollwerts | Watt, oder **Prozent** einer Bezugsleistung („100 % entsprechen“) – für Geräte, die Prozent erwarten |
 | Erweitert → Erneut schreiben alle | 0 = nur bei Änderungen; bei Geräten, die nach einer Zeit selbst auf ihre eigene Regelung zurückfallen, kürzer als diese Zeit einstellen |
+| Erweitert → Richtungswechsel nur über 0 W | für Geräte mit einem Relais zwischen Laden und Entladen: Der Akku geht erst auf 0 W, die neue Richtung kommt, wenn die gemessene Leistung nahe 0 W ist (bei der Vorlage zendure-solarflow automatisch an) |
 
 **Richtung testen** vor dem ersten Start (alle Gerätearten außer Zendure): Regelung ausschalten (`control.enabled` = false) und **Test: 100 W laden** / **Test: 100 W entladen** drücken. Der Akku läuft 30 s mit 100 W und geht dann wieder auf 0 W; der Adapter sagt dir, ob er richtig herum reagiert hat oder ob du „Umkehren“ anhaken musst. Speichern ist dafür nicht nötig.
 
@@ -97,7 +98,9 @@ Alle Werte stehen im Objektbaum unter `evcc-battery-control.0`:
 - Liefert der Netzzähler keine (oder unplausible) Werte, gehen die Akkus auf 0 W, bis er wieder stimmt.
 - Sendet evcc 5 Minuten lang nichts, werden seine Vorgaben ignoriert (kein endloses Laden aus dem Netz).
 - Beim Beenden des Adapters gehen alle Akkus auf 0 W.
-- Ein Zendure-Gerät wechselt nur ohne Last zwischen Laden und Entladen (schont das Relais).
+- Ein Zendure-Gerät wechselt nur ohne Last zwischen Laden und Entladen (schont das Relais); das gilt auch für andere Akkus mit „Richtungswechsel nur über 0 W“. Kleine Richtungswechsel (unter `control.switchThreshold`) werden bei allen Akkus zurückgehalten.
+- Bei getrennten Datenpunkten für Laden und Entladen wird die ungenutzte Richtung auf 0 W gesetzt und bestätigt, bevor die andere geschrieben wird.
+- Das Log warnt, wenn die Regelung schwingt oder ein Akku deutlich langsamer reagiert als beim Einmessen (die Regelung wird nicht automatisch verstellt – dann neu einmessen).
 - Diese Schutzfunktionen senken Risiken, schließen sie aber nicht aus – Nutzung auf eigene Gefahr (siehe Hinweis oben).
 
 ## Einmessen

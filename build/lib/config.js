@@ -53,7 +53,8 @@ const BATTERY_DEFAULTS = {
   setpointUnit: "W",
   setpointRefW: 0,
   rewriteSec: 0,
-  advanced: false
+  advanced: false,
+  safeSwitch: false
 };
 function migrateBatteries(zendure, generic) {
   const fromZendure = (zendure != null ? zendure : []).map((z) => {

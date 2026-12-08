@@ -170,5 +170,8 @@
     "tip_intervalSec": "Jak często adapter przelicza i wysyła nowe wartości. Szybciej niż aktualizuje się licznik sieci nie ma sensu.",
     "tip_autoTune": "Zalecane. Gdy każdy akumulator zostanie raz zmierzony (devices.<nazwa>.test.start), adapter dopasuje regulację do najwolniejszego akumulatora, aby nie oscylowała.",
     "tip_kp": "Jak mocno regulacja reaguje od razu na odchylenie. Wyżej = szybciej, ale mniej stabilnie.",
-    "tip_ki": "Jak szybko pozostałe odchylenie jest z czasem korygowane. Za wysoko powoduje oscylacje regulacji."
+    "tip_ki": "Jak szybko pozostałe odchylenie jest z czasem korygowane. Za wysoko powoduje oscylacje regulacji.",
+    "label_safeSwitch": "Zmiana kierunku tylko przez 0 W ⓘ",
+    "help_safeSwitch": "Dla urządzeń z przekaźnikiem między ładowaniem a rozładowaniem",
+    "tip_safeSwitch": "Przed zmianą między ładowaniem a rozładowaniem akumulator jest ustawiany na 0 W; nowy kierunek następuje dopiero, gdy zmierzona moc jest bliska 0 W (bez pomiaru po 15 s), najwyżej co 30 s. Chroni przekaźnik np. urządzeń Zendure. Niepotrzebne dla falowników jak Victron czy Fronius."
 }

@@ -170,5 +170,8 @@
     "tip_intervalSec": "Wie oft der Adapter neu rechnet und neue Werte sendet. Schneller als dein Netzzähler aktualisiert, bringt nichts.",
     "tip_autoTune": "Empfohlen. Wurde jeder Akku einmal eingemessen (devices.<Name>.test.start), passt der Adapter die Regelung an den langsamsten Akku an, damit sie nicht schwingt.",
     "tip_kp": "Wie stark die Regelung sofort auf eine Abweichung reagiert. Höher = schneller, aber unruhiger.",
-    "tip_ki": "Wie schnell eine verbleibende Abweichung mit der Zeit ausgeglichen wird. Zu hoch lässt die Regelung schwingen."
+    "tip_ki": "Wie schnell eine verbleibende Abweichung mit der Zeit ausgeglichen wird. Zu hoch lässt die Regelung schwingen.",
+    "label_safeSwitch": "Richtungswechsel nur über 0 W ⓘ",
+    "help_safeSwitch": "Für Geräte mit einem Relais zwischen Laden und Entladen",
+    "tip_safeSwitch": "Vor einem Wechsel zwischen Laden und Entladen wird der Akku auf 0 W gesetzt; die neue Richtung kommt erst, wenn die gemessene Leistung nahe 0 W ist (ohne Messung nach 15 s), höchstens alle 30 s. Schont das Relais z. B. von Zendure-Geräten. Für Wechselrichter wie Victron oder Fronius nicht nötig."
 }

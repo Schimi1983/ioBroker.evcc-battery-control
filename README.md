@@ -75,6 +75,7 @@ One entry per battery – create it with **+**:
 | Measured power | optional but recommended: calmer control at full/empty batteries, and the test buttons can check the direction |
 | Advanced → setpoint unit | watts, or **percent** of a reference power ("100 % equals") – for devices that expect percent |
 | Advanced → write again every | 0 = only on changes; for devices that fall back to their own control after a timeout, set it shorter than that timeout |
+| Advanced → change direction only via 0 W | for devices with a relay between charging and discharging: the battery goes to 0 W first, the new direction follows when the measured power is near 0 W (set automatically for the zendure-solarflow template) |
 
 **Test the direction** before the first start (all types except Zendure): switch the control off (`control.enabled` = false) and press **Test: charge 100 W** / **Test: discharge 100 W**. The battery runs at 100 W for 30 s and goes back to 0 W; the adapter tells you whether it went the right way or whether you have to tick "Invert". Saving is not needed for this.
 
@@ -109,7 +110,9 @@ All values are in the object tree under `evcc-battery-control.0`:
 - If the grid meter stops delivering values (or delivers implausible ones), the batteries are set to 0 W until it works again.
 - If evcc stops sending data for 5 minutes, its commands are ignored (no endless charging from the grid).
 - When the adapter stops, all batteries are set to 0 W.
-- A Zendure device only switches between charging and discharging when it runs without load (protects the relay).
+- A Zendure device only switches between charging and discharging when it runs without load (protects the relay); the same applies to other batteries with "change direction only via 0 W". Small changes of direction (below `control.switchThreshold`) are held back for all batteries.
+- With separate charge and discharge setpoints, the unused direction is set to 0 W and confirmed before the other one is written.
+- The log warns when the control oscillates or a battery reacts clearly slower than at its self test (the tuning is not changed automatically – repeat the self test).
 - These protections reduce risks but cannot rule them out – use at your own risk (see the note at the top).
 
 ## Self test
@@ -209,6 +212,8 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 -->
 ### **WORK IN PROGRESS**
 
+- (Schimi1983) Batteries of all types: switch threshold against small direction changes; option "change direction only via 0 W" (on for the zendure-solarflow template); split setpoints wait for the confirmed 0 W of the unused direction.
+- (Schimi1983) Warnings when the control oscillates or a battery reacts clearly slower than at its self test.
 - (Schimi1983) Settings: all batteries in one tab "Batteries" with a device type per battery; entries of the old tabs "Zendure" and "Other batteries" are moved automatically. Explanations on mouse-over (ⓘ), control cycle and Zendure own broker moved to "Expert".
 - (Schimi1983) Batteries: templates for batteries of other adapters (zendure-solarflow, victron-gx, Fronius GEN24 via modbus) - choose the device, the data points are filled in.
 - (Schimi1983) Batteries: priority (first / normal / last) - e.g. a home battery first, an additional one only gets what is left.

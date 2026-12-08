@@ -650,6 +650,21 @@
                             "tooltip": "help_rewriteSec"
                         },
                         {
+                            "type": "checkbox",
+                            "attr": "safeSwitch",
+                            "label": "label_safeSwitch",
+                            "help": "help_safeSwitch",
+                            "tooltip": "tip_safeSwitch",
+                            "default": false,
+                            "hidden": "data.type !== 'custom' || !data.advanced",
+                            "newLine": true,
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        },
+                        {
                             "type": "staticText",
                             "text": "header_power",
                             "newLine": true,

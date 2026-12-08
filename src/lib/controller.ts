@@ -1,3 +1,4 @@
+import { OscillationMonitor, ReactionMonitor } from './controlMonitor';
 import { Distributor } from './distributor';
 import type { BatteryDriver } from './drivers/driver';
 import { GridWatchdog } from './gridWatchdog';
@@ -61,6 +62,10 @@ export class BatteryController {
     private lastCycleMs = 0;
     private lastRefreshMs = 0;
     private wasDisabled = false;
+    /** Warns when the control swings back and forth. */
+    private readonly oscillation = new OscillationMonitor();
+    /** Per battery: warns when it reacts clearly slower than at its self test. */
+    private readonly reaction = new Map<string, ReactionMonitor>();
     /** Running self test (one device at a time). */
     private test: { idx: number; run: SelfTest; applied: boolean } | null = null;
     /** Device a self test was requested for (started in the next cycle, after the checks). */
@@ -273,6 +278,7 @@ export class BatteryController {
                     this.lastAppliedW = 0;
                     this.io.log.info('Control switched off - all batteries set to 0 W.');
                 }
+                this.oscillation.reset();
                 this.publishStatus('', 'off', 'Control switched off', 0, 0, 0);
                 return;
             }
@@ -311,6 +317,7 @@ export class BatteryController {
                 this.finishSelfTest();
             }
             if (this.test) {
+                this.oscillation.reset();
                 this.runSelfTest(now, status);
                 return;
             }
@@ -323,6 +330,7 @@ export class BatteryController {
                           ? -Math.min(target.minDischargeW, canDischarge)
                           : 0;
                 const applied = this.applyAll(fixed, fixed !== 0, status);
+                this.oscillation.reset();
                 this.lastAppliedW = applied.sum;
                 this.pi.preload(applied.sum);
                 this.surplusW = NaN;
@@ -387,6 +395,7 @@ export class BatteryController {
                     ` | limit C/D=${Math.round(maxCharge)}/${Math.round(maxDischarge)}W | set=${Math.round(applied.sum)}W` +
                     ` | ${this.drivers.map(d => d.debugText()).join(' | ')}`,
             );
+            this.watchControl(now, status, applied.sum, r.fixed || hold);
             this.lastAppliedW = applied.sum;
             this.fixedBefore = fixedNow;
             // During the switch lock a device stands at 0 W; the integral follows the actually applied value,
@@ -399,6 +408,57 @@ export class BatteryController {
         } catch (e) {
             this.io.log.warn('cycle', `Error in the control cycle: ${e instanceof Error ? e.message : String(e)}`);
         }
+    }
+
+    /**
+     * Warnings when the tuning no longer fits: oscillation of the whole control, and batteries that react clearly
+     * slower than at their self test. Only warns, the tuning is not changed (see controlMonitor.ts).
+     *
+     * @param now time [ms]
+     * @param status device status of this cycle
+     * @param totalW applied total power [W]
+     * @param fixedOrHold true for fixed targets or the hold after them (no free control)
+     */
+    private watchControl(now: number, status: DeviceStatus[], totalW: number, fixedOrHold: boolean): void {
+        if (fixedOrHold) {
+            this.oscillation.reset();
+        } else {
+            const calm = this.oscillation.judge(this.oscillation.add(now, totalW));
+            if (calm === true) {
+                this.io.log.warn(
+                    'oscillation',
+                    'The control oscillates (the battery power swings back and forth). Possible causes: the self test no longer fits (device, firmware or grid meter changed) - repeat it for every battery (devices.<name>.test.start); or a load that switches on and off regularly (e.g. induction hob). If it persists, lower KI in the Expert tab (with automatic tuning switched off).',
+                );
+            } else if (calm === false) {
+                this.io.log.warn('oscillation', '', 'The control is calm again.');
+            }
+        }
+        this.drivers.forEach((d, i) => {
+            const s = status[i];
+            let m = this.reaction.get(d.name);
+            if (!m) {
+                m = new ReactionMonitor();
+                this.reaction.set(d.name, m);
+            }
+            const command = d.appliedW;
+            const usable =
+                !!s &&
+                s.online &&
+                !s.calibrating &&
+                s.soc > s.minSoc + 3 &&
+                s.soc < s.maxSoc - 3 &&
+                (command >= 0 ? command <= s.canChargeW : -command <= s.canDischargeW);
+            const selfTest = this.results.get(d.name)?.responseTimeS ?? 0;
+            const slowS = m.add(now, command, -d.batteryPowerW(), usable, selfTest);
+            if (slowS > 0) {
+                this.io.log.warn(
+                    `slow_${d.name}`,
+                    `${d.name}: reacts clearly slower than at its self test (about ${Math.round(slowS)} s instead of ${selfTest} s). Check the device and its connection, then repeat the self test (devices.${d.name}.test.start).`,
+                );
+            } else if (slowS === 0) {
+                this.io.log.warn(`slow_${d.name}`, '', `${d.name}: reacts as fast as at its self test again.`);
+            }
+        });
     }
 
     /**

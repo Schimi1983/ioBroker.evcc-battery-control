@@ -29,6 +29,7 @@ export type PresetSettings = Pick<
     | 'setpointUnit'
     | 'setpointRefW'
     | 'rewriteSec'
+    | 'safeSwitch'
 >;
 
 /** Result of resolving a preset: the settings, or an error, plus warnings for the log. */
@@ -128,6 +129,9 @@ export function resolvePreset(preset: PresetId, device: string, values: Values):
                     setpointUnit: 'W',
                     setpointRefW: 0,
                     rewriteSec: 0,
+                    // The other adapter switches the relay (acMode) by the sign of the setpoint; only a direction
+                    // change via 0 W after ramping down protects it.
+                    safeSwitch: true,
                 },
                 warnings: [
                     'zendure-solarflow: switch the adapter automation off for this device, otherwise two controls work on it.',
@@ -168,6 +172,7 @@ export function resolvePreset(preset: PresetId, device: string, values: Values):
                     setpointUnit: 'W',
                     setpointRefW: 0,
                     rewriteSec: 0,
+                    safeSwitch: false,
                 },
                 warnings,
             };
@@ -213,6 +218,7 @@ export function resolvePreset(preset: PresetId, device: string, values: Values):
                     setpointRefW: refW,
                     // Shorter than a typical revert timeout; the limits fall back on their own if the adapter stops.
                     rewriteSec: 30,
+                    safeSwitch: false,
                 },
                 warnings,
             };

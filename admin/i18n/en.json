@@ -170,5 +170,8 @@
     "tip_intervalSec": "How often the adapter recalculates and sends new values. Faster than the grid meter updates makes no sense.",
     "tip_autoTune": "Recommended. After each battery was measured once (devices.<name>.test.start), the adapter adapts the control to the slowest battery so it does not oscillate.",
     "tip_kp": "How strongly the control reacts immediately to a deviation. Higher = faster but more restless.",
-    "tip_ki": "How quickly a remaining deviation is corrected over time. Too high lets the control oscillate."
+    "tip_ki": "How quickly a remaining deviation is corrected over time. Too high lets the control oscillate.",
+    "label_safeSwitch": "Change direction only via 0 W ⓘ",
+    "help_safeSwitch": "For devices with a relay between charging and discharging",
+    "tip_safeSwitch": "Before a change between charging and discharging the battery is set to 0 W; the new direction follows only when the measured power is near 0 W (without a measurement after 15 s), at most every 30 s. Protects the relay of e.g. Zendure devices. Not needed for inverters such as Victron or Fronius."
 }

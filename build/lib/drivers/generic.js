@@ -23,6 +23,8 @@ __export(generic_exports, {
 module.exports = __toCommonJS(generic_exports);
 var import_capacity = require("../capacity");
 var import_config = require("../config");
+const NO_MEASUREMENT_SWITCH_MS = 15e3;
+const SPLIT_CONFIRM_MS = 5e3;
 class GenericDriver {
   /**
    * @param cfg device configuration
@@ -48,6 +50,15 @@ class GenericDriver {
   activeSince = 0;
   /** Time of the last write [ms], for the regular re-write. */
   lastWriteMs = 0;
+  /** Direction the device was last set to: 1 charge, −1 discharge, 0 not yet. */
+  dir = 0;
+  /** Safe direction switch: since when the device is commanded to 0 W for the switch (0 = not waiting). */
+  zeroSince = 0;
+  /** Time of the last direction switch [ms]. */
+  lastSwitchMs = 0;
+  switchWarned = false;
+  /** Split setpoints: since when the unused direction is commanded to 0 and not yet confirmed (0 = not waiting). */
+  splitWaitSince = 0;
   /** @inheritdoc */
   capacityWh;
   /** Power that corresponds to 100 % when the setpoint is a percentage, 0 when it is in watts. */
@@ -129,7 +140,7 @@ class GenericDriver {
       maxSoc,
       maxChargeW: online ? this.hwChargeW : 0,
       maxDischargeW: online ? this.hwDischargeW : 0,
-      direction: null,
+      direction: this.dir > 0 ? "charge" : this.dir < 0 ? "discharge" : null,
       calibrating: false,
       canChargeW: online && soc < maxSoc ? this.hwChargeW : 0,
       canDischargeW: online && soc > minSoc ? this.hwDischargeW : 0,
@@ -164,20 +175,102 @@ class GenericDriver {
   allowsGridDischarge() {
     return true;
   }
+  /**
+   * Reads a setpoint state in watts.
+   *
+   * @param id state id
+   * @returns power [W] or NaN
+   */
+  read(id) {
+    const raw = this.io.cache.num(id, NaN);
+    return Number.isFinite(raw) ? this.fromDevice(raw) : NaN;
+  }
+  /** Writes 0 W to every setpoint state that is not at 0 yet. */
+  zeroSetpoints() {
+    const ids = this.signed ? [this.cfg.setpointId] : [this.cfg.chargeId, this.cfg.dischargeId];
+    for (const id of ids) {
+      if (this.read(id) !== 0) {
+        this.write(id, 0);
+      }
+    }
+    this.appliedW = 0;
+  }
+  /**
+   * Safe direction switch: 0 W first, then wait until the measured power is near 0 W (at the earliest after
+   * switchMinMs, with the relay cooldown). Without a power measurement a fixed time is waited; with a measurement
+   * that keeps showing power, the switch waits (warning) - only an outdated measurement switches after switchMaxMs.
+   *
+   * @param want wanted direction (1 charge, −1 discharge)
+   * @returns a result while waiting, null when the device may be set in the new direction
+   */
+  switchDirection(want) {
+    const p = this.params;
+    const now = Date.now();
+    if (this.zeroSince === 0) {
+      this.zeroSince = now;
+    }
+    this.zeroSetpoints();
+    const waiting = now - this.zeroSince;
+    const measured = Math.abs(this.measuredW());
+    const outdated = !!this.cfg.powerId && this.io.cache.ts(this.cfg.powerId) < this.zeroSince;
+    const loadFree = Number.isNaN(measured) ? waiting >= NO_MEASUREMENT_SWITCH_MS : waiting >= p.switchMinMs && (measured <= p.switchZeroW || outdated && waiting >= p.switchMaxMs);
+    if (!loadFree || now - this.lastSwitchMs < p.modeCooldownMs) {
+      if (!this.switchWarned && waiting >= p.switchWarnMs && !outdated && measured > p.switchZeroW) {
+        this.switchWarned = true;
+        this.io.log.warn(
+          `switch_${this.name}`,
+          `${this.name}: does not ramp down despite the 0 W command (reports ${Math.round(measured)} W) - the direction switch waits until the power is below ${p.switchZeroW} W.`
+        );
+      }
+      return { blocked: true, appliedW: 0 };
+    }
+    if (this.switchWarned) {
+      this.switchWarned = false;
+      this.io.log.warn(`switch_${this.name}`, "", `${this.name}: power ramped down, switching the direction.`);
+    }
+    this.io.log.info(`${this.name}: direction switch to ${want > 0 ? "charge" : "discharge"} at 0 W.`);
+    this.dir = want;
+    this.lastSwitchMs = now;
+    this.zeroSince = 0;
+    return null;
+  }
   /** @inheritdoc */
-  apply(targetW, fixed) {
+  apply(targetW, fixed, switchThresholdW = 0) {
+    let w = Math.round(targetW);
+    const want = Math.sign(w);
+    if (want !== 0 && this.dir !== 0 && want !== this.dir) {
+      if (Math.abs(w) < switchThresholdW && !fixed) {
+        w = 0;
+      } else if (this.cfg.safeSwitch) {
+        const waiting = this.switchDirection(want);
+        if (waiting) {
+          return waiting;
+        }
+      }
+    }
+    if (w === 0 || want === this.dir) {
+      this.zeroSince = 0;
+    }
+    const r = this.setPower(w, fixed);
+    if (r.appliedW !== 0) {
+      this.dir = Math.sign(r.appliedW);
+    }
+    return r;
+  }
+  /**
+   * Writes the power to the setpoint state(s).
+   *
+   * @param w power [W] (+ charge / − discharge)
+   * @param fixed true for fixed targets (no write threshold)
+   * @returns applied power
+   */
+  setPower(w, fixed) {
     var _a, _b;
-    const w = Math.round(targetW);
-    const c = this.io.cache;
     const threshold = this.params.writeThresholdW;
     const rewrite = ((_a = this.cfg.rewriteSec) != null ? _a : 0) > 0 && Date.now() - this.lastWriteMs >= ((_b = this.cfg.rewriteSec) != null ? _b : 0) * 1e3;
     const needsWrite = (current2, wanted2) => rewrite || !Number.isFinite(current2) || current2 !== wanted2 && (wanted2 === 0 || current2 === 0 || fixed || Math.abs(wanted2 - current2) >= threshold);
-    const read = (id2) => {
-      const raw = c.num(id2, NaN);
-      return Number.isFinite(raw) ? this.fromDevice(raw) : NaN;
-    };
     if (this.signed) {
-      const raw = read(this.cfg.setpointId);
+      const raw = this.read(this.cfg.setpointId);
       const current2 = Number.isFinite(raw) ? this.cfg.setpointInvert ? -raw : raw : NaN;
       if (needsWrite(current2, w)) {
         this.write(this.cfg.setpointId, this.cfg.setpointInvert ? -w : w);
@@ -189,10 +282,41 @@ class GenericDriver {
     }
     const charge = Math.max(0, w);
     const discharge = Math.max(0, -w);
-    const curCharge = read(this.cfg.chargeId);
-    const curDischarge = read(this.cfg.dischargeId);
-    if (charge > 0 ? needsWrite(curDischarge, 0) : needsWrite(curCharge, 0)) {
-      this.write(charge > 0 ? this.cfg.dischargeId : this.cfg.chargeId, 0);
+    const curCharge = this.read(this.cfg.chargeId);
+    const curDischarge = this.read(this.cfg.dischargeId);
+    const unusedId = charge > 0 ? this.cfg.dischargeId : this.cfg.chargeId;
+    const unused = charge > 0 ? curDischarge : curCharge;
+    if (w !== 0 && needsWrite(unused, 0)) {
+      this.write(unusedId, 0);
+    }
+    const entry = this.io.cache.get(unusedId);
+    const unconfirmed = unused === 0 && !!entry && entry.ack !== true && Date.now() - entry.ts < SPLIT_CONFIRM_MS;
+    if (w !== 0 && Number.isFinite(unused) && (unused !== 0 || unconfirmed)) {
+      const now = Date.now();
+      if (this.splitWaitSince === 0) {
+        this.splitWaitSince = now;
+      }
+      if (now - this.splitWaitSince < this.params.switchMaxMs) {
+        this.appliedW = 0;
+        return { blocked: true, appliedW: 0 };
+      }
+      this.io.log.warn(
+        `split_${this.name}`,
+        `${this.name}: the ${charge > 0 ? "discharge" : "charge"} setpoint does not show 0 W - the other direction is set anyway.`
+      );
+    } else if (this.splitWaitSince !== 0) {
+      this.splitWaitSince = 0;
+      this.io.log.warn(`split_${this.name}`, "", `${this.name}: setpoints in order again.`);
+    }
+    if (w === 0) {
+      if (needsWrite(curCharge, 0)) {
+        this.write(this.cfg.chargeId, 0);
+      }
+      if (needsWrite(curDischarge, 0)) {
+        this.write(this.cfg.dischargeId, 0);
+      }
+      this.appliedW = 0;
+      return { blocked: false, appliedW: 0 };
     }
     const id = charge > 0 ? this.cfg.chargeId : this.cfg.dischargeId;
     const current = charge > 0 ? curCharge : curDischarge;

@@ -170,5 +170,8 @@
     "tip_intervalSec": "Hoe vaak de adapter opnieuw rekent en nieuwe waarden stuurt. Sneller dan je netmeter bijwerkt heeft geen zin.",
     "tip_autoTune": "Aanbevolen. Is elke accu eenmaal ingemeten (devices.<naam>.test.start), dan past de adapter de regeling aan de traagste accu aan zodat die niet gaat slingeren.",
     "tip_kp": "Hoe sterk de regeling direct op een afwijking reageert. Hoger = sneller, maar onrustiger.",
-    "tip_ki": "Hoe snel een resterende afwijking na verloop van tijd wordt weggewerkt. Te hoog laat de regeling slingeren."
+    "tip_ki": "Hoe snel een resterende afwijking na verloop van tijd wordt weggewerkt. Te hoog laat de regeling slingeren.",
+    "label_safeSwitch": "Richting alleen via 0 W wisselen ⓘ",
+    "help_safeSwitch": "Voor apparaten met een relais tussen laden en ontladen",
+    "tip_safeSwitch": "Voor een wissel tussen laden en ontladen wordt de accu op 0 W gezet; de nieuwe richting volgt pas als het gemeten vermogen bijna 0 W is (zonder meting na 15 s), hooguit elke 30 s. Spaart het relais van bijv. Zendure-apparaten. Niet nodig voor omvormers zoals Victron of Fronius."
 }

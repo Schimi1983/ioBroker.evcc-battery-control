@@ -170,5 +170,8 @@
     "tip_intervalSec": "Quanto spesso l'adattatore ricalcola e invia nuovi valori. Più veloce dell'aggiornamento del contatore non serve.",
     "tip_autoTune": "Consigliato. Dopo che ogni batteria è stata misurata una volta (devices.<nome>.test.start), l'adattatore adegua la regolazione alla batteria più lenta per evitare oscillazioni.",
     "tip_kp": "Quanto la regolazione reagisce subito a uno scostamento. Più alto = più veloce ma più instabile.",
-    "tip_ki": "Quanto velocemente uno scostamento residuo viene corretto nel tempo. Troppo alto fa oscillare la regolazione."
+    "tip_ki": "Quanto velocemente uno scostamento residuo viene corretto nel tempo. Troppo alto fa oscillare la regolazione.",
+    "label_safeSwitch": "Cambio di direzione solo passando da 0 W ⓘ",
+    "help_safeSwitch": "Per dispositivi con un relè tra carica e scarica",
+    "tip_safeSwitch": "Prima di passare tra carica e scarica la batteria viene portata a 0 W; la nuova direzione arriva solo quando la potenza misurata è vicina a 0 W (senza misura dopo 15 s), al massimo ogni 30 s. Protegge il relè ad es. dei dispositivi Zendure. Non serve per inverter come Victron o Fronius."
 }

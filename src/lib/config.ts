@@ -64,6 +64,8 @@ export interface GenericDeviceConfig {
     presetDevice?: string;
     /** Settings page only: shows the advanced fields (unit, re-write). */
     advanced?: boolean;
+    /** Direction changes only via 0 W, after the measured power has dropped (devices with a relay). */
+    safeSwitch?: boolean;
 }
 
 /**
@@ -124,6 +126,7 @@ const BATTERY_DEFAULTS: Omit<BatteryConfig, 'type' | 'name' | 'enabled'> = {
     setpointRefW: 0,
     rewriteSec: 0,
     advanced: false,
+    safeSwitch: false,
 };
 
 /**
