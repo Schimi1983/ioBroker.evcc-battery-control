@@ -326,7 +326,7 @@ class BatteryController {
         "pi",
         `PI: grid=${grid}W | err=${r.error.toFixed(1)} | P=${r.pShare.toFixed(1)} | I=${r.iShare.toFixed(1)} | raw=${r.raw.toFixed(1)}${hold ? " | dead time" : ""} | limit C/D=${Math.round(maxCharge)}/${Math.round(maxDischarge)}W | set=${Math.round(applied.sum)}W | ${this.drivers.map((d) => d.debugText()).join(" | ")}`
       );
-      this.watchControl(now, status, applied.sum, r.fixed || hold);
+      this.watchControl(now, status, applied.sum, r.fixed || hold, grid);
       this.lastAppliedW = applied.sum;
       this.fixedBefore = fixedNow;
       if (applied.blocked) {
@@ -346,12 +346,15 @@ class BatteryController {
    * @param status device status of this cycle
    * @param totalW applied total power [W]
    * @param fixedOrHold true for fixed targets or the hold after them (no free control)
+   * @param grid grid power of this cycle [W]
    */
-  watchControl(now, status, totalW, fixedOrHold) {
+  watchControl(now, status, totalW, fixedOrHold, grid) {
     if (fixedOrHold) {
       this.oscillation.reset();
     } else {
-      const calm = this.oscillation.judge(this.oscillation.add(now, totalW));
+      const charging = this.drivers.reduce((s, d) => s - d.batteryPowerW(), 0);
+      const load = Number.isFinite(grid) && Number.isFinite(charging) ? grid - charging : NaN;
+      const calm = this.oscillation.judge(this.oscillation.add(now, totalW, load));
       if (calm === true) {
         this.io.log.warn(
           "oscillation",

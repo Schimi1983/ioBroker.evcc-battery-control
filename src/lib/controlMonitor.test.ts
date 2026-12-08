@@ -22,6 +22,25 @@ describe('OscillationMonitor', () => {
         expect(m.judge(count)).to.equal(false);
     });
 
+    it('ignores swings the house load explains (pulsing load, the batteries follow it)', () => {
+        const m = new OscillationMonitor();
+        let count = 0;
+        for (let t = 0; t <= 300_000; t += 2000) {
+            const load = Math.floor(t / 20_000) % 2 ? 2500 : 2100; // e.g. an induction hob pulsing
+            count = m.add(t, -load + 50, load);
+        }
+        expect(m.judge(count)).to.equal(false);
+    });
+
+    it('detects a swing while the house load stays the same', () => {
+        const m = new OscillationMonitor();
+        let count = 0;
+        for (let t = 0; t <= 240_000; t += 2000) {
+            count = m.add(t, Math.floor(t / 10_000) % 2 ? -2300 : -1900, 2100);
+        }
+        expect(m.judge(count)).to.equal(true);
+    });
+
     it('forgets old reversals', () => {
         const m = new OscillationMonitor();
         for (let t = 0; t <= 240_000; t += 2000) {

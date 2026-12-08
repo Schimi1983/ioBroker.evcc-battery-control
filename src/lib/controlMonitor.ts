@@ -11,6 +11,8 @@ export class OscillationMonitor {
     /** Last turning point and the direction since then (1 rising, −1 falling, 0 unknown). */
     private extremeW = NaN;
     private trend = 0;
+    /** Estimated house load at the last turning point [W]. */
+    private extremeLoadW = NaN;
 
     /**
      * @param windowMs observed time span
@@ -28,24 +30,35 @@ export class OscillationMonitor {
      *
      * @param now time [ms]
      * @param powerW commanded total power [W]
+     * @param loadW estimated house load [W] (grid − battery charge power), NaN if unknown
      * @returns number of reversals within the window
      */
-    public add(now: number, powerW: number): number {
+    public add(now: number, powerW: number, loadW = NaN): number {
         if (Number.isNaN(this.extremeW)) {
             this.extremeW = powerW;
+            this.extremeLoadW = loadW;
         } else if (this.trend >= 0 && powerW > this.extremeW) {
             this.extremeW = powerW;
+            this.extremeLoadW = loadW;
             this.trend = 1;
         } else if (this.trend <= 0 && powerW < this.extremeW) {
             this.extremeW = powerW;
+            this.extremeLoadW = loadW;
             this.trend = -1;
         } else if (Math.abs(powerW - this.extremeW) >= this.minSwingW) {
-            // Turned by at least minSwingW: one reversal (the first turn only sets the direction).
-            if (this.trend !== 0) {
+            // Turned by at least minSwingW: one reversal (the first turn only sets the direction). A turn that the
+            // house load explains (it moved by half the swing or more, e.g. an induction hob or a compressor
+            // switching) is the control doing its job, not an oscillation - seen in the field in the evening.
+            const loadMoved =
+                Number.isFinite(loadW) &&
+                Number.isFinite(this.extremeLoadW) &&
+                Math.abs(loadW - this.extremeLoadW) >= Math.abs(powerW - this.extremeW) / 2;
+            if (this.trend !== 0 && !loadMoved) {
                 this.reversals.push(now);
             }
             this.trend = powerW > this.extremeW ? 1 : -1;
             this.extremeW = powerW;
+            this.extremeLoadW = loadW;
         }
         this.reversals = this.reversals.filter(t => now - t <= this.windowMs);
         return this.reversals.length;
@@ -63,6 +76,7 @@ export class OscillationMonitor {
     public reset(): void {
         this.reversals = [];
         this.extremeW = NaN;
+        this.extremeLoadW = NaN;
         this.trend = 0;
     }
 }

@@ -402,7 +402,7 @@ export class BatteryController {
                     ` | limit C/D=${Math.round(maxCharge)}/${Math.round(maxDischarge)}W | set=${Math.round(applied.sum)}W` +
                     ` | ${this.drivers.map(d => d.debugText()).join(' | ')}`,
             );
-            this.watchControl(now, status, applied.sum, r.fixed || hold);
+            this.watchControl(now, status, applied.sum, r.fixed || hold, grid);
             this.lastAppliedW = applied.sum;
             this.fixedBefore = fixedNow;
             // During the switch lock a device stands at 0 W; the integral follows the actually applied value,
@@ -426,12 +426,22 @@ export class BatteryController {
      * @param status device status of this cycle
      * @param totalW applied total power [W]
      * @param fixedOrHold true for fixed targets or the hold after them (no free control)
+     * @param grid grid power of this cycle [W]
      */
-    private watchControl(now: number, status: DeviceStatus[], totalW: number, fixedOrHold: boolean): void {
+    private watchControl(
+        now: number,
+        status: DeviceStatus[],
+        totalW: number,
+        fixedOrHold: boolean,
+        grid: number,
+    ): void {
         if (fixedOrHold) {
             this.oscillation.reset();
         } else {
-            const calm = this.oscillation.judge(this.oscillation.add(now, totalW));
+            // House load = grid import minus what the batteries charge (batteryPowerW: + discharge).
+            const charging = this.drivers.reduce((s, d) => s - d.batteryPowerW(), 0);
+            const load = Number.isFinite(grid) && Number.isFinite(charging) ? grid - charging : NaN;
+            const calm = this.oscillation.judge(this.oscillation.add(now, totalW, load));
             if (calm === true) {
                 this.io.log.warn(
                     'oscillation',

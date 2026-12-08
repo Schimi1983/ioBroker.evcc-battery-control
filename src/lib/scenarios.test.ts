@@ -317,8 +317,9 @@ class Site {
     /**
      * @param drivers drivers of the batteries
      * @param evcc with evcc
+     * @param params tuning
      */
-    public start(drivers: BatteryDriver[], evcc: boolean): void {
+    public start(drivers: BatteryDriver[], evcc: boolean, params = DEFAULT_PARAMS): void {
         this.evcc = evcc;
         const t = Date.now();
         this.cache.update(GRID, { val: this.gridW(), ts: t, lc: t, ack: true, from: 'sim', q: 0 });
@@ -343,8 +344,8 @@ class Site {
         this.controller = new BatteryController(
             drivers,
             this.io,
-            DEFAULT_PARAMS,
-            { gridStateId: GRID, evccBase: evcc ? EVCC : '', evccBatteryIndex: 1, autoTune: true },
+            params,
+            { gridStateId: GRID, evccBase: evcc ? EVCC : '', evccBatteryIndex: 1, autoTune: false },
             this.settings,
             (id, val) => this.published.set(id, val),
         );
@@ -532,6 +533,33 @@ describe('Scenarios (closed loop, all driver types)', () => {
             });
         }
     }
+});
+
+describe('Scenarios (oscillation warning)', () => {
+    let clock: sinon.SinonFakeTimers;
+    beforeEach(() => (clock = sinon.useFakeTimers({ now: 10_000_000, toFake: ['Date'] })));
+    afterEach(() => clock.restore());
+    const oscillates = (site: Site): boolean => site.warnings.some(w => w.includes('oscillates'));
+
+    it('stays quiet when a pulsing load is followed (field case: evening, induction hob)', () => {
+        const site = new Site();
+        site.start(COMBOS['Zendure alone'](site), false);
+        site.loadW = 1500;
+        site.run(clock, 120);
+        for (let i = 0; i < 20; i++) {
+            site.loadW = i % 2 ? 1500 : 1900;
+            site.run(clock, 20);
+        }
+        expect(oscillates(site)).to.equal(false);
+    });
+
+    it('warns when the tuning is far too aggressive for the battery', () => {
+        const site = new Site();
+        site.start(COMBOS['Zendure alone'](site), false, { ...DEFAULT_PARAMS, kp: 1.2, ki: 0.5 });
+        site.loadW = 1500;
+        site.run(clock, 420);
+        expect(oscillates(site)).to.equal(true);
+    });
 });
 
 describe('Scenarios (heartbeat)', () => {

@@ -38,28 +38,36 @@ class OscillationMonitor {
   /** Last turning point and the direction since then (1 rising, −1 falling, 0 unknown). */
   extremeW = NaN;
   trend = 0;
+  /** Estimated house load at the last turning point [W]. */
+  extremeLoadW = NaN;
   /**
    * Adds the battery power of one cycle of free control.
    *
    * @param now time [ms]
    * @param powerW commanded total power [W]
+   * @param loadW estimated house load [W] (grid − battery charge power), NaN if unknown
    * @returns number of reversals within the window
    */
-  add(now, powerW) {
+  add(now, powerW, loadW = NaN) {
     if (Number.isNaN(this.extremeW)) {
       this.extremeW = powerW;
+      this.extremeLoadW = loadW;
     } else if (this.trend >= 0 && powerW > this.extremeW) {
       this.extremeW = powerW;
+      this.extremeLoadW = loadW;
       this.trend = 1;
     } else if (this.trend <= 0 && powerW < this.extremeW) {
       this.extremeW = powerW;
+      this.extremeLoadW = loadW;
       this.trend = -1;
     } else if (Math.abs(powerW - this.extremeW) >= this.minSwingW) {
-      if (this.trend !== 0) {
+      const loadMoved = Number.isFinite(loadW) && Number.isFinite(this.extremeLoadW) && Math.abs(loadW - this.extremeLoadW) >= Math.abs(powerW - this.extremeW) / 2;
+      if (this.trend !== 0 && !loadMoved) {
         this.reversals.push(now);
       }
       this.trend = powerW > this.extremeW ? 1 : -1;
       this.extremeW = powerW;
+      this.extremeLoadW = loadW;
     }
     this.reversals = this.reversals.filter((t) => now - t <= this.windowMs);
     return this.reversals.length;
@@ -75,6 +83,7 @@ class OscillationMonitor {
   reset() {
     this.reversals = [];
     this.extremeW = NaN;
+    this.extremeLoadW = NaN;
     this.trend = 0;
   }
 }
