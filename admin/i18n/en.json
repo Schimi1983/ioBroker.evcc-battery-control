@@ -131,5 +131,18 @@
     "label_setpointRefW": "100 % equals (W)",
     "help_setpointRefW": "e.g. the inverter's maximum charge power (Fronius: WChaMax)",
     "label_rewriteSec": "Write again every (s)",
-    "help_rewriteSec": "0 = only on changes. For devices that fall back to their own control after a timeout (e.g. Fronius InOutWRte_RvrtTms): set shorter than that timeout."
+    "help_rewriteSec": "0 = only on changes. For devices that fall back to their own control after a timeout (e.g. Fronius InOutWRte_RvrtTms): set shorter than that timeout.",
+    "label_preset": "Device",
+    "help_preset": "Own data points, or a template for a battery another adapter already integrates",
+    "opt_presetOwn": "Own data points",
+    "opt_presetZendure": "Zendure via adapter zendure-solarflow (untested)",
+    "opt_presetVictron": "Victron GX via adapter victron-gx (untested)",
+    "opt_presetFronius": "Fronius GEN24 via modbus adapter (untested)",
+    "label_presetDevice": "Device of the adapter",
+    "help_presetDevice": "Choose from the list - the data points are filled in automatically. List empty? Start this instance and the other adapter first.",
+    "text_presetZendure": "Switch off the automation of the zendure-solarflow adapter for this device - otherwise two controls work on the same battery.",
+    "text_presetVictron": "Needs ESS mode 3 (external control) on the GX and \"Modbus control\" switched on in the victron-gx adapter. Single-phase systems only (setpoint L1).",
+    "text_presetFronius": "Enable Modbus storage control on the GEN24, use the Fronius GEN24 template of the modbus adapter and set StorCtl_Mod once to 3. evcc must not control this battery at the same time. The registers are found by their names (e.g. _InWRte) - if you renamed them, use own data points.",
+    "label_advanced": "Advanced",
+    "help_advanced": "Unit of the setpoint and regular re-write - only needed for some devices"
 }

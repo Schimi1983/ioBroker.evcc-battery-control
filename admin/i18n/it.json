@@ -131,5 +131,18 @@
     "label_setpointRefW": "100 % corrispondono a (W)",
     "help_setpointRefW": "es. la potenza massima di carica dell'inverter (Fronius: WChaMax)",
     "label_rewriteSec": "Riscrivere ogni (s)",
-    "help_rewriteSec": "0 = solo alle modifiche. Per dispositivi che dopo un tempo tornano alla propria regolazione (es. Fronius InOutWRte_RvrtTms): impostare un valore più breve di quel tempo."
+    "help_rewriteSec": "0 = solo alle modifiche. Per dispositivi che dopo un tempo tornano alla propria regolazione (es. Fronius InOutWRte_RvrtTms): impostare un valore più breve di quel tempo.",
+    "label_preset": "Dispositivo",
+    "help_preset": "Datapoint propri, o un modello per una batteria già integrata da un altro adattatore",
+    "opt_presetOwn": "Datapoint propri",
+    "opt_presetZendure": "Zendure tramite adattatore zendure-solarflow (non testato)",
+    "opt_presetVictron": "Victron GX tramite adattatore victron-gx (non testato)",
+    "opt_presetFronius": "Fronius GEN24 tramite adattatore modbus (non testato)",
+    "label_presetDevice": "Dispositivo dell'adattatore",
+    "help_presetDevice": "Scegliere dall'elenco - i datapoint vengono compilati automaticamente. Elenco vuoto? Avviare prima questa istanza e l'altro adattatore.",
+    "text_presetZendure": "Disattivare l'automazione dell'adattatore zendure-solarflow per questo dispositivo - altrimenti due regolazioni agiscono sulla stessa batteria.",
+    "text_presetVictron": "Richiede la modalità ESS 3 (controllo esterno) sul GX e il \"controllo Modbus\" attivato nell'adattatore victron-gx. Solo impianti monofase (setpoint L1).",
+    "text_presetFronius": "Abilitare il controllo dell'accumulo via Modbus sul GEN24, usare il modello Fronius GEN24 dell'adattatore modbus e impostare una volta StorCtl_Mod a 3. evcc non deve controllare questa batteria contemporaneamente. I registri vengono riconosciuti dal nome (es. _InWRte) - se li hai rinominati, usa datapoint propri.",
+    "label_advanced": "Avanzate",
+    "help_advanced": "Unità del setpoint e riscrittura regolare - necessario solo per alcuni dispositivi"
 }

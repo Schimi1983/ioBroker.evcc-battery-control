@@ -131,5 +131,18 @@
     "label_setpointRefW": "100 % komt overeen met (W)",
     "help_setpointRefW": "bijv. het maximale laadvermogen van de omvormer (Fronius: WChaMax)",
     "label_rewriteSec": "Opnieuw schrijven elke (s)",
-    "help_rewriteSec": "0 = alleen bij wijzigingen. Voor apparaten die na een tijd terugvallen op hun eigen regeling (bijv. Fronius InOutWRte_RvrtTms): korter instellen dan die tijd."
+    "help_rewriteSec": "0 = alleen bij wijzigingen. Voor apparaten die na een tijd terugvallen op hun eigen regeling (bijv. Fronius InOutWRte_RvrtTms): korter instellen dan die tijd.",
+    "label_preset": "Apparaat",
+    "help_preset": "Eigen datapunten, of een sjabloon voor een batterij die een andere adapter al koppelt",
+    "opt_presetOwn": "Eigen datapunten",
+    "opt_presetZendure": "Zendure via adapter zendure-solarflow (niet getest)",
+    "opt_presetVictron": "Victron GX via adapter victron-gx (niet getest)",
+    "opt_presetFronius": "Fronius GEN24 via modbus-adapter (niet getest)",
+    "label_presetDevice": "Apparaat van de adapter",
+    "help_presetDevice": "Kies uit de lijst - de datapunten worden automatisch ingevuld. Lijst leeg? Start eerst deze instantie en de andere adapter.",
+    "text_presetZendure": "Schakel de automatisering van de zendure-solarflow-adapter voor dit apparaat uit - anders werken twee regelingen op dezelfde batterij.",
+    "text_presetVictron": "Vereist ESS-modus 3 (externe regeling) op de GX en ingeschakelde \"Modbus-besturing\" in de victron-gx-adapter. Alleen eenfasige systemen (setpoint L1).",
+    "text_presetFronius": "Schakel op de GEN24 de opslagbesturing via Modbus in, gebruik het sjabloon Fronius GEN24 van de modbus-adapter en zet StorCtl_Mod eenmalig op 3. evcc mag deze batterij niet tegelijk besturen. De registers worden aan hun naam herkend (bijv. _InWRte) - als je ze hebt hernoemd, gebruik eigen datapunten.",
+    "label_advanced": "Geavanceerd",
+    "help_advanced": "Eenheid van de instelwaarde en regelmatig herschrijven - alleen voor sommige apparaten nodig"
 }

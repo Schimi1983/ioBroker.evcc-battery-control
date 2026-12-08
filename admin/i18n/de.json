@@ -131,5 +131,18 @@
     "label_setpointRefW": "100 % entsprechen (W)",
     "help_setpointRefW": "z. B. die maximale Ladeleistung des Wechselrichters (Fronius: WChaMax)",
     "label_rewriteSec": "Erneut schreiben alle (s)",
-    "help_rewriteSec": "0 = nur bei Änderungen. Für Geräte, die nach einer Zeit selbst auf ihre eigene Regelung zurückfallen (z. B. Fronius InOutWRte_RvrtTms): kürzer als diese Zeit einstellen."
+    "help_rewriteSec": "0 = nur bei Änderungen. Für Geräte, die nach einer Zeit selbst auf ihre eigene Regelung zurückfallen (z. B. Fronius InOutWRte_RvrtTms): kürzer als diese Zeit einstellen.",
+    "label_preset": "Gerät",
+    "help_preset": "Eigene Datenpunkte, oder eine Vorlage für einen Akku, den ein anderer Adapter schon einbindet",
+    "opt_presetOwn": "Eigene Datenpunkte",
+    "opt_presetZendure": "Zendure über Adapter zendure-solarflow (ungetestet)",
+    "opt_presetVictron": "Victron GX über Adapter victron-gx (ungetestet)",
+    "opt_presetFronius": "Fronius GEN24 über modbus-Adapter (ungetestet)",
+    "label_presetDevice": "Gerät des Adapters",
+    "help_presetDevice": "Aus der Liste wählen – die Datenpunkte werden automatisch eingetragen. Liste leer? Erst diese Instanz und den anderen Adapter starten.",
+    "text_presetZendure": "Die Automatik des Adapters zendure-solarflow für dieses Gerät ausschalten – sonst arbeiten zwei Regelungen auf demselben Akku.",
+    "text_presetVictron": "Braucht am GX den ESS-Modus 3 (externe Steuerung) und im Adapter victron-gx eingeschaltete „Modbus-Steuerung“. Nur einphasige Anlagen (Sollwert L1).",
+    "text_presetFronius": "Am GEN24 die Speichersteuerung per Modbus freischalten, im modbus-Adapter die Vorlage Fronius GEN24 nutzen und StorCtl_Mod einmal auf 3 setzen. evcc darf diesen Akku nicht gleichzeitig steuern. Die Register werden an ihrem Namen erkannt (z. B. _InWRte) – wenn du sie umbenannt hast, eigene Datenpunkte nutzen.",
+    "label_advanced": "Erweitert",
+    "help_advanced": "Einheit des Sollwerts und regelmäßiges Neuschreiben – nur für manche Geräte nötig"
 }

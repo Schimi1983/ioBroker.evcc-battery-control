@@ -53,6 +53,16 @@ Unter der Geräteliste lassen sich die kleinste Ladeleistung (gesendet wird 0 od
 
 ### Andere Akkus
 
+**Gerät:** Bei manchen Akkus erledigt ein anderer Adapter schon die Arbeit – dann dessen **Vorlage** wählen und danach das Gerät aus der Liste; Datenpunkte, Vorzeichen und Einheiten werden automatisch eingetragen (Vorlagen sind als *ungetestet* markiert, bis jemand mit dem Gerät sie bestätigt hat):
+
+| Vorlage | Voraussetzung |
+|---|---|
+| Zendure über Adapter **zendure-solarflow** | dessen eigene Automatik für das Gerät ausschalten |
+| Victron GX über Adapter **victron-gx** | ESS-Modus 3 (externe Steuerung), „Modbus-Steuerung“ in victron-gx an; einphasige Anlagen |
+| Fronius GEN24 über den **modbus**-Adapter | Speichersteuerung freigeschaltet, Vorlage Fronius GEN24 des modbus-Adapters, `StorCtl_Mod` = 3; evcc darf diesen Akku nicht steuern |
+
+Mit **eigenen Datenpunkten** trägst du sie selbst ein:
+
 | Feld | Was eintragen |
 |---|---|
 | Ladestand | Datenpunkt mit dem Ladestand in % |
@@ -61,22 +71,12 @@ Unter der Geräteliste lassen sich die kleinste Ladeleistung (gesendet wird 0 od
 | Max. Laden / Entladen | was der Akku darf, in Watt |
 | Kapazität / Einheit | nutzbare Kapazität, z. B. `5,12` kWh (Komma oder Punkt) |
 | Min. % / Max. % | darunter wird nicht entladen, darüber nicht geladen |
-| Einheit des Sollwerts | Watt, oder **Prozent** einer Bezugsleistung („100 % entsprechen“) – für Geräte, die Prozent erwarten |
-| Erneut schreiben alle | 0 = nur bei Änderungen; bei Geräten, die nach einer Zeit selbst auf ihre eigene Regelung zurückfallen, kürzer als diese Zeit einstellen |
+| Erweitert → Einheit des Sollwerts | Watt, oder **Prozent** einer Bezugsleistung („100 % entsprechen“) – für Geräte, die Prozent erwarten |
+| Erweitert → Erneut schreiben alle | 0 = nur bei Änderungen; bei Geräten, die nach einer Zeit selbst auf ihre eigene Regelung zurückfallen, kürzer als diese Zeit einstellen |
 
 **Richtung testen** vor dem ersten Start: Regelung ausschalten (`control.enabled` = false), Einstellungen speichern und **Test: 100 W laden** / **Test: 100 W entladen** drücken. Der Adapter sagt dir, ob der Akku richtig herum reagiert hat oder ob du „Umkehren“ anhaken musst.
 
 **Vorrang** (Zendure und andere Akkus): Akkus mit *zuerst* bekommen die Leistung zuerst, die nächsten nur, was übrig bleibt – z. B. wenn der erste voll (Laden) oder leer (Entladen) ist. Haben alle denselben Vorrang, wird nach Ladestand ausgeglichen.
-
-#### Beispiel: Fronius GEN24 mit seinem Akku (ungetestet, Rückmeldungen willkommen)
-
-Der GEN24 regelt seinen Akku selbst. Über seine Register zur Speichersteuerung (SunSpec Modell 124) kann der Adapter Lade- und Entladegrenzen setzen, sodass nur **eine** Regelung am Netzzähler arbeitet.
-
-1. Am GEN24 Modbus TCP mit Speichersteuerung freischalten und im **modbus**-Adapter einbinden, z. B. mit der Fronius-GEN24-Vorlage aus [ioBroker/modbus-templates](https://github.com/ioBroker/modbus-templates).
-2. `StorCtl_Mod` einmalig auf `3` setzen (Lade- und Entladegrenze aktiv).
-3. Unter **Andere Akkus**: Ladestand = `ChaState`, Steuerung über **Laden + Entladen** mit Laden = `InWRte`, Entladen = `OutWRte`, Einheit **Prozent**, „100 % entsprechen“ = `WChaMax` in Watt, erneut schreiben alle z. B. `30` s (kürzer als `InOutWRte_RvrtTms`).
-4. Dem GEN24 den Vorrang **zuerst** geben, wenn sein Akku vor anderen genutzt werden soll.
-5. evcc darf den GEN24-Akku nicht gleichzeitig steuern.
 
 ## Im Alltag
 

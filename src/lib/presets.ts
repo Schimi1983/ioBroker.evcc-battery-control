@@ -1,0 +1,229 @@
+import type { GenericDeviceConfig } from './config';
+import type { Choice } from './discovery';
+
+/**
+ * Ready-made settings for batteries that another ioBroker adapter already integrates ("templates" on the settings
+ * page). The user only picks the device; the data points, sign, unit and re-write follow from the adapter.
+ * Only adapters whose code was checked are listed; all of them are marked untested on the settings page until a
+ * user with the device has confirmed them.
+ */
+export type PresetId = 'zendure-solarflow' | 'victron-gx' | 'fronius-modbus';
+
+/** All presets (the empty value of the settings is "own data points"). */
+export const PRESETS: PresetId[] = ['zendure-solarflow', 'victron-gx', 'fronius-modbus'];
+
+/** Foreign states read for a preset, id -> value. */
+export type Values = Record<string, ioBroker.State | null | undefined>;
+
+/** Settings that a preset fills in. */
+export type PresetSettings = Pick<
+    GenericDeviceConfig,
+    | 'socId'
+    | 'setpointMode'
+    | 'setpointId'
+    | 'setpointInvert'
+    | 'chargeId'
+    | 'dischargeId'
+    | 'powerId'
+    | 'powerInvert'
+    | 'setpointUnit'
+    | 'setpointRefW'
+    | 'rewriteSec'
+>;
+
+/** Result of resolving a preset: the settings, or an error, plus warnings for the log. */
+export interface PresetResult {
+    settings?: PresetSettings;
+    error?: string;
+    warnings: string[];
+}
+
+const SUFFIX = {
+    zendure: '.control.setDeviceAutomationInOutLimit',
+    victron: '.Hub4.L1.AcPowerSetpoint',
+    froniusIn: '_InWRte',
+} as const;
+
+/**
+ * @param preset preset id
+ * @returns the state pattern that finds the devices of the preset (one state per device)
+ */
+export function presetPattern(preset: PresetId): string {
+    switch (preset) {
+        case 'zendure-solarflow':
+            return `zendure-solarflow.*${SUFFIX.zendure}`;
+        case 'victron-gx':
+            return `victron-gx.*.devices.vebus.*${SUFFIX.victron}`;
+        case 'fronius-modbus':
+            return `modbus.*.*${SUFFIX.froniusIn}`;
+    }
+}
+
+/**
+ * @param preset preset id
+ * @param found states matching presetPattern
+ * @returns devices for the settings page (value = the device's base id)
+ */
+export function presetChoices(preset: PresetId, found: Values): Choice[] {
+    const out: Choice[] = [];
+    for (const id of Object.keys(found).sort()) {
+        if (preset === 'zendure-solarflow' && id.endsWith(SUFFIX.zendure)) {
+            const base = id.slice(0, -SUFFIX.zendure.length);
+            out.push({ label: base, value: base });
+        } else if (preset === 'victron-gx' && id.endsWith(SUFFIX.victron)) {
+            const base = id.slice(0, -SUFFIX.victron.length);
+            out.push({ label: base, value: base });
+        } else if (preset === 'fronius-modbus' && /^modbus\.\d+\./.test(id) && id.endsWith(SUFFIX.froniusIn)) {
+            // The modbus adapter names a register "<address>_<name>" in its folder (e.g. holdingRegisters); the
+            // folder is the device, the address part differs with the addressing mode, so only the name counts.
+            const base = id.slice(0, id.lastIndexOf('.'));
+            out.push({ label: `${base} (Fronius GEN24)`, value: base });
+        }
+    }
+    return out;
+}
+
+/**
+ * @param values states of the instance
+ * @param folder folder of the device
+ * @param name register name (SunSpec), e.g. "ChaState"
+ * @returns the id of "<folder>.<anything>_<name>", undefined if missing
+ */
+function register(values: Values, folder: string, name: string): string | undefined {
+    const prefix = `${folder}.`;
+    return Object.keys(values).find(
+        id => id.startsWith(prefix) && !id.slice(prefix.length).includes('.') && id.endsWith(`_${name}`),
+    );
+}
+
+/**
+ * Fills the settings of a battery from a preset.
+ *
+ * @param preset preset id
+ * @param device base id chosen on the settings page
+ * @param values states of the device's adapter instance (all ids below it the preset needs)
+ * @returns settings, or an error key text for the log
+ */
+export function resolvePreset(preset: PresetId, device: string, values: Values): PresetResult {
+    const warnings: string[] = [];
+    const has = (id: string | undefined): boolean => !!id && id in values;
+    switch (preset) {
+        case 'zendure-solarflow': {
+            const setpointId = device + SUFFIX.zendure;
+            if (!has(setpointId)) {
+                return { error: `${setpointId} not found`, warnings };
+            }
+            // setDeviceAutomationInOutLimit: + feed-in (discharge) / - charge, without flash writes (adapter README).
+            return {
+                settings: {
+                    socId: `${device}.electricLevel`,
+                    setpointMode: 'signed',
+                    setpointId,
+                    setpointInvert: true,
+                    chargeId: '',
+                    dischargeId: '',
+                    powerId: has(`${device}.packPower`) ? `${device}.packPower` : '',
+                    // packPower = outputPackPower (into the pack) - packInputPower (out of the pack): + charge.
+                    powerInvert: false,
+                    setpointUnit: 'W',
+                    setpointRefW: 0,
+                    rewriteSec: 0,
+                },
+                warnings: [
+                    'zendure-solarflow: switch the adapter automation off for this device, otherwise two controls work on it.',
+                ],
+            };
+        }
+        case 'victron-gx': {
+            const setpointId = device + SUFFIX.victron;
+            if (!has(setpointId)) {
+                return { error: `${setpointId} not found`, warnings };
+            }
+            const instance = device.split('.').slice(0, 2).join('.');
+            const soc = Object.keys(values).find(
+                id => id.startsWith(`${instance}.devices.system.`) && id.endsWith('.Dc.Battery.Soc'),
+            );
+            if (!soc) {
+                return { error: `${instance}.devices.system.*.Dc.Battery.Soc not found`, warnings };
+            }
+            const system = soc.slice(0, -'.Dc.Battery.Soc'.length);
+            const mode = values[`${system}.EssMode`]?.val;
+            if (mode !== undefined && mode !== null && Number(mode) !== 3) {
+                warnings.push(
+                    `victron-gx: ${system}.EssMode is ${String(mode)} - the setpoint only works with EssMode = 3 (external control).`,
+                );
+            }
+            // AcPowerSetpoint: + from the grid (charge) / - into the grid (discharge); the victron-gx adapter resends
+            // it itself (Victron watchdog), so no re-write here.
+            return {
+                settings: {
+                    socId: soc,
+                    setpointMode: 'signed',
+                    setpointId,
+                    setpointInvert: false,
+                    chargeId: '',
+                    dischargeId: '',
+                    powerId: has(`${system}.Dc.Battery.Power`) ? `${system}.Dc.Battery.Power` : '',
+                    powerInvert: false,
+                    setpointUnit: 'W',
+                    setpointRefW: 0,
+                    rewriteSec: 0,
+                },
+                warnings,
+            };
+        }
+        case 'fronius-modbus': {
+            const inW = register(values, device, 'InWRte');
+            const outW = register(values, device, 'OutWRte');
+            const soc = register(values, device, 'ChaState');
+            const max = register(values, device, 'WChaMax');
+            const missing = [
+                ['InWRte', inW],
+                ['OutWRte', outW],
+                ['ChaState', soc],
+                ['WChaMax', max],
+            ]
+                .filter(([, id]) => !id)
+                .map(([name]) => name);
+            if (missing.length || !inW || !outW || !soc || !max) {
+                return { error: `${device}: register(s) ${missing.join(', ')} not found`, warnings };
+            }
+            const refW = Number(values[max]?.val);
+            if (!(refW > 0)) {
+                return { error: `${max} has no valid value (maximum charge power)`, warnings };
+            }
+            const mod = register(values, device, 'StorCtl_Mod');
+            const modVal = mod ? values[mod]?.val : undefined;
+            if (modVal !== undefined && modVal !== null && Number(modVal) !== 3) {
+                warnings.push(
+                    `Fronius: ${mod} is ${String(modVal)} - set it to 3 so that the charge and discharge limits are active.`,
+                );
+            }
+            return {
+                settings: {
+                    socId: soc,
+                    setpointMode: 'split',
+                    setpointId: '',
+                    setpointInvert: false,
+                    chargeId: inW,
+                    dischargeId: outW,
+                    powerId: '',
+                    powerInvert: false,
+                    setpointUnit: 'percent',
+                    setpointRefW: refW,
+                    // Shorter than a typical revert timeout; the limits fall back on their own if the adapter stops.
+                    rewriteSec: 30,
+                },
+                warnings,
+            };
+        }
+    }
+}
+
+/**
+ * @param v value from the settings
+ * @returns the preset id, undefined for "own data points" or unknown values
+ */
+export function asPreset(v: unknown): PresetId | undefined {
+    return PRESETS.find(p => p === v);
+}

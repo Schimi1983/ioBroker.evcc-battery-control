@@ -131,5 +131,18 @@
     "label_setpointRefW": "100 % correspondem a (W)",
     "help_setpointRefW": "p. ex. a potência máxima de carga do inversor (Fronius: WChaMax)",
     "label_rewriteSec": "Escrever de novo a cada (s)",
-    "help_rewriteSec": "0 = só em alterações. Para dispositivos que voltam ao próprio controlo após um tempo (p. ex. Fronius InOutWRte_RvrtTms): definir menos que esse tempo."
+    "help_rewriteSec": "0 = só em alterações. Para dispositivos que voltam ao próprio controlo após um tempo (p. ex. Fronius InOutWRte_RvrtTms): definir menos que esse tempo.",
+    "label_preset": "Dispositivo",
+    "help_preset": "Pontos de dados próprios ou um modelo para uma bateria que outro adaptador já integra",
+    "opt_presetOwn": "Pontos de dados próprios",
+    "opt_presetZendure": "Zendure através do adaptador zendure-solarflow (não testado)",
+    "opt_presetVictron": "Victron GX através do adaptador victron-gx (não testado)",
+    "opt_presetFronius": "Fronius GEN24 através do adaptador modbus (não testado)",
+    "label_presetDevice": "Dispositivo do adaptador",
+    "help_presetDevice": "Escolha da lista - os pontos de dados são preenchidos automaticamente. Lista vazia? Inicie primeiro esta instância e o outro adaptador.",
+    "text_presetZendure": "Desligue a automação do adaptador zendure-solarflow para este dispositivo - caso contrário, dois controlos atuam na mesma bateria.",
+    "text_presetVictron": "Requer o modo ESS 3 (controlo externo) no GX e o \"controlo Modbus\" ligado no adaptador victron-gx. Só sistemas monofásicos (valor de referência L1).",
+    "text_presetFronius": "Ative o controlo do armazenamento por Modbus no GEN24, use o modelo Fronius GEN24 do adaptador modbus e defina StorCtl_Mod uma vez para 3. O evcc não pode controlar esta bateria ao mesmo tempo. Os registos são encontrados pelo nome (p. ex. _InWRte) - se os renomeou, use pontos de dados próprios.",
+    "label_advanced": "Avançado",
+    "help_advanced": "Unidade do valor de referência e reescrita regular - só necessário para alguns dispositivos"
 }

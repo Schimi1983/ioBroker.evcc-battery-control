@@ -6,6 +6,7 @@ import * as utils from '@iobroker/adapter-core';
 import { capacityProblem } from './lib/capacity';
 import type { GenericDeviceConfig, ZendureDeviceConfig } from './lib/config';
 import { isOwnConfirmation, parseEvccMode, parseSwitch, parseSwitchThreshold } from './lib/controlStates';
+import { asPreset, type PresetId, presetChoices, presetPattern, resolvePreset, type Values } from './lib/presets';
 import {
     type DirectionTestConfig,
     judgeTest,
@@ -1175,8 +1176,18 @@ class BatteryControl extends utils.Adapter {
         const zendure = (cfg.zendureDevices ?? [])
             .filter(d => d.enabled)
             .map(d => ({ ...d, ...splitZendureDevice(d.device ?? '') }));
-        const generic = (cfg.genericDevices ?? []).filter(d => d.enabled);
-        const problems = this.validate(zendure, generic);
+        const generic: GenericDeviceConfig[] = [];
+        const presetProblems: string[] = [];
+        for (const d of (cfg.genericDevices ?? []).filter(d => d.enabled)) {
+            const r = await this.applyPreset(d);
+            r.warnings.forEach(w => this.log.warn(`${d.name}: ${w}`));
+            if (r.error) {
+                presetProblems.push(`${d.name}: ${r.error}`);
+            } else {
+                generic.push(r.config);
+            }
+        }
+        const problems = [...presetProblems, ...this.validate(zendure, generic)];
         if (problems.length) {
             problems.forEach(p => this.log.error(`Settings: ${p}`));
             this.log.error('Please complete the settings of the instance - the adapter does not control anything yet.');
@@ -1946,6 +1957,27 @@ class BatteryControl extends utils.Adapter {
     }
 
     /**
+     * Like findForeignStates, but by objects: also finds states that have no value yet (e.g. control states that
+     * were never written).
+     *
+     * @param pattern id pattern with *
+     * @returns matching state ids, each mapped to null
+     */
+    private async findForeignObjectIds(pattern: string): Promise<Record<string, null>> {
+        const escaped = pattern.replace(/[.+?^$()|[\]\\{}]/g, '\\$&').replace(/\*/g, '.*');
+        const re = new RegExp(`^${escaped}$`);
+        const star = pattern.indexOf('*');
+        const objs = await this.getForeignObjectsAsync(star < 0 ? pattern : `${pattern.substring(0, star)}*`, 'state');
+        const result: Record<string, null> = {};
+        for (const id of Object.keys(objs)) {
+            if (re.test(id)) {
+                result[id] = null;
+            }
+        }
+        return result;
+    }
+
+    /**
      * Reads foreign states by a pattern with wildcards anywhere. getForeignStates only honours a wildcard at the
      * end (a pattern like "mqtt.2.homeassistant.sensor.*_socLevel.config" returns nothing), so the states are
      * read by the part before the first wildcard and filtered here. "mqtt.*." is resolved to the existing MQTT
@@ -2032,6 +2064,13 @@ class BatteryControl extends utils.Adapter {
                 case 'findGridMeter':
                     result = await this.findGridMeter();
                     break;
+                case 'getPresetDevices': {
+                    const preset = asPreset((obj.message as { preset?: unknown } | undefined)?.preset);
+                    result = preset
+                        ? presetChoices(preset, await this.findForeignObjectIds(presetPattern(preset)))
+                        : [];
+                    break;
+                }
                 case 'testCharge':
                 case 'testDischarge':
                     result = await this.directionTest(
@@ -2111,6 +2150,47 @@ class BatteryControl extends utils.Adapter {
     }
 
     /**
+     * Reads the states a preset needs.
+     *
+     * @param preset preset id
+     * @param device base id chosen on the settings page
+     * @returns the states, id -> state
+     */
+    private async presetValues(preset: PresetId, device: string): Promise<Values> {
+        const instance = device.split('.').slice(0, 2).join('.');
+        // Objects first (states without a value yet count, e.g. a setpoint never written), then the values.
+        const values: Values = { ...(await this.findForeignObjectIds(`${device}.*`)) };
+        Object.assign(values, await this.findForeignStates(`${device}.*`));
+        if (preset === 'victron-gx') {
+            Object.assign(values, await this.findForeignStates(`${instance}.devices.system.*`));
+        }
+        return values;
+    }
+
+    /**
+     * Fills the settings of a battery from its preset (if one is chosen).
+     *
+     * @param d battery settings as saved
+     * @returns the settings to use, or an error, plus warnings
+     */
+    private async applyPreset(
+        d: GenericDeviceConfig,
+    ): Promise<{ config: GenericDeviceConfig; error?: string; warnings: string[] }> {
+        const preset = asPreset(d.preset);
+        if (!preset) {
+            return { config: d, warnings: [] };
+        }
+        const device = (d.presetDevice ?? '').trim();
+        if (!device) {
+            return { config: d, error: 'no device chosen for the template', warnings: [] };
+        }
+        const r = resolvePreset(preset, device, await this.presetValues(preset, device));
+        return r.settings
+            ? { config: { ...d, ...r.settings }, warnings: r.warnings }
+            : { config: d, error: r.error, warnings: r.warnings };
+    }
+
+    /**
      * Test buttons of "other batteries": writes 100 W charge or discharge for 30 s, then 0 W, and judges the
      * direction by the measured power. Takes the unsaved values of the settings form. Only while the control is
      * off, so two writers never meet on one battery.
@@ -2139,6 +2219,14 @@ class BatteryControl extends utils.Adapter {
         };
         if (this.settings.enabled) {
             return { result: 'result_testControlOn', args: [] };
+        }
+        const preset = asPreset(str('preset'));
+        if (preset) {
+            const r = await this.applyPreset({ preset, presetDevice: str('presetDevice') } as GenericDeviceConfig);
+            if (r.error) {
+                return { result: 'result_testError', args: [r.error] };
+            }
+            Object.assign(cfg, r.config);
         }
         if (this.testRunning) {
             return { result: 'result_testBusy', args: [] };

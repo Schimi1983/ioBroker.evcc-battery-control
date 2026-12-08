@@ -131,5 +131,18 @@
     "label_setpointRefW": "100% 对应 (W)",
     "help_setpointRefW": "例如逆变器的最大充电功率（Fronius：WChaMax）",
     "label_rewriteSec": "每隔多少秒重新写入 (s)",
-    "help_rewriteSec": "0 = 仅在变化时写入。对于超时后会回到自身控制的设备（例如 Fronius InOutWRte_RvrtTms）：设置为短于该超时。"
+    "help_rewriteSec": "0 = 仅在变化时写入。对于超时后会回到自身控制的设备（例如 Fronius InOutWRte_RvrtTms）：设置为短于该超时。",
+    "label_preset": "设备",
+    "help_preset": "自定义数据点，或用于其他适配器已接入的电池的模板",
+    "opt_presetOwn": "自定义数据点",
+    "opt_presetZendure": "通过 zendure-solarflow 适配器接入 Zendure（未测试）",
+    "opt_presetVictron": "通过 victron-gx 适配器接入 Victron GX（未测试）",
+    "opt_presetFronius": "通过 modbus 适配器接入 Fronius GEN24（未测试）",
+    "label_presetDevice": "适配器的设备",
+    "help_presetDevice": "从列表中选择——数据点会自动填写。列表为空？请先启动此实例和另一个适配器。",
+    "text_presetZendure": "请为此设备关闭 zendure-solarflow 适配器的自动化功能——否则会有两个控制同时作用于同一电池。",
+    "text_presetVictron": "需要在 GX 上设置 ESS 模式 3（外部控制），并在 victron-gx 适配器中开启“Modbus 控制”。仅适用于单相系统（设定值 L1）。",
+    "text_presetFronius": "在 GEN24 上启用 Modbus 储能控制，使用 modbus 适配器的 Fronius GEN24 模板，并将 StorCtl_Mod 设置一次为 3。evcc 不得同时控制此电池。寄存器按名称识别（例如 _InWRte）——若已重命名，请使用自定义数据点。",
+    "label_advanced": "高级",
+    "help_advanced": "设定值单位和定期重写——仅部分设备需要"
 }

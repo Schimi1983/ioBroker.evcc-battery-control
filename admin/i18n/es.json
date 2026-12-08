@@ -131,5 +131,18 @@
     "label_setpointRefW": "100 % equivalen a (W)",
     "help_setpointRefW": "p. ej. la potencia máxima de carga del inversor (Fronius: WChaMax)",
     "label_rewriteSec": "Volver a escribir cada (s)",
-    "help_rewriteSec": "0 = solo con cambios. Para dispositivos que vuelven a su propia regulación tras un tiempo (p. ej. Fronius InOutWRte_RvrtTms): poner menos que ese tiempo."
+    "help_rewriteSec": "0 = solo con cambios. Para dispositivos que vuelven a su propia regulación tras un tiempo (p. ej. Fronius InOutWRte_RvrtTms): poner menos que ese tiempo.",
+    "label_preset": "Dispositivo",
+    "help_preset": "Puntos de datos propios o una plantilla para una batería que otro adaptador ya integra",
+    "opt_presetOwn": "Puntos de datos propios",
+    "opt_presetZendure": "Zendure mediante el adaptador zendure-solarflow (sin probar)",
+    "opt_presetVictron": "Victron GX mediante el adaptador victron-gx (sin probar)",
+    "opt_presetFronius": "Fronius GEN24 mediante el adaptador modbus (sin probar)",
+    "label_presetDevice": "Dispositivo del adaptador",
+    "help_presetDevice": "Elija de la lista: los puntos de datos se rellenan automáticamente. ¿Lista vacía? Inicie primero esta instancia y el otro adaptador.",
+    "text_presetZendure": "Desactive la automatización del adaptador zendure-solarflow para este dispositivo; de lo contrario, dos regulaciones actúan sobre la misma batería.",
+    "text_presetVictron": "Requiere el modo ESS 3 (control externo) en el GX y el «control Modbus» activado en el adaptador victron-gx. Solo instalaciones monofásicas (consigna L1).",
+    "text_presetFronius": "Active el control del almacenamiento por Modbus en el GEN24, use la plantilla Fronius GEN24 del adaptador modbus y ponga StorCtl_Mod una vez a 3. evcc no debe controlar esta batería al mismo tiempo. Los registros se reconocen por su nombre (p. ej. _InWRte); si los renombró, use puntos de datos propios.",
+    "label_advanced": "Avanzado",
+    "help_advanced": "Unidad de la consigna y reescritura periódica: solo necesario para algunos dispositivos"
 }

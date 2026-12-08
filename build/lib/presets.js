@@ -1,0 +1,188 @@
+"use strict";
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+var presets_exports = {};
+__export(presets_exports, {
+  PRESETS: () => PRESETS,
+  asPreset: () => asPreset,
+  presetChoices: () => presetChoices,
+  presetPattern: () => presetPattern,
+  resolvePreset: () => resolvePreset
+});
+module.exports = __toCommonJS(presets_exports);
+const PRESETS = ["zendure-solarflow", "victron-gx", "fronius-modbus"];
+const SUFFIX = {
+  zendure: ".control.setDeviceAutomationInOutLimit",
+  victron: ".Hub4.L1.AcPowerSetpoint",
+  froniusIn: "_InWRte"
+};
+function presetPattern(preset) {
+  switch (preset) {
+    case "zendure-solarflow":
+      return `zendure-solarflow.*${SUFFIX.zendure}`;
+    case "victron-gx":
+      return `victron-gx.*.devices.vebus.*${SUFFIX.victron}`;
+    case "fronius-modbus":
+      return `modbus.*.*${SUFFIX.froniusIn}`;
+  }
+}
+function presetChoices(preset, found) {
+  const out = [];
+  for (const id of Object.keys(found).sort()) {
+    if (preset === "zendure-solarflow" && id.endsWith(SUFFIX.zendure)) {
+      const base = id.slice(0, -SUFFIX.zendure.length);
+      out.push({ label: base, value: base });
+    } else if (preset === "victron-gx" && id.endsWith(SUFFIX.victron)) {
+      const base = id.slice(0, -SUFFIX.victron.length);
+      out.push({ label: base, value: base });
+    } else if (preset === "fronius-modbus" && /^modbus\.\d+\./.test(id) && id.endsWith(SUFFIX.froniusIn)) {
+      const base = id.slice(0, id.lastIndexOf("."));
+      out.push({ label: `${base} (Fronius GEN24)`, value: base });
+    }
+  }
+  return out;
+}
+function register(values, folder, name) {
+  const prefix = `${folder}.`;
+  return Object.keys(values).find(
+    (id) => id.startsWith(prefix) && !id.slice(prefix.length).includes(".") && id.endsWith(`_${name}`)
+  );
+}
+function resolvePreset(preset, device, values) {
+  var _a, _b, _c;
+  const warnings = [];
+  const has = (id) => !!id && id in values;
+  switch (preset) {
+    case "zendure-solarflow": {
+      const setpointId = device + SUFFIX.zendure;
+      if (!has(setpointId)) {
+        return { error: `${setpointId} not found`, warnings };
+      }
+      return {
+        settings: {
+          socId: `${device}.electricLevel`,
+          setpointMode: "signed",
+          setpointId,
+          setpointInvert: true,
+          chargeId: "",
+          dischargeId: "",
+          powerId: has(`${device}.packPower`) ? `${device}.packPower` : "",
+          // packPower = outputPackPower (into the pack) - packInputPower (out of the pack): + charge.
+          powerInvert: false,
+          setpointUnit: "W",
+          setpointRefW: 0,
+          rewriteSec: 0
+        },
+        warnings: [
+          "zendure-solarflow: switch the adapter automation off for this device, otherwise two controls work on it."
+        ]
+      };
+    }
+    case "victron-gx": {
+      const setpointId = device + SUFFIX.victron;
+      if (!has(setpointId)) {
+        return { error: `${setpointId} not found`, warnings };
+      }
+      const instance = device.split(".").slice(0, 2).join(".");
+      const soc = Object.keys(values).find(
+        (id) => id.startsWith(`${instance}.devices.system.`) && id.endsWith(".Dc.Battery.Soc")
+      );
+      if (!soc) {
+        return { error: `${instance}.devices.system.*.Dc.Battery.Soc not found`, warnings };
+      }
+      const system = soc.slice(0, -".Dc.Battery.Soc".length);
+      const mode = (_a = values[`${system}.EssMode`]) == null ? void 0 : _a.val;
+      if (mode !== void 0 && mode !== null && Number(mode) !== 3) {
+        warnings.push(
+          `victron-gx: ${system}.EssMode is ${String(mode)} - the setpoint only works with EssMode = 3 (external control).`
+        );
+      }
+      return {
+        settings: {
+          socId: soc,
+          setpointMode: "signed",
+          setpointId,
+          setpointInvert: false,
+          chargeId: "",
+          dischargeId: "",
+          powerId: has(`${system}.Dc.Battery.Power`) ? `${system}.Dc.Battery.Power` : "",
+          powerInvert: false,
+          setpointUnit: "W",
+          setpointRefW: 0,
+          rewriteSec: 0
+        },
+        warnings
+      };
+    }
+    case "fronius-modbus": {
+      const inW = register(values, device, "InWRte");
+      const outW = register(values, device, "OutWRte");
+      const soc = register(values, device, "ChaState");
+      const max = register(values, device, "WChaMax");
+      const missing = [
+        ["InWRte", inW],
+        ["OutWRte", outW],
+        ["ChaState", soc],
+        ["WChaMax", max]
+      ].filter(([, id]) => !id).map(([name]) => name);
+      if (missing.length || !inW || !outW || !soc || !max) {
+        return { error: `${device}: register(s) ${missing.join(", ")} not found`, warnings };
+      }
+      const refW = Number((_b = values[max]) == null ? void 0 : _b.val);
+      if (!(refW > 0)) {
+        return { error: `${max} has no valid value (maximum charge power)`, warnings };
+      }
+      const mod = register(values, device, "StorCtl_Mod");
+      const modVal = mod ? (_c = values[mod]) == null ? void 0 : _c.val : void 0;
+      if (modVal !== void 0 && modVal !== null && Number(modVal) !== 3) {
+        warnings.push(
+          `Fronius: ${mod} is ${String(modVal)} - set it to 3 so that the charge and discharge limits are active.`
+        );
+      }
+      return {
+        settings: {
+          socId: soc,
+          setpointMode: "split",
+          setpointId: "",
+          setpointInvert: false,
+          chargeId: inW,
+          dischargeId: outW,
+          powerId: "",
+          powerInvert: false,
+          setpointUnit: "percent",
+          setpointRefW: refW,
+          // Shorter than a typical revert timeout; the limits fall back on their own if the adapter stops.
+          rewriteSec: 30
+        },
+        warnings
+      };
+    }
+  }
+}
+function asPreset(v) {
+  return PRESETS.find((p) => p === v);
+}
+// Annotate the CommonJS export names for ESM import in node:
+0 && (module.exports = {
+  PRESETS,
+  asPreset,
+  presetChoices,
+  presetPattern,
+  resolvePreset
+});
+//# sourceMappingURL=presets.js.map

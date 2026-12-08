@@ -131,5 +131,18 @@
     "label_setpointRefW": "100 % correspondent à (W)",
     "help_setpointRefW": "p. ex. la puissance de charge maximale de l'onduleur (Fronius : WChaMax)",
     "label_rewriteSec": "Réécrire toutes les (s)",
-    "help_rewriteSec": "0 = uniquement en cas de changement. Pour les appareils qui reviennent à leur propre régulation après un délai (p. ex. Fronius InOutWRte_RvrtTms) : régler plus court que ce délai."
+    "help_rewriteSec": "0 = uniquement en cas de changement. Pour les appareils qui reviennent à leur propre régulation après un délai (p. ex. Fronius InOutWRte_RvrtTms) : régler plus court que ce délai.",
+    "label_preset": "Appareil",
+    "help_preset": "Points de données propres, ou un modèle pour une batterie qu'un autre adaptateur intègre déjà",
+    "opt_presetOwn": "Points de données propres",
+    "opt_presetZendure": "Zendure via l'adaptateur zendure-solarflow (non testé)",
+    "opt_presetVictron": "Victron GX via l'adaptateur victron-gx (non testé)",
+    "opt_presetFronius": "Fronius GEN24 via l'adaptateur modbus (non testé)",
+    "label_presetDevice": "Appareil de l'adaptateur",
+    "help_presetDevice": "Choisissez dans la liste - les points de données sont remplis automatiquement. Liste vide ? Démarrez d'abord cette instance et l'autre adaptateur.",
+    "text_presetZendure": "Désactivez l'automatisation de l'adaptateur zendure-solarflow pour cet appareil - sinon deux régulations agissent sur la même batterie.",
+    "text_presetVictron": "Nécessite le mode ESS 3 (commande externe) sur le GX et la « commande Modbus » activée dans l'adaptateur victron-gx. Systèmes monophasés uniquement (consigne L1).",
+    "text_presetFronius": "Activez la commande du stockage par Modbus sur le GEN24, utilisez le modèle Fronius GEN24 de l'adaptateur modbus et réglez StorCtl_Mod une fois sur 3. evcc ne doit pas commander cette batterie en même temps. Les registres sont reconnus par leur nom (p. ex. _InWRte) - si vous les avez renommés, utilisez des points de données propres.",
+    "label_advanced": "Avancé",
+    "help_advanced": "Unité de la consigne et réécriture régulière - nécessaire seulement pour certains appareils"
 }

@@ -57,6 +57,12 @@ export interface GenericDeviceConfig {
     setpointRefW?: number;
     /** Write the setpoint again every n seconds even if unchanged (0 = off), for devices with a revert timeout. */
     rewriteSec?: number;
+    /** Ready-made settings of another adapter (see presets.ts); empty = own data points. */
+    preset?: string;
+    /** Device of the preset (base id chosen on the settings page). */
+    presetDevice?: string;
+    /** Settings page only: shows the advanced fields (unit, re-write). */
+    advanced?: boolean;
 }
 
 /**

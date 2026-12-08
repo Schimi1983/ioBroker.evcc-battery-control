@@ -64,6 +64,16 @@ Below the device list you can set the smallest charge power (0 or at least this 
 
 ### Other batteries
 
+**Device:** for some batteries another adapter already does the work – choose its **template** and then the device from the list; the data points, sign and units are filled in for you (templates are marked *untested* until a user with the device has confirmed them):
+
+| Template | Needs |
+|---|---|
+| Zendure via adapter **zendure-solarflow** | switch off that adapter's own automation for the device |
+| Victron GX via adapter **victron-gx** | ESS mode 3 (external control), "Modbus control" on in victron-gx; single-phase systems |
+| Fronius GEN24 via the **modbus** adapter | storage control enabled, Fronius GEN24 template of the modbus adapter, `StorCtl_Mod` = 3; evcc must not control this battery |
+
+With **own data points** you enter them yourself:
+
 | Field | What to enter |
 |---|---|
 | State of charge | state with the charge level in % |
@@ -72,22 +82,12 @@ Below the device list you can set the smallest charge power (0 or at least this 
 | Max. charge / discharge | what the battery may do in watts |
 | Capacity / unit | usable capacity, e.g. `5.12` kWh (comma or point) |
 | Min. % / Max. % | the battery is not discharged below / charged above this |
-| Setpoint unit | watts, or **percent** of a reference power ("100 % equals") – for devices that expect percent |
-| Write again every | 0 = only on changes; for devices that fall back to their own control after a timeout, set it shorter than that timeout |
+| Advanced → setpoint unit | watts, or **percent** of a reference power ("100 % equals") – for devices that expect percent |
+| Advanced → write again every | 0 = only on changes; for devices that fall back to their own control after a timeout, set it shorter than that timeout |
 
 **Test the direction** before the first start: switch the control off (`control.enabled` = false), save the settings and use **Test: charge 100 W** / **Test: discharge 100 W**. The adapter tells you whether the battery went the right way or whether you have to tick "Invert".
 
 **Priority** (Zendure and other batteries): batteries with *first* take the power first, the next ones only get what is left – e.g. when the first one is full (charging) or empty (discharging). If all batteries have the same priority, the power is balanced by state of charge.
-
-#### Example: Fronius GEN24 with its battery (untested, feedback welcome)
-
-The GEN24 regulates its battery itself. With its storage control registers (SunSpec model 124) the adapter can set charge and discharge limits, so that only **one** control works on the grid meter.
-
-1. Enable Modbus TCP with storage control on the GEN24 and add it in the **modbus** adapter, e.g. with the Fronius GEN24 template from [ioBroker/modbus-templates](https://github.com/ioBroker/modbus-templates).
-2. Set `StorCtl_Mod` once to `3` (charge and discharge limit active).
-3. In **Other batteries**: state of charge = `ChaState`, control via **charge + discharge** with charge = `InWRte`, discharge = `OutWRte`, setpoint unit **percent**, "100 % equals" = `WChaMax` in watts, write again every e.g. `30` s (shorter than `InOutWRte_RvrtTms`).
-4. Give the GEN24 priority **first** if its battery should be used before others.
-5. evcc must not control the GEN24 battery at the same time.
 
 ## Everyday use
 
@@ -194,6 +194,13 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) Other batteries: templates for batteries of other adapters (zendure-solarflow, victron-gx, Fronius GEN24 via modbus) - choose the device, the data points are filled in.
+- (Schimi1983) Batteries: priority (first / normal / last) - e.g. a home battery first, an additional one only gets what is left.
+- (Schimi1983) Other batteries: setpoint in percent of a reference power and regular re-write (for devices with a revert timeout), under "Advanced".
+- (Schimi1983) Other batteries: test buttons "charge 100 W" / "discharge 100 W" check the direction (sign) with the measured power before the control runs.
+
 ### 0.4.1 (2026-12-07)
 
 - (Schimi1983) Zendure own broker: every message of the device is processed - the answer to "get all values" comes as several messages at once and only the last one was read, so devices (e.g. Hyper 2000) could stay yellow.

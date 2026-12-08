@@ -131,5 +131,18 @@
     "label_setpointRefW": "100 % odpowiada (W)",
     "help_setpointRefW": "np. maksymalna moc ładowania falownika (Fronius: WChaMax)",
     "label_rewriteSec": "Zapisuj ponownie co (s)",
-    "help_rewriteSec": "0 = tylko przy zmianach. Dla urządzeń, które po czasie wracają do własnej regulacji (np. Fronius InOutWRte_RvrtTms): ustaw krócej niż ten czas."
+    "help_rewriteSec": "0 = tylko przy zmianach. Dla urządzeń, które po czasie wracają do własnej regulacji (np. Fronius InOutWRte_RvrtTms): ustaw krócej niż ten czas.",
+    "label_preset": "Urządzenie",
+    "help_preset": "Własne punkty danych lub szablon dla akumulatora, który inny adapter już integruje",
+    "opt_presetOwn": "Własne punkty danych",
+    "opt_presetZendure": "Zendure przez adapter zendure-solarflow (nieprzetestowane)",
+    "opt_presetVictron": "Victron GX przez adapter victron-gx (nieprzetestowane)",
+    "opt_presetFronius": "Fronius GEN24 przez adapter modbus (nieprzetestowane)",
+    "label_presetDevice": "Urządzenie adaptera",
+    "help_presetDevice": "Wybierz z listy - punkty danych zostaną uzupełnione automatycznie. Lista pusta? Najpierw uruchom tę instancję i drugi adapter.",
+    "text_presetZendure": "Wyłącz automatykę adaptera zendure-solarflow dla tego urządzenia - inaczej dwie regulacje działają na tym samym akumulatorze.",
+    "text_presetVictron": "Wymaga trybu ESS 3 (sterowanie zewnętrzne) na GX i włączonego „sterowania Modbus” w adapterze victron-gx. Tylko instalacje jednofazowe (wartość zadana L1).",
+    "text_presetFronius": "Włącz sterowanie magazynem przez Modbus w GEN24, użyj szablonu Fronius GEN24 adaptera modbus i ustaw jednorazowo StorCtl_Mod na 3. evcc nie może jednocześnie sterować tym akumulatorem. Rejestry są rozpoznawane po nazwie (np. _InWRte) - jeśli zmieniłeś nazwy, użyj własnych punktów danych.",
+    "label_advanced": "Zaawansowane",
+    "help_advanced": "Jednostka wartości zadanej i regularny ponowny zapis - potrzebne tylko dla niektórych urządzeń"
 }
