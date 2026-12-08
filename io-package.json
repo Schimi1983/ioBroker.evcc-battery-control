@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "evcc-battery-control",
-    "version": "0.5.2",
+    "version": "0.5.3",
     "news": {
+      "0.5.3": {
+        "en": "Oscillation warning: swings that the house load explains (e.g. an induction hob pulsing) no longer count - it warned in the field while the control was only following the load.",
+        "de": "Schwingungswarnung: Lastschwankungen (z. B. pulsierende Induktionskochfelder) zählen nicht mehr — sie warnten im Feld, während die Steuerung nur der Last folgte.",
+        "ru": "Предупреждение о колебаниях: колебания, вызванные нагрузкой на помещение (например, пульсирование индукционной плиты), больше не учитываются — оно предупреждалось в полевых условиях, когда система управления только следила за нагрузкой.",
+        "pt": "Aviso de oscilação: as oscilações que a carga da casa explica (p. ex., um fogão de indução pulsando) não contam mais - ela avisou no campo enquanto o controle só segue a carga.",
+        "nl": "Oscillatiewaarschuwing: schommels die de belasting van het huis verklaart (bijvoorbeeld een pulserende inductiekookplaat) tellen niet meer mee - het waarschuwde in het veld terwijl de bediening alleen de belasting volgde.",
+        "fr": "Avertissement d'oscillation : les oscillations dues à la charge domestique (par exemple, les pulsations d'une plaque à induction) ne comptent plus. Elles sont alertées sur le terrain.",
+        "it": "Avviso di oscillazione: le oscillazioni spiegate dal carico (ad esempio un piano cottura a induzione) non contano più: avvisava sul campo mentre il comando seguiva solo il carico.",
+        "es": "Aviso de oscilación: las oscilaciones que explica la carga doméstica (por ejemplo, el pulso de una placa de inducción) ya no cuentan, avisó en el campo cuando el control solo seguía la carga.",
+        "pl": "Ostrzeżenie o oscylacji: wahania, które wyjaśnia obciążenie domu (np. pulsująca płyta indukcyjna) już się nie liczą - ostrzegały w terenie, gdy sterowanie podążało tylko za obciążeniem.",
+        "uk": "Попередження про коливання: коливання, які пояснює навантаження будинку (наприклад, імпульсна індукційна варильна поверхня), більше не враховуються - це попереджає в польових умовах, коли контроль лише стежив за навантаженням.",
+        "zh-cn": "振荡警告：房屋负荷所解释的摆动（例如电磁炉脉动）已不算在内-当控制系统仅跟随负载时，它会在现场发出警告。"
+      },
       "0.5.2": {
         "en": "External watchdog: `info.heartbeat` (time of the last control cycle) and `info.failsafe` (MQTT messages that set every battery to 0 W, built from all battery types), with an example in the README.\nFronius GEN24 template: warning when the revert timeout `InOutWRte_RvrtTms` is 0.",
         "de": "Externer Watchdog: `info.heartbeat` (Zeit des letzten Regeltakts) und `info.failsafe` (MQTT-Nachrichten, die jeden Akku auf 0 W setzen, gebildet aus allen Akkus), mit Beispiel in der Anleitung.\nVorlage Fronius GEN24: Warnung, wenn die Rückfallzeit `InOutWRte_RvrtTms` 0 ist.",

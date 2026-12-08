@@ -20,6 +20,11 @@
 ### 0.0.1 (2026-12-01)
 
 - (Schimi1983) initial release
+## 0.4.0 (2026-12-06)
+
+- (Schimi1983) Settings: the new button **Find grid meter** enters a Tibber Pulse (local), smart meter reading head or Shelly 3EM; an empty grid field and evcc instance are filled in when only one is found.
+- (Schimi1983) Settings: the evcc list found no evcc instance since 0.1.0 (the folder below the MQTT instance was not searched).
+
 ## 0.3.5 (2026-12-05)
 
 - (Schimi1983) Batteries removed from the settings are deleted again (since 0.3.2 they were kept); states with settings of other adapters (history, alias) are never deleted, a warning tells you.
