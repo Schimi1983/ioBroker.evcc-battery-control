@@ -669,6 +669,7 @@
                         },
                         {
                             "type": "sendTo",
+                            "attr": "_testCharge",
                             "command": "testCharge",
                             "label": "button_testCharge",
                             "tooltip": "tooltip_test",
@@ -695,6 +696,7 @@
                         },
                         {
                             "type": "sendTo",
+                            "attr": "_testDischarge",
                             "command": "testDischarge",
                             "label": "button_testDischarge",
                             "tooltip": "tooltip_test",
@@ -721,6 +723,7 @@
                         },
                         {
                             "type": "staticText",
+                            "attr": "_testText",
                             "text": "text_test",
                             "newLine": true,
                             "xs": 12,
