@@ -10,73 +10,70 @@ Verbindet deine Hausakkus mit [evcc](https://evcc.io) und hält die Leistung an 
 
 ## Was du brauchst
 
-- Einen **Netzzähler** in ioBroker, der die Leistung am Hausanschluss in Watt zeigt: **positiv = Bezug, negativ = Einspeisung** (z. B. Gesamtleistung des Shelly 3EM). Zeigt dein Zähler es andersherum, hakst du daneben **Vorzeichen umkehren** an.
-- Einen oder mehrere **Akkus, deren Leistung sich in ioBroker einstellen lässt**:
-    - **Zendure** (SolarFlow 2400 AC / AC+, 800 Pro, Hyper 2000 …) lokal per MQTT angebunden: In der Zendure-App die offizielle lokale MQTT-Verbindung einschalten und auf einen MQTT-Broker in ioBroker zeigen lassen (z. B. den MQTT-Adapter als Server). Der Adapter nutzt nur diese Schnittstelle – keine Cloud, kein Zendure-Konto. Zendure kann sie mit einem Firmware-Update ändern, oder
-    - **jeder andere Akku**, dessen Adapter einen Sollwert anbietet (ein Wert + Laden / − Entladen oder je ein Wert für Lade- und Entladeleistung) und den Ladestand liefert.
+- Einen **Netzzähler** in ioBroker, der die Leistung am Hausanschluss in Watt zeigt: **positiv = Bezug, negativ = Einspeisung** – z. B. ein Shelly 3EM, ein Tibber Pulse (lokal) oder ein Lesekopf am Stromzähler (Smartmeter-Adapter).
+- Einen oder mehrere **Akkus, deren Leistung sich in ioBroker einstellen lässt**, zum Beispiel:
+    - **Zendure** (SolarFlow 2400 AC / AC+, 800 Pro, Hyper 2000 …) mit dem offiziellen lokalen MQTT von Zendure: in der Zendure-App einschalten und auf einen MQTT-Broker in ioBroker zeigen lassen (z. B. den MQTT-Adapter als Server). Keine Cloud, kein Zendure-Konto. Zendure kann diese Schnittstelle mit einem Firmware-Update ändern.
+    - einen Akku, den **ein anderer Adapter** schon einbindet: zendure-solarflow, victron-gx oder Fronius GEN24 über den modbus-Adapter,
+    - **jeden anderen Akku**, dessen Ladestand du in ioBroker lesen und dessen Leistung du einstellen kannst.
 - Optional: **evcc**, per MQTT mit ioBroker verbunden.
 
 ## Einrichtung
 
-1. Adapter installieren und die Einstellungen der Instanz öffnen.
-2. **Allgemein:** Netzzähler auswählen. **Netzzähler suchen** trägt ihn ein, wenn er eindeutig ist: ein Tibber Pulse (lokale Daten im Tibberlink-Adapter eingeschaltet), ein Smartmeter-Lesekopf (Smartmeter-Adapter) oder ein einzelner Shelly 3EM. Bitte prüfen, ob er den ganzen Hausanschluss misst. Sonst den Datenpunkt über den Objektbrowser auswählen.
-3. **Zendure** oder **Andere Akkus:** Akkus eintragen (je Akku ein Block, mit **+** anlegen).
-4. Optional **evcc:** „evcc verwenden“ anhaken und evcc sowie den Akku aus den Listen wählen.
-5. Speichern. Im Log steht, welche Akkus gefunden wurden und was die Regelung tut.
+Adapter installieren, **Instanz starten** und ihre Einstellungen öffnen. Gerätelisten und Suchknöpfe funktionieren nur, wenn die Instanz läuft. Felder mit **ⓘ** zeigen eine Erklärung, wenn du mit der Maus darüberfährst.
 
-### Zendure
+### 1. Allgemein: Netzzähler
 
-Für [Zendure](https://zendure.com)-Geräte: mit **+** ein Gerät anlegen und unter **Gerät** auswählen – die Liste zeigt alle per MQTT gefundenen Zendure-Geräte mit Modell und Seriennummer. Die Listen füllen sich nur, wenn die Instanz läuft. Fehlt dein Gerät, trägst du es von Hand als `<MQTT-Ordner>.<Seriennummer>` ein, z. B. `mqtt.0.Zendure.ABC123`.
+**Netzzähler suchen** drücken. Der Knopf trägt den Zähler ein, wenn er eindeutig ist: ein Tibber Pulse (lokale Daten im Tibberlink-Adapter eingeschaltet), ein Smartmeter-Lesekopf oder ein einzelner Shelly 3EM. Bitte prüfen, ob er den ganzen Hausanschluss misst. Sonst den Datenpunkt über den Objektbrowser auswählen. Zeigt dein Zähler Einspeisung als Plus, **Vorzeichen umkehren** anhaken.
 
-- Die Höchstleistung liest der Adapter aus dem Gerät. Nur eintragen, wenn weniger genutzt werden soll.
-- **Kapazität:** nutzbare Kapazität des ganzen Geräts mit allen Akkupacks, wie sie in der Zendure-App oder im Datenblatt steht (z. B. `8,04` kWh – Komma oder Punkt, beides geht). Daneben kWh oder Wh wählen. Zendure meldet die Kapazität nicht; evcc plant mit diesem Wert.
-- **IP-Adresse** (empfohlen): Dann beachtet der Adapter eine in der Zendure-App gesenkte Ladeleistung (das Gerät meldet sie nicht per MQTT) und prüft direkt am Gerät, ob smartMode an bleibt.
-- **smartMode** schaltet der Adapter selbst ein: Das Gerät hält die häufigen Änderungen dann im Arbeitsspeicher und nutzt seinen Flash-Speicher nicht ab.
+### 2. Akkus
+
+Je Akku ein Eintrag – mit **+** anlegen:
+
+1. **Anzeigename**, z. B. `Garage`. Unter diesem Namen erscheinen die Werte des Akkus (`devices.Garage`).
+2. **Geräteart** – wie der Akku eingebunden ist:
+
+   | Geräteart | Was du wählst / brauchst |
+   |---|---|
+   | Zendure (lokales MQTT) | das Gerät aus der Liste (Modell und Seriennummer) |
+   | Zendure über Adapter **zendure-solarflow** | das Gerät aus der Liste; dessen eigene Automatik für das Gerät ausschalten |
+   | Victron GX über Adapter **victron-gx** | das Gerät aus der Liste; ESS-Modus 3 (externe Steuerung), „Modbus-Steuerung“ in victron-gx an; einphasige Anlagen |
+   | Fronius GEN24 über den **modbus**-Adapter | das Gerät aus der Liste; Speichersteuerung freigeschaltet, Vorlage Fronius GEN24 des modbus-Adapters, `StorCtl_Mod` = 3; evcc darf diesen Akku nicht steuern |
+   | Andere – Datenpunkte selbst wählen | die Datenpunkte, siehe [Eigene Datenpunkte](#eigene-datenpunkte) |
+
+   Bei einem Gerät aus einer Liste werden Datenpunkte, Vorzeichen und Einheiten automatisch eingetragen. Die Vorlagen für andere Adapter sind als *ungetestet* markiert, bis jemand mit dem Gerät sie bestätigt hat.
+3. **Leistung und Kapazität:** höchste Lade-/Entladeleistung (Zendure: 0 = was das Gerät kann), **Kapazität** (nutzbar, z. B. `8,04` kWh – Komma oder Punkt) und außer bei Zendure **Min./Max. Ladestand** in %.
+4. **Vorrang** (nur bei mehreren Akkus): Akkus mit *zuerst* bekommen die Leistung zuerst, die nächsten nur, was übrig bleibt – z. B. wenn der erste voll oder leer ist. Alle gleich = Ausgleich nach Ladestand.
+5. **Diesen Akku regeln:** Haken weg = der Adapter lässt den Akku in Ruhe (z. B. bei Wartung) – der Eintrag bleibt.
+
+> Du kommst von 0.4.x? Deine Einträge aus den alten Reitern „Zendure“ und „Andere Akkus“ landen beim ersten Start automatisch unter „Akkus“ – Namen und Werte bleiben gleich.
+
+#### Zendure
+
+- **IP-Adresse** (empfohlen): Dann beachtet der Adapter eine in der Zendure-App gesenkte Ladeleistung (das Gerät meldet sie nicht per MQTT) und prüft direkt am Gerät, ob smartMode an bleibt. Meldet das Log HTTP 404, hat das Gerät keine lokale Schnittstelle – Feld leer lassen.
+- Fehlt dein Gerät in der Liste, trägst du es von Hand als `<MQTT-Ordner>.<Seriennummer>` ein, z. B. `mqtt.0.Zendure.ABC123`.
+- **smartMode** schaltet der Adapter selbst ein: Das Gerät hält die häufigen Änderungen im Arbeitsspeicher und nutzt seinen Flash-Speicher nicht ab.
 - **Geräte ohne smartMode** (ältere Modelle, z. B. Hyper 2000 oder ACE 1500) schreiben jeden Befehl in ihren Flash-Speicher. Der Adapter erkennt das und schickt dann höchstens alle 20 s und nur bei Änderungen ab 30 W einen Befehl – die Regelung ist dadurch träger, eine Warnung im Log weist darauf hin.
-- **Was du zusätzlich siehst** unter `devices.<Name>`: Modell und Firmware, Akkuzustand und Restlaufzeit laut Gerät, kältestes/wärmstes Akkupack und den Unterschied der Zellspannungen. Unter `devices.<Name>.packs.<Seriennummer>` stehen die Werte jedes Akkupacks (Ladestand, Leistung, Temperatur, Zellspannungen, Strom, Firmware). Die Packs werden automatisch dem richtigen Gerät zugeordnet, auch bei mehreren Geräten. Diese Werte dienen nur der Anzeige, die Regelung nutzt sie nicht. Meldet das Gerät „Heizen“ oder „Bypass“, steht das im Zustand.
+- **Was du zusätzlich siehst** unter `devices.<Name>`: Modell und Firmware, Akkuzustand und Restlaufzeit laut Gerät, kältestes/wärmstes Akkupack und den Unterschied der Zellspannungen. Unter `devices.<Name>.packs.<Seriennummer>` stehen die Werte jedes Akkupacks. Diese Werte dienen nur der Anzeige, die Regelung nutzt sie nicht.
 
-#### Expertenmodus: Zendure am eigenen MQTT-Broker (experimentell)
-
-Statt über das offizielle lokale MQTT von Zendure (in der App eingeschaltet) kann ein Zendure-Gerät auch an einen eigenen MQTT-Broker (z. B. Mosquitto) melden, der die Zendure-Cloud ersetzt. Diesen Weg hat **maxclaudi** erarbeitet – danke, dass er ihn teilt! Hintergrund, sein zURLtool und die ESP-Bridge: [Thread von maxclaudi im ioBroker-Forum](https://forum.iobroker.net/topic/82263).
-
-> ⚠️ Das Umstellen eines Geräts auf einen eigenen Broker wird von Zendure nicht unterstützt: Die Garantie kann verloren gehen, App und Firmware-Updates funktionieren nicht mehr über die Cloud. Nur machen, wenn du weißt, wie du zurückstellst.
-
-1. Einen MQTT-Broker betreiben, z. B. Mosquitto.
-2. Das Gerät auf diesen Broker umstellen (zURLtool oder ESP-Bridge, siehe Thread).
-3. Eine Instanz des MQTT-Adapters als **Client** zu diesem Broker anlegen und `/<productKey>/<deviceId>/#` abonnieren lassen.
-4. Sobald das Gerät meldet, erscheint es in der Geräteliste als „own broker“ – wie jedes andere Zendure-Gerät auswählen.
-5. Im Zendure-Reiter unter der Geräteliste den **Expertenmodus** einschalten und dein **Land** wählen: Das Gerät braucht die Netznorm deines Landes.
-
-Unter der Geräteliste lassen sich die kleinste Ladeleistung (gesendet wird 0 oder mindestens dieser Wert, Vorgabe 50 W) und die Lade- und Entladeschritte einstellen (Vorgabe 50 und 10 W; der ace 1500 braucht 100-W-Ladeschritte). Unter 100 W nimmt das Gerät beim Entladen nur 30, 60, 90 und 100 W an – das berücksichtigt der Adapter selbst. Der Adapter startet die regelmäßigen Meldungen des Geräts, fragt alle 15 Minuten alle Werte ab, gibt dem Gerät die Uhrzeit (es hat keine eigene Uhr) und schaltet smartMode ein. Diese Anbindung ist neu und erst an wenigen Geräten getestet – Probleme bitte in den GitHub-Issues melden.
-
-**Werte und Einstellungen des Geräts:** Alle Werte, die das Gerät meldet, stehen unter `devices.<Name>.properties` – mit den Namen, die das Gerät sendet. Unter `devices.<Name>.control` lassen sich Einstellungen wie Entlade-/Ladegrenze (`minSoc`, `socSet`), Maximalleistung, Lampe oder Lüfter ändern. `acMode`, `inputLimit`, `outputLimit` und `setAutoInputOutputLimit` (− laden / + entladen) wirken nur bei ausgeschalteter Regelung (`control.enabled` = false) – sonst würden zwei Steuerungen auf einem Akku arbeiten. smartMode und Land werden nur unter `properties` angezeigt, nicht hier geändert.
-
-### Andere Akkus
-
-**Gerät:** Bei manchen Akkus erledigt ein anderer Adapter schon die Arbeit – dann dessen **Vorlage** wählen und danach das Gerät aus der Liste; Datenpunkte, Vorzeichen und Einheiten werden automatisch eingetragen (Vorlagen sind als *ungetestet* markiert, bis jemand mit dem Gerät sie bestätigt hat):
-
-| Vorlage | Voraussetzung |
-|---|---|
-| Zendure über Adapter **zendure-solarflow** | dessen eigene Automatik für das Gerät ausschalten |
-| Victron GX über Adapter **victron-gx** | ESS-Modus 3 (externe Steuerung), „Modbus-Steuerung“ in victron-gx an; einphasige Anlagen |
-| Fronius GEN24 über den **modbus**-Adapter | Speichersteuerung freigeschaltet, Vorlage Fronius GEN24 des modbus-Adapters, `StorCtl_Mod` = 3; evcc darf diesen Akku nicht steuern |
-
-Mit **eigenen Datenpunkten** trägst du sie selbst ein:
+#### Eigene Datenpunkte
 
 | Feld | Was eintragen |
 |---|---|
 | Ladestand | Datenpunkt mit dem Ladestand in % |
 | Steuerung über | **ein Sollwert (+/-)**: ein Wert in Watt, + Laden / − Entladen („Umkehren“ anhaken, wenn dein Gerät + Entladen erwartet) – oder **Laden + Entladen**: je ein Wert |
-| Gemessene Leistung | optional, macht die Regelung bei vollem/leerem Akku ruhiger |
-| Max. Laden / Entladen | was der Akku darf, in Watt |
-| Kapazität / Einheit | nutzbare Kapazität, z. B. `5,12` kWh (Komma oder Punkt) |
-| Min. % / Max. % | darunter wird nicht entladen, darüber nicht geladen |
+| Gemessene Leistung | optional, aber empfohlen: ruhigere Regelung bei vollem/leerem Akku, und die Test-Knöpfe können die Richtung prüfen |
 | Erweitert → Einheit des Sollwerts | Watt, oder **Prozent** einer Bezugsleistung („100 % entsprechen“) – für Geräte, die Prozent erwarten |
 | Erweitert → Erneut schreiben alle | 0 = nur bei Änderungen; bei Geräten, die nach einer Zeit selbst auf ihre eigene Regelung zurückfallen, kürzer als diese Zeit einstellen |
 
-**Richtung testen** vor dem ersten Start: Regelung ausschalten (`control.enabled` = false), Einstellungen speichern und **Test: 100 W laden** / **Test: 100 W entladen** drücken. Der Adapter sagt dir, ob der Akku richtig herum reagiert hat oder ob du „Umkehren“ anhaken musst.
+**Richtung testen** vor dem ersten Start (alle Gerätearten außer Zendure): Regelung ausschalten (`control.enabled` = false) und **Test: 100 W laden** / **Test: 100 W entladen** drücken. Der Akku läuft 30 s mit 100 W und geht dann wieder auf 0 W; der Adapter sagt dir, ob er richtig herum reagiert hat oder ob du „Umkehren“ anhaken musst. Speichern ist dafür nicht nötig.
 
-**Vorrang** (Zendure und andere Akkus): Akkus mit *zuerst* bekommen die Leistung zuerst, die nächsten nur, was übrig bleibt – z. B. wenn der erste voll (Laden) oder leer (Entladen) ist. Haben alle denselben Vorrang, wird nach Ladestand ausgeglichen.
+### 3. evcc (optional)
+
+**evcc verwenden** anhaken und evcc sowie den Akku aus den Listen wählen. Was evcc dafür braucht, steht unter [evcc](#evcc).
+
+### 4. Speichern
+
+Im Log steht, welche Akkus gefunden wurden und was die Regelung tut. Danach jeden Akku einmal einmessen (siehe [Einmessen](#einmessen)).
 
 ## Im Alltag
 
@@ -138,6 +135,22 @@ Gegenüber evcc erscheinen alle Akkus als **ein** Akku (`evcc-battery-control.0.
 ## Experten-Einstellungen
 
 Normalerweise nichts ändern: Nach dem Einmessen stellt sich die Regelung selbst ein („Automatisch abstimmen“, standardmäßig an). Die Standardwerte (KP 0,3, KI 0,1, Totband 15 W, Takt 2 s) sind mit Zendure-Geräten und einem Shelly 3EM erprobt; dort vergehen 5–6 s vom Befehl, bis der Zähler ihn zeigt.
+
+### Zendure am eigenen MQTT-Broker (experimentell)
+
+Statt über das offizielle lokale MQTT von Zendure (in der App eingeschaltet) kann ein Zendure-Gerät auch an einen eigenen MQTT-Broker (z. B. Mosquitto) melden, der die Zendure-Cloud ersetzt. Diesen Weg hat **maxclaudi** erarbeitet – danke, dass er ihn teilt! Hintergrund, sein zURLtool und die ESP-Bridge: [Thread von maxclaudi im ioBroker-Forum](https://forum.iobroker.net/topic/82263).
+
+> ⚠️ Das Umstellen eines Geräts auf einen eigenen Broker wird von Zendure nicht unterstützt: Die Garantie kann verloren gehen, App und Firmware-Updates funktionieren nicht mehr über die Cloud. Nur machen, wenn du weißt, wie du zurückstellst.
+
+1. Einen MQTT-Broker betreiben, z. B. Mosquitto.
+2. Das Gerät auf diesen Broker umstellen (zURLtool oder ESP-Bridge, siehe Thread).
+3. Eine Instanz des MQTT-Adapters als **Client** zu diesem Broker anlegen und `/<productKey>/<deviceId>/#` abonnieren lassen.
+4. Sobald das Gerät meldet, erscheint es in der Geräteliste der Geräteart „Zendure (lokales MQTT)“ als „own broker“ – wie jedes andere Zendure-Gerät auswählen.
+5. Im Reiter **Experte** „Zendure-Geräte am eigenen MQTT-Broker“ einschalten und dein **Land** wählen: Das Gerät braucht die Netznorm deines Landes.
+
+Dort lassen sich auch die kleinste Ladeleistung (gesendet wird 0 oder mindestens dieser Wert, Vorgabe 50 W) und die Lade- und Entladeschritte einstellen (Vorgabe 50 und 10 W; der ace 1500 braucht 100-W-Ladeschritte). Unter 100 W nimmt das Gerät beim Entladen nur 30, 60, 90 und 100 W an – das berücksichtigt der Adapter selbst. Der Adapter startet die regelmäßigen Meldungen des Geräts, fragt alle 15 Minuten alle Werte ab, gibt dem Gerät die Uhrzeit (es hat keine eigene Uhr) und schaltet smartMode ein. Diese Anbindung ist neu und erst an wenigen Geräten getestet – Probleme bitte in den GitHub-Issues melden.
+
+**Werte und Einstellungen des Geräts:** Alle Werte, die das Gerät meldet, stehen unter `devices.<Name>.properties` – mit den Namen, die das Gerät sendet. Unter `devices.<Name>.control` lassen sich Einstellungen wie Entlade-/Ladegrenze (`minSoc`, `socSet`), Maximalleistung, Lampe oder Lüfter ändern. `acMode`, `inputLimit`, `outputLimit` und `setAutoInputOutputLimit` (− laden / + entladen) wirken nur bei ausgeschalteter Regelung (`control.enabled` = false) – sonst würden zwei Steuerungen auf einem Akku arbeiten. smartMode und Land werden nur unter `properties` angezeigt, nicht hier geändert.
 
 ## Unterstützen
 

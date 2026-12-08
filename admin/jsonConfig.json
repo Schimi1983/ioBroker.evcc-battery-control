@@ -66,6 +66,16 @@
                     "text": "header_grid",
                     "newLine": true
                 },
+                "_tGrid": {
+                    "type": "staticText",
+                    "text": "text_grid",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
                 "gridStateId": {
                     "xs": 12,
                     "sm": 12,
@@ -77,7 +87,8 @@
                     "help": "help_gridStateId",
                     "newLine": true,
                     "defaultSendTo": "suggestGridMeter",
-                    "allowSaveWithError": true
+                    "allowSaveWithError": true,
+                    "tooltip": "tip_gridStateId"
                 },
                 "gridInvert": {
                     "type": "checkbox",
@@ -86,8 +97,9 @@
                     "xs": 12,
                     "sm": 12,
                     "md": 4,
-                    "lg": 4,
-                    "xl": 4
+                    "lg": 3,
+                    "xl": 3,
+                    "tooltip": "tip_gridInvert"
                 },
                 "findGridMeter": {
                     "type": "sendTo",
@@ -110,18 +122,16 @@
                     "lg": 4,
                     "xl": 3
                 },
-                "intervalSec": {
+                "_hSafety": {
+                    "type": "header",
+                    "size": 4,
+                    "text": "header_safety",
+                    "newLine": true,
                     "xs": 12,
                     "sm": 12,
-                    "md": 4,
-                    "lg": 3,
-                    "xl": 2,
-                    "type": "number",
-                    "label": "label_intervalSec",
-                    "help": "help_intervalSec",
-                    "min": 1,
-                    "max": 10,
-                    "newLine": true
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
                 },
                 "_tSafety": {
                     "xs": 12,
@@ -187,11 +197,11 @@
                 }
             }
         },
-        "tabZendure": {
+        "tabBatteries": {
             "type": "panel",
-            "label": "tab_zendure",
+            "label": "tab_batteries",
             "items": {
-                "notRunning_tabZendure": {
+                "notRunning_tabBatteries": {
                     "type": "staticText",
                     "text": "text_notRunning",
                     "hidden": "_alive",
@@ -206,26 +216,27 @@
                     "lg": 12,
                     "xl": 12
                 },
-                "_tZendure": {
-                    "xs": 12,
-                    "sm": 12,
-                    "md": 12,
-                    "lg": 12,
-                    "xl": 12,
+                "_tBatteries": {
                     "type": "staticText",
-                    "text": "text_zendure"
-                },
-                "zendureDevices": {
+                    "text": "text_batteries",
+                    "newLine": true,
                     "xs": 12,
                     "sm": 12,
                     "md": 12,
                     "lg": 12,
-                    "xl": 12,
+                    "xl": 12
+                },
+                "batteries": {
                     "type": "accordion",
-                    "newLine": true,
-                    "label": "label_zendureDevices",
+                    "label": "label_batteries",
                     "titleAttr": "name",
                     "clone": true,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12,
                     "items": [
                         {
                             "type": "checkbox",
@@ -241,43 +252,27 @@
                             "xl": 12
                         },
                         {
-                            "type": "autocompleteSendTo",
-                            "attr": "device",
-                            "label": "col_device",
-                            "help": "tip_device",
-                            "command": "getZendureDevices",
-                            "freeSolo": true,
-                            "default": "",
-                            "validator": "!!data.device && String(data.device).trim().length > 0",
-                            "validatorErrorText": "err_device",
-                            "validatorNoSaveOnError": true,
-                            "xs": 12,
-                            "sm": 12,
-                            "md": 8,
-                            "lg": 6,
-                            "xl": 6,
-                            "newLine": true
-                        },
-                        {
                             "type": "text",
                             "attr": "name",
                             "label": "col_name",
-                            "default": "Zendure",
+                            "help": "help_name",
+                            "tooltip": "tip_name",
+                            "default": "Akku",
                             "validator": "!!data.name && String(data.name).trim().length > 0",
-                            "validatorNoSaveOnError": true,
-                            "help": "tip_name",
                             "validatorErrorText": "err_name",
+                            "validatorNoSaveOnError": true,
+                            "newLine": true,
                             "xs": 12,
                             "sm": 12,
-                            "md": 4,
-                            "lg": 3,
-                            "xl": 3
+                            "md": 6,
+                            "lg": 6,
+                            "xl": 6
                         },
                         {
                             "type": "select",
                             "attr": "priority",
                             "label": "label_priority",
-                            "help": "help_priority",
+                            "help": "help_priorityShort",
                             "default": 2,
                             "options": [
                                 {
@@ -294,8 +289,413 @@
                                 }
                             ],
                             "xs": 12,
+                            "sm": 12,
+                            "md": 6,
+                            "lg": 6,
+                            "xl": 6,
+                            "tooltip": "help_priority"
+                        },
+                        {
+                            "type": "select",
+                            "attr": "type",
+                            "label": "label_type",
+                            "help": "help_type",
+                            "tooltip": "tip_type",
+                            "default": "zendure",
+                            "options": [
+                                {
+                                    "label": "opt_typeZendure",
+                                    "value": "zendure"
+                                },
+                                {
+                                    "label": "opt_presetZendure",
+                                    "value": "zendure-solarflow"
+                                },
+                                {
+                                    "label": "opt_presetVictron",
+                                    "value": "victron-gx"
+                                },
+                                {
+                                    "label": "opt_presetFronius",
+                                    "value": "fronius-modbus"
+                                },
+                                {
+                                    "label": "opt_typeCustom",
+                                    "value": "custom"
+                                }
+                            ],
+                            "newLine": true,
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 6,
+                            "lg": 6,
+                            "xl": 6
+                        },
+                        {
+                            "type": "autocompleteSendTo",
+                            "attr": "device",
+                            "label": "col_device",
+                            "help": "help_device",
+                            "tooltip": "tip_device",
+                            "command": "getDevices",
+                            "jsonData": "{\"type\":\"${data.type}\"}",
+                            "alsoDependsOn": [
+                                "type"
+                            ],
+                            "freeSolo": true,
+                            "default": "",
+                            "hidden": "data.type === 'custom'",
+                            "validator": "data.type === 'custom' || (!!data.device && String(data.device).trim().length > 0)",
+                            "validatorErrorText": "err_device",
+                            "validatorNoSaveOnError": true,
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 6,
+                            "lg": 6,
+                            "xl": 6
+                        },
+                        {
+                            "type": "staticText",
+                            "text": "text_typeZendure",
+                            "newLine": true,
+                            "attr": "_typeZendure",
+                            "style": {
+                                "fontStyle": "italic"
+                            },
+                            "hidden": "data.type !== 'zendure'",
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        },
+                        {
+                            "type": "staticText",
+                            "text": "text_presetZendure",
+                            "newLine": true,
+                            "attr": "_presetZendure",
+                            "style": {
+                                "fontStyle": "italic"
+                            },
+                            "hidden": "data.type !== 'zendure-solarflow'",
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        },
+                        {
+                            "type": "staticText",
+                            "text": "text_presetVictron",
+                            "newLine": true,
+                            "attr": "_presetVictron",
+                            "style": {
+                                "fontStyle": "italic"
+                            },
+                            "hidden": "data.type !== 'victron-gx'",
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        },
+                        {
+                            "type": "staticText",
+                            "text": "text_presetFronius",
+                            "newLine": true,
+                            "attr": "_presetFronius",
+                            "style": {
+                                "fontStyle": "italic"
+                            },
+                            "hidden": "data.type !== 'fronius-modbus'",
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        },
+                        {
+                            "type": "staticText",
+                            "text": "text_typeCustom",
+                            "newLine": true,
+                            "attr": "_typeCustom",
+                            "style": {
+                                "fontStyle": "italic"
+                            },
+                            "hidden": "data.type !== 'custom'",
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        },
+                        {
+                            "type": "text",
+                            "attr": "ip",
+                            "label": "col_ip",
+                            "help": "help_ip",
+                            "tooltip": "tip_ip",
+                            "default": "",
+                            "hidden": "data.type !== 'zendure'",
+                            "newLine": true,
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 6,
+                            "lg": 6,
+                            "xl": 6
+                        },
+                        {
+                            "type": "staticText",
+                            "text": "header_dataPoints",
+                            "newLine": true,
+                            "attr": "_hData",
+                            "style": {
+                                "fontWeight": "bold",
+                                "marginTop": 12
+                            },
+                            "hidden": "data.type !== 'custom'",
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        },
+                        {
+                            "type": "objectId",
+                            "attr": "socId",
+                            "label": "col_socId",
+                            "help": "tip_socId",
+                            "default": "",
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 8,
+                            "lg": 6,
+                            "xl": 6,
+                            "newLine": true,
+                            "hidden": "data.type !== 'custom'"
+                        },
+                        {
+                            "type": "select",
+                            "attr": "setpointMode",
+                            "label": "col_setpointMode",
+                            "help": "help_setpointMode",
+                            "default": "signed",
+                            "options": [
+                                {
+                                    "label": "opt_signed",
+                                    "value": "signed"
+                                },
+                                {
+                                    "label": "opt_split",
+                                    "value": "split"
+                                }
+                            ],
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 4,
+                            "lg": 3,
+                            "xl": 3,
+                            "newLine": true,
+                            "hidden": "data.type !== 'custom'",
+                            "tooltip": "tip_setpointMode"
+                        },
+                        {
+                            "type": "objectId",
+                            "attr": "setpointId",
+                            "label": "col_setpointId",
+                            "help": "help_setpointId",
+                            "default": "",
+                            "xs": 12,
+                            "sm": 8,
+                            "md": 6,
+                            "lg": 5,
+                            "xl": 5,
+                            "hidden": "data.type !== 'custom' || data.setpointMode === 'split'",
+                            "tooltip": "tip_setpointId"
+                        },
+                        {
+                            "type": "checkbox",
+                            "attr": "setpointInvert",
+                            "label": "label_invert",
+                            "help": "tip_setpointInvert",
+                            "default": false,
+                            "xs": 12,
+                            "sm": 4,
+                            "md": 2,
+                            "lg": 2,
+                            "xl": 2,
+                            "hidden": "data.type !== 'custom' || data.setpointMode === 'split'"
+                        },
+                        {
+                            "type": "objectId",
+                            "attr": "chargeId",
+                            "label": "col_chargeId",
+                            "help": "tip_chargeId",
+                            "default": "",
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 4,
+                            "lg": 4,
+                            "xl": 4,
+                            "hidden": "data.type !== 'custom' || data.setpointMode !== 'split'"
+                        },
+                        {
+                            "type": "objectId",
+                            "attr": "dischargeId",
+                            "label": "col_dischargeId",
+                            "help": "tip_dischargeId",
+                            "default": "",
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 4,
+                            "lg": 4,
+                            "xl": 4,
+                            "hidden": "data.type !== 'custom' || data.setpointMode !== 'split'"
+                        },
+                        {
+                            "type": "objectId",
+                            "attr": "powerId",
+                            "label": "col_powerId",
+                            "help": "help_powerId",
+                            "default": "",
+                            "xs": 12,
+                            "sm": 8,
+                            "md": 8,
+                            "lg": 6,
+                            "xl": 6,
+                            "newLine": true,
+                            "hidden": "data.type !== 'custom'",
+                            "tooltip": "tip_powerId"
+                        },
+                        {
+                            "type": "checkbox",
+                            "attr": "powerInvert",
+                            "label": "label_invert",
+                            "help": "tip_powerInvert",
+                            "default": false,
+                            "xs": 12,
+                            "sm": 4,
+                            "md": 4,
+                            "lg": 2,
+                            "xl": 2,
+                            "hidden": "data.type !== 'custom'"
+                        },
+                        {
+                            "type": "checkbox",
+                            "attr": "advanced",
+                            "label": "label_advanced",
+                            "help": "help_advanced",
+                            "default": false,
+                            "hidden": "data.type !== 'custom'",
+                            "newLine": true,
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        },
+                        {
+                            "type": "select",
+                            "attr": "setpointUnit",
+                            "label": "label_setpointUnit",
+                            "help": "help_setpointUnit",
+                            "default": "W",
+                            "options": [
+                                {
+                                    "label": "opt_unitW",
+                                    "value": "W"
+                                },
+                                {
+                                    "label": "opt_unitPercent",
+                                    "value": "percent"
+                                }
+                            ],
+                            "newLine": true,
+                            "xs": 12,
                             "sm": 6,
                             "md": 4,
+                            "lg": 4,
+                            "xl": 4,
+                            "hidden": "data.type !== 'custom' || !data.advanced",
+                            "tooltip": "tip_setpointUnit"
+                        },
+                        {
+                            "type": "number",
+                            "attr": "setpointRefW",
+                            "label": "label_setpointRefW",
+                            "help": "help_setpointRefW",
+                            "default": 0,
+                            "min": 0,
+                            "hidden": "data.type !== 'custom' || !data.advanced || data.setpointUnit !== 'percent'",
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 4,
+                            "lg": 4,
+                            "xl": 4
+                        },
+                        {
+                            "type": "number",
+                            "attr": "rewriteSec",
+                            "label": "label_rewriteSec",
+                            "help": "help_rewriteShort",
+                            "default": 0,
+                            "min": 0,
+                            "max": 600,
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 4,
+                            "lg": 4,
+                            "xl": 4,
+                            "hidden": "data.type !== 'custom' || !data.advanced",
+                            "tooltip": "help_rewriteSec"
+                        },
+                        {
+                            "type": "staticText",
+                            "text": "header_power",
+                            "newLine": true,
+                            "attr": "_hPower",
+                            "style": {
+                                "fontWeight": "bold",
+                                "marginTop": 12
+                            },
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        },
+                        {
+                            "type": "number",
+                            "attr": "maxChargeW",
+                            "label": "col_maxChargeW",
+                            "help": "help_maxPower",
+                            "tooltip": "tip_maxPower",
+                            "default": 0,
+                            "min": 0,
+                            "validator": "data.type === 'zendure' ? (!data.maxChargeW || data.maxChargeW >= 50) : (data.maxChargeW > 0 || data.maxDischargeW > 0)",
+                            "validatorErrorText": "err_maxPower",
+                            "validatorNoSaveOnError": true,
+                            "newLine": true,
+                            "xs": 6,
+                            "sm": 6,
+                            "md": 3,
+                            "lg": 3,
+                            "xl": 3
+                        },
+                        {
+                            "type": "number",
+                            "attr": "maxDischargeW",
+                            "label": "col_maxDischargeW",
+                            "help": "help_maxPower",
+                            "tooltip": "tip_maxPower",
+                            "default": 0,
+                            "min": 0,
+                            "validator": "data.type === 'zendure' ? (!data.maxDischargeW || data.maxDischargeW >= 50) : (data.maxChargeW > 0 || data.maxDischargeW > 0)",
+                            "validatorErrorText": "err_maxPower",
+                            "validatorNoSaveOnError": true,
+                            "xs": 6,
+                            "sm": 6,
+                            "md": 3,
                             "lg": 3,
                             "xl": 3
                         },
@@ -303,13 +703,13 @@
                             "type": "text",
                             "attr": "capacity",
                             "label": "col_capacity",
-                            "help": "tip_capacity",
+                            "help": "help_capacity",
                             "xs": 6,
                             "sm": 6,
                             "md": 3,
-                            "lg": 2,
-                            "xl": 2,
-                            "newLine": true
+                            "lg": 3,
+                            "xl": 3,
+                            "tooltip": "tip_capacity"
                         },
                         {
                             "type": "select",
@@ -329,55 +729,281 @@
                             "xs": 6,
                             "sm": 6,
                             "md": 3,
-                            "lg": 2,
-                            "xl": 2
+                            "lg": 3,
+                            "xl": 3
                         },
                         {
                             "type": "number",
-                            "attr": "maxChargeW",
-                            "label": "col_maxChargeW",
-                            "help": "tip_maxOptional",
-                            "default": 0,
+                            "attr": "minSoc",
+                            "label": "label_minSoc",
+                            "default": 10,
                             "min": 0,
-                            "validator": "!data.maxChargeW || data.maxChargeW >= 50",
-                            "validatorErrorText": "err_minPower",
-                            "validatorNoSaveOnError": true,
+                            "max": 100,
                             "xs": 6,
                             "sm": 6,
                             "md": 3,
-                            "lg": 2,
-                            "xl": 2
-                        },
-                        {
-                            "type": "number",
-                            "attr": "maxDischargeW",
-                            "label": "col_maxDischargeW",
-                            "help": "tip_maxOptional",
-                            "default": 0,
-                            "min": 0,
-                            "validator": "!data.maxDischargeW || data.maxDischargeW >= 50",
-                            "validatorErrorText": "err_minPower",
-                            "validatorNoSaveOnError": true,
-                            "xs": 6,
-                            "sm": 6,
-                            "md": 3,
-                            "lg": 2,
-                            "xl": 2
-                        },
-                        {
-                            "type": "text",
-                            "attr": "ip",
-                            "label": "col_ip",
-                            "help": "tip_ip",
-                            "default": "",
-                            "xs": 12,
-                            "sm": 6,
-                            "md": 6,
                             "lg": 3,
                             "xl": 3,
+                            "hidden": "data.type === 'zendure'",
+                            "help": "help_minSoc",
+                            "tooltip": "tip_minSoc",
                             "newLine": true
+                        },
+                        {
+                            "type": "number",
+                            "attr": "maxSoc",
+                            "label": "label_maxSoc",
+                            "default": 100,
+                            "min": 0,
+                            "max": 100,
+                            "xs": 6,
+                            "sm": 6,
+                            "md": 3,
+                            "lg": 3,
+                            "xl": 3,
+                            "hidden": "data.type === 'zendure'",
+                            "help": "help_maxSoc"
+                        },
+                        {
+                            "type": "staticText",
+                            "text": "header_test",
+                            "newLine": true,
+                            "attr": "_hTest",
+                            "style": {
+                                "fontWeight": "bold",
+                                "marginTop": 12
+                            },
+                            "hidden": "data.type === 'zendure'",
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        },
+                        {
+                            "type": "staticText",
+                            "text": "text_test",
+                            "newLine": true,
+                            "attr": "_testText",
+                            "hidden": "data.type === 'zendure'",
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        },
+                        {
+                            "type": "sendTo",
+                            "attr": "_testCharge",
+                            "command": "testCharge",
+                            "label": "button_testCharge",
+                            "tooltip": "tooltip_test",
+                            "jsonData": "{\"type\":\"${data.type}\",\"device\":\"${data.device}\",\"setpointMode\":\"${data.setpointMode}\",\"setpointId\":\"${data.setpointId}\",\"setpointInvert\":\"${data.setpointInvert}\",\"chargeId\":\"${data.chargeId}\",\"dischargeId\":\"${data.dischargeId}\",\"powerId\":\"${data.powerId}\",\"powerInvert\":\"${data.powerInvert}\",\"setpointUnit\":\"${data.setpointUnit}\",\"setpointRefW\":\"${data.setpointRefW}\"}",
+                            "variant": "outlined",
+                            "showProcess": true,
+                            "timeout": 60000,
+                            "result": {
+                                "result_test_ok": "result_test_ok",
+                                "result_test_reversed": "result_test_reversed",
+                                "result_test_none": "result_test_none",
+                                "result_testNoPower": "result_testNoPower",
+                                "result_testNoSetpoint": "result_testNoSetpoint",
+                                "result_testControlOn": "result_testControlOn",
+                                "result_testBusy": "result_testBusy",
+                                "result_testError": "result_testError"
+                            },
+                            "newLine": true,
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 4,
+                            "lg": 4,
+                            "xl": 4,
+                            "hidden": "data.type === 'zendure'"
+                        },
+                        {
+                            "type": "sendTo",
+                            "attr": "_testDischarge",
+                            "command": "testDischarge",
+                            "label": "button_testDischarge",
+                            "tooltip": "tooltip_test",
+                            "jsonData": "{\"type\":\"${data.type}\",\"device\":\"${data.device}\",\"setpointMode\":\"${data.setpointMode}\",\"setpointId\":\"${data.setpointId}\",\"setpointInvert\":\"${data.setpointInvert}\",\"chargeId\":\"${data.chargeId}\",\"dischargeId\":\"${data.dischargeId}\",\"powerId\":\"${data.powerId}\",\"powerInvert\":\"${data.powerInvert}\",\"setpointUnit\":\"${data.setpointUnit}\",\"setpointRefW\":\"${data.setpointRefW}\"}",
+                            "variant": "outlined",
+                            "showProcess": true,
+                            "timeout": 60000,
+                            "result": {
+                                "result_test_ok": "result_test_ok",
+                                "result_test_reversed": "result_test_reversed",
+                                "result_test_none": "result_test_none",
+                                "result_testNoPower": "result_testNoPower",
+                                "result_testNoSetpoint": "result_testNoSetpoint",
+                                "result_testControlOn": "result_testControlOn",
+                                "result_testBusy": "result_testBusy",
+                                "result_testError": "result_testError"
+                            },
+                            "newLine": false,
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 4,
+                            "lg": 4,
+                            "xl": 4,
+                            "hidden": "data.type === 'zendure'"
                         }
                     ]
+                }
+            }
+        },
+        "tabEvcc": {
+            "type": "panel",
+            "label": "tab_evcc",
+            "items": {
+                "_tEvcc": {
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12,
+                    "type": "staticText",
+                    "text": "text_evcc"
+                },
+                "useEvcc": {
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12,
+                    "type": "checkbox",
+                    "label": "label_useEvcc",
+                    "help": "help_useEvcc",
+                    "newLine": true
+                },
+                "evccBase": {
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4,
+                    "type": "autocompleteSendTo",
+                    "label": "label_evccBase",
+                    "help": "help_evccBase",
+                    "newLine": true,
+                    "hidden": "!data.useEvcc",
+                    "command": "getEvccBases",
+                    "freeSolo": true,
+                    "maxLength": 100,
+                    "defaultSendTo": "suggestEvccBase",
+                    "allowSaveWithError": true,
+                    "tooltip": "tip_evccBase"
+                },
+                "evccBatteryIndex": {
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 4,
+                    "lg": 3,
+                    "xl": 2,
+                    "type": "selectSendTo",
+                    "label": "label_evccBatteryIndex",
+                    "help": "help_evccBatteryIndex",
+                    "hidden": "!data.useEvcc",
+                    "command": "getEvccBatteries",
+                    "jsonData": "{\"base\": \"${data.evccBase}\"}",
+                    "alsoDependsOn": [
+                        "evccBase"
+                    ],
+                    "tooltip": "tip_evccBatteryIndex"
+                }
+            }
+        },
+        "tabExpert": {
+            "type": "panel",
+            "label": "tab_expert",
+            "items": {
+                "_tExpert": {
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12,
+                    "type": "staticText",
+                    "text": "text_expert"
+                },
+                "_hControl": {
+                    "type": "header",
+                    "size": 4,
+                    "text": "header_control",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "intervalSec": {
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 4,
+                    "lg": 3,
+                    "xl": 2,
+                    "type": "number",
+                    "label": "label_intervalSec",
+                    "help": "help_intervalSec",
+                    "min": 1,
+                    "max": 10,
+                    "newLine": true,
+                    "tooltip": "tip_intervalSec"
+                },
+                "deadbandW": {
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 4,
+                    "lg": 3,
+                    "xl": 2,
+                    "type": "number",
+                    "label": "label_deadbandW",
+                    "help": "help_deadbandW",
+                    "min": 0,
+                    "max": 100
+                },
+                "autoTune": {
+                    "type": "checkbox",
+                    "label": "label_autoTune",
+                    "help": "help_autoTune",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12,
+                    "tooltip": "tip_autoTune"
+                },
+                "kp": {
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 4,
+                    "lg": 3,
+                    "xl": 2,
+                    "type": "number",
+                    "label": "label_kp",
+                    "help": "help_kp",
+                    "min": 0.05,
+                    "max": 2,
+                    "step": 0.05,
+                    "newLine": true,
+                    "tooltip": "tip_kp"
+                },
+                "ki": {
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 4,
+                    "lg": 3,
+                    "xl": 2,
+                    "type": "number",
+                    "label": "label_ki",
+                    "help": "help_ki",
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01,
+                    "disabled": "data.autoTune",
+                    "tooltip": "tip_ki"
                 },
                 "_hLocal": {
                     "type": "header",
@@ -388,7 +1014,8 @@
                     "sm": 12,
                     "md": 12,
                     "lg": 12,
-                    "xl": 12
+                    "xl": 12,
+                    "hidden": "!(data.batteries || []).some(b => b && b.type === 'zendure')"
                 },
                 "zendureOwnBroker": {
                     "type": "checkbox",
@@ -400,7 +1027,8 @@
                     "md": 12,
                     "lg": 12,
                     "xl": 12,
-                    "default": false
+                    "default": false,
+                    "hidden": "!(data.batteries || []).some(b => b && b.type === 'zendure')"
                 },
                 "_tLocal": {
                     "type": "staticText",
@@ -410,7 +1038,7 @@
                     "md": 12,
                     "lg": 12,
                     "xl": 12,
-                    "hidden": "!data.zendureOwnBroker"
+                    "hidden": "!(data.batteries || []).some(b => b && b.type === 'zendure') || !data.zendureOwnBroker"
                 },
                 "zendureGridStandard": {
                     "type": "select",
@@ -465,7 +1093,7 @@
                         }
                     ],
                     "default": 0,
-                    "hidden": "!data.zendureOwnBroker"
+                    "hidden": "!(data.batteries || []).some(b => b && b.type === 'zendure') || !data.zendureOwnBroker"
                 },
                 "zendureMinPowerW": {
                     "type": "number",
@@ -480,7 +1108,7 @@
                     "lg": 3,
                     "xl": 3,
                     "newLine": true,
-                    "hidden": "!data.zendureOwnBroker"
+                    "hidden": "!(data.batteries || []).some(b => b && b.type === 'zendure') || !data.zendureOwnBroker"
                 },
                 "zendureChargeStepW": {
                     "type": "number",
@@ -494,7 +1122,7 @@
                     "md": 4,
                     "lg": 3,
                     "xl": 3,
-                    "hidden": "!data.zendureOwnBroker"
+                    "hidden": "!(data.batteries || []).some(b => b && b.type === 'zendure') || !data.zendureOwnBroker"
                 },
                 "zendureDischargeStepW": {
                     "type": "number",
@@ -508,7 +1136,7 @@
                     "md": 4,
                     "lg": 3,
                     "xl": 3,
-                    "hidden": "!data.zendureOwnBroker"
+                    "hidden": "!(data.batteries || []).some(b => b && b.type === 'zendure') || !data.zendureOwnBroker"
                 },
                 "_lLocal": {
                     "type": "staticLink",
@@ -522,643 +1150,7 @@
                     "md": 4,
                     "lg": 3,
                     "xl": 3,
-                    "hidden": "!data.zendureOwnBroker"
-                }
-            }
-        },
-        "tabGeneric": {
-            "type": "panel",
-            "label": "tab_generic",
-            "items": {
-                "_tGeneric": {
-                    "xs": 12,
-                    "sm": 12,
-                    "md": 12,
-                    "lg": 12,
-                    "xl": 12,
-                    "type": "staticText",
-                    "text": "text_generic"
-                },
-                "genericDevices": {
-                    "xs": 12,
-                    "sm": 12,
-                    "md": 12,
-                    "lg": 12,
-                    "xl": 12,
-                    "type": "accordion",
-                    "newLine": true,
-                    "label": "label_genericDevices",
-                    "titleAttr": "name",
-                    "clone": true,
-                    "items": [
-                        {
-                            "type": "checkbox",
-                            "attr": "enabled",
-                            "label": "label_enabled",
-                            "help": "help_enabled",
-                            "default": true,
-                            "newLine": true,
-                            "xs": 12,
-                            "sm": 12,
-                            "md": 12,
-                            "lg": 12,
-                            "xl": 12
-                        },
-                        {
-                            "type": "text",
-                            "attr": "name",
-                            "label": "col_name",
-                            "default": "Akku",
-                            "validator": "!!data.name && String(data.name).trim().length > 0",
-                            "validatorNoSaveOnError": true,
-                            "help": "tip_name",
-                            "validatorErrorText": "err_name",
-                            "xs": 12,
-                            "sm": 8,
-                            "md": 6,
-                            "lg": 4,
-                            "xl": 4,
-                            "newLine": true
-                        },
-                        {
-                            "type": "select",
-                            "attr": "priority",
-                            "label": "label_priority",
-                            "help": "help_priority",
-                            "default": 2,
-                            "options": [
-                                {
-                                    "label": "opt_prio1",
-                                    "value": 1
-                                },
-                                {
-                                    "label": "opt_prio2",
-                                    "value": 2
-                                },
-                                {
-                                    "label": "opt_prio3",
-                                    "value": 3
-                                }
-                            ],
-                            "xs": 12,
-                            "sm": 6,
-                            "md": 4,
-                            "lg": 3,
-                            "xl": 3
-                        },
-                        {
-                            "type": "select",
-                            "attr": "preset",
-                            "label": "label_preset",
-                            "help": "help_preset",
-                            "default": "",
-                            "options": [
-                                {
-                                    "label": "opt_presetOwn",
-                                    "value": ""
-                                },
-                                {
-                                    "label": "opt_presetZendure",
-                                    "value": "zendure-solarflow"
-                                },
-                                {
-                                    "label": "opt_presetVictron",
-                                    "value": "victron-gx"
-                                },
-                                {
-                                    "label": "opt_presetFronius",
-                                    "value": "fronius-modbus"
-                                }
-                            ],
-                            "newLine": true,
-                            "xs": 12,
-                            "sm": 12,
-                            "md": 6,
-                            "lg": 6,
-                            "xl": 6
-                        },
-                        {
-                            "type": "autocompleteSendTo",
-                            "attr": "presetDevice",
-                            "label": "label_presetDevice",
-                            "help": "help_presetDevice",
-                            "command": "getPresetDevices",
-                            "jsonData": "{\"preset\":\"${data.preset}\"}",
-                            "alsoDependsOn": [
-                                "preset"
-                            ],
-                            "freeSolo": true,
-                            "default": "",
-                            "hidden": "!data.preset",
-                            "xs": 12,
-                            "sm": 12,
-                            "md": 6,
-                            "lg": 6,
-                            "xl": 6
-                        },
-                        {
-                            "type": "staticText",
-                            "attr": "_presetZendure",
-                            "text": "text_presetZendure",
-                            "hidden": "data.preset !== 'zendure-solarflow'",
-                            "style": {
-                                "fontStyle": "italic"
-                            },
-                            "newLine": true,
-                            "xs": 12,
-                            "sm": 12,
-                            "md": 12,
-                            "lg": 12,
-                            "xl": 12
-                        },
-                        {
-                            "type": "staticText",
-                            "attr": "_presetVictron",
-                            "text": "text_presetVictron",
-                            "hidden": "data.preset !== 'victron-gx'",
-                            "style": {
-                                "fontStyle": "italic"
-                            },
-                            "newLine": true,
-                            "xs": 12,
-                            "sm": 12,
-                            "md": 12,
-                            "lg": 12,
-                            "xl": 12
-                        },
-                        {
-                            "type": "staticText",
-                            "attr": "_presetFronius",
-                            "text": "text_presetFronius",
-                            "hidden": "data.preset !== 'fronius-modbus'",
-                            "style": {
-                                "fontStyle": "italic"
-                            },
-                            "newLine": true,
-                            "xs": 12,
-                            "sm": 12,
-                            "md": 12,
-                            "lg": 12,
-                            "xl": 12
-                        },
-                        {
-                            "type": "objectId",
-                            "attr": "socId",
-                            "label": "col_socId",
-                            "help": "tip_socId",
-                            "default": "",
-                            "xs": 12,
-                            "sm": 12,
-                            "md": 8,
-                            "lg": 6,
-                            "xl": 6,
-                            "newLine": true,
-                            "hidden": "!!data.preset"
-                        },
-                        {
-                            "type": "select",
-                            "attr": "setpointMode",
-                            "label": "col_setpointMode",
-                            "help": "tip_setpointMode",
-                            "default": "signed",
-                            "options": [
-                                {
-                                    "label": "opt_signed",
-                                    "value": "signed"
-                                },
-                                {
-                                    "label": "opt_split",
-                                    "value": "split"
-                                }
-                            ],
-                            "xs": 12,
-                            "sm": 12,
-                            "md": 4,
-                            "lg": 3,
-                            "xl": 3,
-                            "newLine": true,
-                            "hidden": "!!data.preset"
-                        },
-                        {
-                            "type": "objectId",
-                            "attr": "setpointId",
-                            "label": "col_setpointId",
-                            "help": "tip_setpointId",
-                            "default": "",
-                            "xs": 12,
-                            "sm": 8,
-                            "md": 6,
-                            "lg": 5,
-                            "xl": 5,
-                            "hidden": "!!data.preset || (data.setpointMode === 'split')"
-                        },
-                        {
-                            "type": "checkbox",
-                            "attr": "setpointInvert",
-                            "label": "label_setpointInvert",
-                            "help": "tip_setpointInvert",
-                            "default": false,
-                            "xs": 12,
-                            "sm": 4,
-                            "md": 2,
-                            "lg": 2,
-                            "xl": 2,
-                            "hidden": "!!data.preset || (data.setpointMode === 'split')"
-                        },
-                        {
-                            "type": "objectId",
-                            "attr": "chargeId",
-                            "label": "col_chargeId",
-                            "help": "tip_chargeId",
-                            "default": "",
-                            "xs": 12,
-                            "sm": 12,
-                            "md": 4,
-                            "lg": 4,
-                            "xl": 4,
-                            "hidden": "!!data.preset || (data.setpointMode !== 'split')"
-                        },
-                        {
-                            "type": "objectId",
-                            "attr": "dischargeId",
-                            "label": "col_dischargeId",
-                            "help": "tip_dischargeId",
-                            "default": "",
-                            "xs": 12,
-                            "sm": 12,
-                            "md": 4,
-                            "lg": 4,
-                            "xl": 4,
-                            "hidden": "!!data.preset || (data.setpointMode !== 'split')"
-                        },
-                        {
-                            "type": "objectId",
-                            "attr": "powerId",
-                            "label": "col_powerId",
-                            "help": "tip_powerId",
-                            "default": "",
-                            "xs": 12,
-                            "sm": 8,
-                            "md": 8,
-                            "lg": 5,
-                            "xl": 5,
-                            "newLine": true,
-                            "hidden": "!!data.preset"
-                        },
-                        {
-                            "type": "checkbox",
-                            "attr": "powerInvert",
-                            "label": "label_powerInvert",
-                            "help": "tip_powerInvert",
-                            "default": false,
-                            "xs": 12,
-                            "sm": 4,
-                            "md": 4,
-                            "lg": 2,
-                            "xl": 2,
-                            "hidden": "!!data.preset"
-                        },
-                        {
-                            "type": "checkbox",
-                            "attr": "advanced",
-                            "label": "label_advanced",
-                            "help": "help_advanced",
-                            "default": false,
-                            "hidden": "!!data.preset",
-                            "newLine": true,
-                            "xs": 12,
-                            "sm": 12,
-                            "md": 12,
-                            "lg": 12,
-                            "xl": 12
-                        },
-                        {
-                            "type": "select",
-                            "attr": "setpointUnit",
-                            "label": "label_setpointUnit",
-                            "help": "help_setpointUnit",
-                            "default": "W",
-                            "options": [
-                                {
-                                    "label": "opt_unitW",
-                                    "value": "W"
-                                },
-                                {
-                                    "label": "opt_unitPercent",
-                                    "value": "percent"
-                                }
-                            ],
-                            "newLine": true,
-                            "xs": 12,
-                            "sm": 6,
-                            "md": 4,
-                            "lg": 3,
-                            "xl": 3,
-                            "hidden": "!!data.preset || !data.advanced"
-                        },
-                        {
-                            "type": "number",
-                            "attr": "setpointRefW",
-                            "label": "label_setpointRefW",
-                            "help": "help_setpointRefW",
-                            "default": 0,
-                            "min": 0,
-                            "hidden": "!!data.preset || !data.advanced || data.setpointUnit !== 'percent'",
-                            "xs": 12,
-                            "sm": 6,
-                            "md": 4,
-                            "lg": 3,
-                            "xl": 3
-                        },
-                        {
-                            "type": "number",
-                            "attr": "rewriteSec",
-                            "label": "label_rewriteSec",
-                            "help": "help_rewriteSec",
-                            "default": 0,
-                            "min": 0,
-                            "max": 600,
-                            "xs": 12,
-                            "sm": 6,
-                            "md": 4,
-                            "lg": 3,
-                            "xl": 3,
-                            "hidden": "!!data.preset || !data.advanced"
-                        },
-                        {
-                            "type": "sendTo",
-                            "attr": "_testCharge",
-                            "command": "testCharge",
-                            "label": "button_testCharge",
-                            "tooltip": "tooltip_test",
-                            "jsonData": "{\"setpointMode\":\"${data.setpointMode}\",\"setpointId\":\"${data.setpointId}\",\"setpointInvert\":\"${data.setpointInvert}\",\"chargeId\":\"${data.chargeId}\",\"dischargeId\":\"${data.dischargeId}\",\"powerId\":\"${data.powerId}\",\"powerInvert\":\"${data.powerInvert}\",\"setpointUnit\":\"${data.setpointUnit}\",\"setpointRefW\":\"${data.setpointRefW}\",\"preset\":\"${data.preset}\",\"presetDevice\":\"${data.presetDevice}\"}",
-                            "variant": "outlined",
-                            "showProcess": true,
-                            "timeout": 60000,
-                            "result": {
-                                "result_test_ok": "result_test_ok",
-                                "result_test_reversed": "result_test_reversed",
-                                "result_test_none": "result_test_none",
-                                "result_testNoPower": "result_testNoPower",
-                                "result_testNoSetpoint": "result_testNoSetpoint",
-                                "result_testControlOn": "result_testControlOn",
-                                "result_testBusy": "result_testBusy",
-                                "result_testError": "result_testError"
-                            },
-                            "newLine": true,
-                            "xs": 12,
-                            "sm": 6,
-                            "md": 4,
-                            "lg": 3,
-                            "xl": 3
-                        },
-                        {
-                            "type": "sendTo",
-                            "attr": "_testDischarge",
-                            "command": "testDischarge",
-                            "label": "button_testDischarge",
-                            "tooltip": "tooltip_test",
-                            "jsonData": "{\"setpointMode\":\"${data.setpointMode}\",\"setpointId\":\"${data.setpointId}\",\"setpointInvert\":\"${data.setpointInvert}\",\"chargeId\":\"${data.chargeId}\",\"dischargeId\":\"${data.dischargeId}\",\"powerId\":\"${data.powerId}\",\"powerInvert\":\"${data.powerInvert}\",\"setpointUnit\":\"${data.setpointUnit}\",\"setpointRefW\":\"${data.setpointRefW}\",\"preset\":\"${data.preset}\",\"presetDevice\":\"${data.presetDevice}\"}",
-                            "variant": "outlined",
-                            "showProcess": true,
-                            "timeout": 60000,
-                            "result": {
-                                "result_test_ok": "result_test_ok",
-                                "result_test_reversed": "result_test_reversed",
-                                "result_test_none": "result_test_none",
-                                "result_testNoPower": "result_testNoPower",
-                                "result_testNoSetpoint": "result_testNoSetpoint",
-                                "result_testControlOn": "result_testControlOn",
-                                "result_testBusy": "result_testBusy",
-                                "result_testError": "result_testError"
-                            },
-                            "newLine": false,
-                            "xs": 12,
-                            "sm": 6,
-                            "md": 4,
-                            "lg": 3,
-                            "xl": 3
-                        },
-                        {
-                            "type": "staticText",
-                            "attr": "_testText",
-                            "text": "text_test",
-                            "newLine": true,
-                            "xs": 12,
-                            "sm": 12,
-                            "md": 12,
-                            "lg": 12,
-                            "xl": 12
-                        },
-                        {
-                            "type": "number",
-                            "attr": "maxChargeW",
-                            "label": "col_maxChargeW",
-                            "default": 800,
-                            "min": 0,
-                            "xs": 6,
-                            "sm": 4,
-                            "md": 3,
-                            "lg": 2,
-                            "xl": 2,
-                            "newLine": true
-                        },
-                        {
-                            "type": "number",
-                            "attr": "maxDischargeW",
-                            "label": "col_maxDischargeW",
-                            "default": 800,
-                            "min": 0,
-                            "xs": 6,
-                            "sm": 4,
-                            "md": 3,
-                            "lg": 2,
-                            "xl": 2
-                        },
-                        {
-                            "type": "text",
-                            "attr": "capacity",
-                            "label": "col_capacity",
-                            "help": "tip_capacity",
-                            "xs": 6,
-                            "sm": 4,
-                            "md": 3,
-                            "lg": 2,
-                            "xl": 2
-                        },
-                        {
-                            "type": "select",
-                            "attr": "capacityUnit",
-                            "label": "col_capacityUnit",
-                            "default": "kWh",
-                            "options": [
-                                {
-                                    "label": "kWh",
-                                    "value": "kWh"
-                                },
-                                {
-                                    "label": "Wh",
-                                    "value": "Wh"
-                                }
-                            ],
-                            "xs": 6,
-                            "sm": 4,
-                            "md": 3,
-                            "lg": 2,
-                            "xl": 2
-                        },
-                        {
-                            "type": "number",
-                            "attr": "minSoc",
-                            "label": "col_minSoc",
-                            "default": 10,
-                            "min": 0,
-                            "max": 100,
-                            "xs": 6,
-                            "sm": 4,
-                            "md": 3,
-                            "lg": 2,
-                            "xl": 2
-                        },
-                        {
-                            "type": "number",
-                            "attr": "maxSoc",
-                            "label": "col_maxSoc",
-                            "default": 100,
-                            "min": 0,
-                            "max": 100,
-                            "xs": 6,
-                            "sm": 4,
-                            "md": 3,
-                            "lg": 2,
-                            "xl": 2
-                        }
-                    ]
-                }
-            }
-        },
-        "tabEvcc": {
-            "type": "panel",
-            "label": "tab_evcc",
-            "items": {
-                "_tEvcc": {
-                    "xs": 12,
-                    "sm": 12,
-                    "md": 12,
-                    "lg": 12,
-                    "xl": 12,
-                    "type": "staticText",
-                    "text": "text_evcc"
-                },
-                "useEvcc": {
-                    "xs": 12,
-                    "sm": 12,
-                    "md": 12,
-                    "lg": 12,
-                    "xl": 12,
-                    "type": "checkbox",
-                    "label": "label_useEvcc",
-                    "help": "help_useEvcc",
-                    "newLine": true
-                },
-                "evccBase": {
-                    "xs": 12,
-                    "sm": 12,
-                    "md": 6,
-                    "lg": 4,
-                    "xl": 4,
-                    "type": "autocompleteSendTo",
-                    "label": "label_evccBase",
-                    "help": "help_evccBase",
-                    "newLine": true,
-                    "hidden": "!data.useEvcc",
-                    "command": "getEvccBases",
-                    "freeSolo": true,
-                    "maxLength": 100,
-                    "defaultSendTo": "suggestEvccBase",
-                    "allowSaveWithError": true
-                },
-                "evccBatteryIndex": {
-                    "xs": 12,
-                    "sm": 12,
-                    "md": 4,
-                    "lg": 3,
-                    "xl": 2,
-                    "type": "selectSendTo",
-                    "label": "label_evccBatteryIndex",
-                    "help": "help_evccBatteryIndex",
-                    "hidden": "!data.useEvcc",
-                    "command": "getEvccBatteries",
-                    "jsonData": "{\"base\": \"${data.evccBase}\"}",
-                    "alsoDependsOn": [
-                        "evccBase"
-                    ]
-                }
-            }
-        },
-        "tabExpert": {
-            "type": "panel",
-            "label": "tab_expert",
-            "items": {
-                "_tExpert": {
-                    "xs": 12,
-                    "sm": 12,
-                    "md": 12,
-                    "lg": 12,
-                    "xl": 12,
-                    "type": "staticText",
-                    "text": "text_expert"
-                },
-                "autoTune": {
-                    "type": "checkbox",
-                    "label": "label_autoTune",
-                    "help": "help_autoTune",
-                    "newLine": true,
-                    "xs": 12,
-                    "sm": 12,
-                    "md": 12,
-                    "lg": 12,
-                    "xl": 12
-                },
-                "kp": {
-                    "xs": 12,
-                    "sm": 12,
-                    "md": 4,
-                    "lg": 3,
-                    "xl": 2,
-                    "type": "number",
-                    "label": "label_kp",
-                    "help": "help_kp",
-                    "min": 0.05,
-                    "max": 2,
-                    "step": 0.05,
-                    "newLine": true
-                },
-                "ki": {
-                    "xs": 12,
-                    "sm": 12,
-                    "md": 4,
-                    "lg": 3,
-                    "xl": 2,
-                    "type": "number",
-                    "label": "label_ki",
-                    "help": "help_ki",
-                    "min": 0,
-                    "max": 1,
-                    "step": 0.01,
-                    "disabled": "data.autoTune"
-                },
-                "deadbandW": {
-                    "xs": 12,
-                    "sm": 12,
-                    "md": 4,
-                    "lg": 3,
-                    "xl": 2,
-                    "type": "number",
-                    "label": "label_deadbandW",
-                    "help": "help_deadbandW",
-                    "min": 0,
-                    "max": 100
+                    "hidden": "!(data.batteries || []).some(b => b && b.type === 'zendure') || !data.zendureOwnBroker"
                 }
             }
         }

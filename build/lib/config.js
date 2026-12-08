@@ -18,15 +18,112 @@ var __copyProps = (to, from, except, desc) => {
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 var config_exports = {};
 __export(config_exports, {
-  normPriority: () => normPriority
+  asBatteryType: () => asBatteryType,
+  migrateBatteries: () => migrateBatteries,
+  normPriority: () => normPriority,
+  splitBatteries: () => splitBatteries
 });
 module.exports = __toCommonJS(config_exports);
+var import_presets = require("./presets");
 function normPriority(p) {
   const n = Number(p);
   return n === 1 || n === 3 ? n : 2;
 }
+function asBatteryType(t) {
+  return t === "zendure" || import_presets.PRESETS.includes(t) ? t : "custom";
+}
+const BATTERY_DEFAULTS = {
+  device: "",
+  ip: "",
+  priority: 2,
+  socId: "",
+  setpointMode: "signed",
+  setpointId: "",
+  setpointInvert: false,
+  chargeId: "",
+  dischargeId: "",
+  powerId: "",
+  powerInvert: false,
+  maxChargeW: 0,
+  maxDischargeW: 0,
+  capacity: "",
+  capacityUnit: "kWh",
+  minSoc: 10,
+  maxSoc: 100,
+  setpointUnit: "W",
+  setpointRefW: 0,
+  rewriteSec: 0,
+  advanced: false
+};
+function migrateBatteries(zendure, generic) {
+  const fromZendure = (zendure != null ? zendure : []).map((z) => {
+    var _a, _b, _c, _d;
+    return {
+      ...BATTERY_DEFAULTS,
+      type: "zendure",
+      enabled: z.enabled !== false,
+      name: z.name,
+      device: (_a = z.device) != null ? _a : "",
+      ip: (_b = z.ip) != null ? _b : "",
+      priority: normPriority(z.priority),
+      capacity: (_c = z.capacity) != null ? _c : "",
+      capacityUnit: (_d = z.capacityUnit) != null ? _d : "kWh",
+      maxChargeW: Number(z.maxChargeW) || 0,
+      maxDischargeW: Number(z.maxDischargeW) || 0
+    };
+  });
+  const fromGeneric = (generic != null ? generic : []).map((g) => {
+    const { preset, presetDevice, ...rest } = g;
+    const type = asBatteryType(preset);
+    return {
+      ...BATTERY_DEFAULTS,
+      ...rest,
+      enabled: g.enabled !== false,
+      priority: normPriority(g.priority),
+      type,
+      device: type === "custom" ? "" : presetDevice != null ? presetDevice : "",
+      ip: ""
+    };
+  });
+  return [...fromZendure, ...fromGeneric];
+}
+function splitBatteries(list) {
+  var _a, _b;
+  const zendure = [];
+  const generic = [];
+  for (const b of list != null ? list : []) {
+    const type = asBatteryType(b.type);
+    if (type === "zendure") {
+      zendure.push({
+        enabled: b.enabled !== false,
+        name: b.name,
+        device: ((_a = b.device) != null ? _a : "").trim(),
+        mqttBase: "",
+        deviceId: "",
+        capacity: b.capacity,
+        capacityUnit: b.capacityUnit,
+        ip: ((_b = b.ip) != null ? _b : "").trim(),
+        maxChargeW: Number(b.maxChargeW) || 0,
+        maxDischargeW: Number(b.maxDischargeW) || 0,
+        priority: normPriority(b.priority)
+      });
+    } else {
+      const { device, ip: _ip, type: _type, ...rest } = b;
+      generic.push({
+        ...rest,
+        enabled: b.enabled !== false,
+        preset: type === "custom" ? "" : type,
+        presetDevice: type === "custom" ? "" : (device != null ? device : "").trim()
+      });
+    }
+  }
+  return { zendure, generic };
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
-  normPriority
+  asBatteryType,
+  migrateBatteries,
+  normPriority,
+  splitBatteries
 });
 //# sourceMappingURL=config.js.map

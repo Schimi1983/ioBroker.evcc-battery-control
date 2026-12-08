@@ -24,6 +24,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 var import_promises = require("node:timers/promises");
 var utils = __toESM(require("@iobroker/adapter-core"));
 var import_capacity = require("./lib/capacity");
+var import_config = require("./lib/config");
 var import_controlStates = require("./lib/controlStates");
 var import_presets = require("./lib/presets");
 var import_directionTest = require("./lib/directionTest");
@@ -1113,7 +1114,6 @@ class BatteryControl extends utils.Adapter {
   }
   /** Checks the settings, creates drivers, objects and subscriptions and starts the cycle. */
   async onReady() {
-    var _a, _b;
     await this.setState("info.connection", false, true);
     const cfg = this.config;
     const params = {
@@ -1123,13 +1123,14 @@ class BatteryControl extends utils.Adapter {
       deadbandW: cfg.deadbandW >= 0 ? cfg.deadbandW : import_params.DEFAULT_PARAMS.deadbandW,
       intervalMs: Math.min(10, Math.max(1, cfg.intervalSec || 2)) * 1e3
     };
-    const zendure = ((_a = cfg.zendureDevices) != null ? _a : []).filter((d) => d.enabled).map((d) => {
-      var _a2;
-      return { ...d, ...(0, import_discovery.splitZendureDevice)((_a2 = d.device) != null ? _a2 : "") };
-    });
+    if (await this.migrateSettings()) {
+      return;
+    }
+    const all = (0, import_config.splitBatteries)(cfg.batteries);
+    const zendure = all.zendure.filter((d) => d.enabled).map((d) => ({ ...d, ...(0, import_discovery.splitZendureDevice)(d.device) }));
     const generic = [];
     const presetProblems = [];
-    for (const d of ((_b = cfg.genericDevices) != null ? _b : []).filter((d2) => d2.enabled)) {
+    for (const d of all.generic.filter((d2) => d2.enabled)) {
       const r = await this.applyPreset(d);
       r.warnings.forEach((w) => this.log.warn(`${d.name}: ${w}`));
       if (r.error) {
@@ -1183,7 +1184,7 @@ class BatteryControl extends utils.Adapter {
         this.log.info(`${c.name}: connected via an own MQTT broker (experimental).`);
         if (!cfg.zendureOwnBroker) {
           this.log.warn(
-            `${c.name}: expert mode "own MQTT broker" is off in the Zendure tab - country and power steps use the defaults. Please switch it on and check them.`
+            `${c.name}: expert mode "own MQTT broker" is off in the Expert tab - country and power steps use the defaults. Please switch it on and check them.`
           );
         }
       }
@@ -1239,9 +1240,33 @@ class BatteryControl extends utils.Adapter {
     );
     this.controller.start();
     this.cycleTimer = this.setInterval(() => {
-      var _a2;
-      return (_a2 = this.controller) == null ? void 0 : _a2.cycle();
+      var _a;
+      return (_a = this.controller) == null ? void 0 : _a.cycle();
     }, params.intervalMs);
+  }
+  /**
+   * 0.5.0 joined the lists "Zendure" and "Other batteries" into one list. Copies the old lists once and saves
+   * them as the new list; saving restarts the instance. The old lists stay, so a downgrade still works.
+   *
+   * @returns true if the settings were changed (the instance restarts, nothing else to do)
+   */
+  async migrateSettings() {
+    var _a;
+    const cfg = this.config;
+    if (cfg.batteriesMigrated || ((_a = cfg.batteries) == null ? void 0 : _a.length)) {
+      return false;
+    }
+    const batteries = (0, import_config.migrateBatteries)(cfg.zendureDevices, cfg.genericDevices);
+    if (!batteries.length) {
+      return false;
+    }
+    this.log.info(
+      `Settings: ${batteries.length} batter${batteries.length === 1 ? "y" : "ies"} moved to the new tab "Batteries" (${batteries.map((b) => b.name).join(", ")}) - the instance restarts.`
+    );
+    await this.extendForeignObjectAsync(`system.adapter.${this.namespace}`, {
+      native: { batteries, batteriesMigrated: true }
+    });
+    return true;
   }
   /**
    * Checks the settings.
@@ -1251,13 +1276,13 @@ class BatteryControl extends utils.Adapter {
    * @returns problems found, empty if everything is fine
    */
   validate(zendure, generic) {
-    var _a, _b;
+    var _a;
     const p = [];
     if (!this.config.gridStateId) {
       p.push("no grid meter selected");
     }
     if (zendure.length + generic.length === 0) {
-      const off = [...(_a = this.config.zendureDevices) != null ? _a : [], ...(_b = this.config.genericDevices) != null ? _b : []].filter((d) => !d.enabled).map((d) => `"${d.name || "?"}"`);
+      const off = ((_a = this.config.batteries) != null ? _a : []).filter((d) => d.enabled === false).map((d) => `"${d.name || "?"}"`);
       p.push(
         off.length ? `no active battery - ${off.join(", ")} ${off.length === 1 ? "is" : "are"} switched off (tick "Control this battery")` : "no battery configured"
       );
@@ -1963,9 +1988,9 @@ class BatteryControl extends utils.Adapter {
         case "findGridMeter":
           result = await this.findGridMeter();
           break;
-        case "getPresetDevices": {
-          const preset = (0, import_presets.asPreset)((_c = obj.message) == null ? void 0 : _c.preset);
-          result = preset ? (0, import_presets.presetChoices)(preset, await this.findForeignObjectIds((0, import_presets.presetPattern)(preset))) : [];
+        case "getDevices": {
+          const type = (0, import_config.asBatteryType)((_c = obj.message) == null ? void 0 : _c.type);
+          result = type === "zendure" ? await this.zendureDevices() : type === "custom" ? [] : (0, import_presets.presetChoices)(type, await this.findForeignObjectIds((0, import_presets.presetPattern)(type)));
           break;
         }
         case "testCharge":
@@ -1980,18 +2005,6 @@ class BatteryControl extends utils.Adapter {
           const current = typeof (msg == null ? void 0 : msg.value) === "string" ? msg.value.trim() : "";
           const bases = current ? [] : (0, import_discovery.evccChoices)(await this.findForeignStates("mqtt.*.*.site.grid.power"));
           result = bases.length === 1 ? (_d = bases[0]) == null ? void 0 : _d.value : null;
-          break;
-        }
-        case "getZendureDevices": {
-          const started = Date.now();
-          const devices = [
-            ...(0, import_discovery.zendureChoices)(await this.findForeignStates("mqtt.*.homeassistant.select.*_acMode.config")),
-            ...(0, import_discovery.zendureIotChoices)(await this.findForeignStates("mqtt.*.*.*.properties.report"))
-          ];
-          this.log.debug(
-            `Zendure device search: ${devices.length} found in ${Date.now() - started} ms (${devices.map((d) => d.label).join(", ") || "-"})`
-          );
-          result = devices;
           break;
         }
         case "getEvccBases":
@@ -2015,6 +2028,22 @@ class BatteryControl extends utils.Adapter {
       this.log.debug(`${obj.command} failed: ${e instanceof Error ? e.message : String(e)}`);
     }
     this.sendTo(obj.from, obj.command, result, obj.callback);
+  }
+  /**
+   * Zendure devices for the device list: official local MQTT and devices on an own broker.
+   *
+   * @returns choices for the settings page
+   */
+  async zendureDevices() {
+    const started = Date.now();
+    const devices = [
+      ...(0, import_discovery.zendureChoices)(await this.findForeignStates("mqtt.*.homeassistant.select.*_acMode.config")),
+      ...(0, import_discovery.zendureIotChoices)(await this.findForeignStates("mqtt.*.*.*.properties.report"))
+    ];
+    this.log.debug(
+      `Zendure device search: ${devices.length} found in ${Date.now() - started} ms (${devices.map((d) => d.label).join(", ") || "-"})`
+    );
+    return devices;
   }
   /**
    * Reads the grid meters the settings page can offer.
@@ -2078,7 +2107,7 @@ class BatteryControl extends utils.Adapter {
     return r.settings ? { config: { ...d, ...r.settings }, warnings: r.warnings } : { config: d, error: r.error, warnings: r.warnings };
   }
   /**
-   * Test buttons of "other batteries": writes 100 W charge or discharge for 30 s, then 0 W, and judges the
+   * Test buttons of a battery (all types except Zendure): writes 100 W charge or discharge for 30 s, then 0 W, and judges the
    * direction by the measured power. Takes the unsaved values of the settings form. Only while the control is
    * off, so two writers never meet on one battery.
    *
@@ -2104,9 +2133,9 @@ class BatteryControl extends utils.Adapter {
     if (this.settings.enabled) {
       return { result: "result_testControlOn", args: [] };
     }
-    const preset = (0, import_presets.asPreset)(str("preset"));
+    const preset = (0, import_presets.asPreset)(str("type"));
     if (preset) {
-      const r = await this.applyPreset({ preset, presetDevice: str("presetDevice") });
+      const r = await this.applyPreset({ preset, presetDevice: str("device") });
       if (r.error) {
         return { result: "result_testError", args: [r.error] };
       }

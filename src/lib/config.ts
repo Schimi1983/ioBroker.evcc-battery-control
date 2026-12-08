@@ -1,4 +1,5 @@
 import type { CapacityUnit } from './capacity';
+import { PRESETS, type PresetId } from './presets';
 
 /**
  * Device configuration as stored in the instance settings (native). Kept separate from the logic so drivers and
@@ -72,4 +73,138 @@ export interface GenericDeviceConfig {
 export function normPriority(p: unknown): number {
     const n = Number(p);
     return n === 1 || n === 3 ? n : 2;
+}
+
+/**
+ * How a battery is connected: a Zendure device on local MQTT, a template for another adapter (see presets.ts) or
+ * data points chosen by the user.
+ */
+export type BatteryType = 'zendure' | PresetId | 'custom';
+
+/**
+ * One battery of the settings page (tab "Batteries"). Since 0.5.0 all batteries share this list; the fields of
+ * the other types stay in the entry but are ignored.
+ */
+export interface BatteryConfig extends Omit<GenericDeviceConfig, 'preset' | 'presetDevice'> {
+    type: BatteryType;
+    /** Zendure: "<MQTT folder>.<device id>"; template: base id of the device in the other adapter. */
+    device: string;
+    /** Zendure only: IP address for the local REST interface (optional). */
+    ip: string;
+}
+
+/**
+ * @param t type as saved
+ * @returns a valid battery type, "custom" for anything unknown
+ */
+export function asBatteryType(t: unknown): BatteryType {
+    return t === 'zendure' || PRESETS.includes(t as PresetId) ? (t as BatteryType) : 'custom';
+}
+
+/** Values of a new entry for the fields the old lists did not have. */
+const BATTERY_DEFAULTS: Omit<BatteryConfig, 'type' | 'name' | 'enabled'> = {
+    device: '',
+    ip: '',
+    priority: 2,
+    socId: '',
+    setpointMode: 'signed',
+    setpointId: '',
+    setpointInvert: false,
+    chargeId: '',
+    dischargeId: '',
+    powerId: '',
+    powerInvert: false,
+    maxChargeW: 0,
+    maxDischargeW: 0,
+    capacity: '',
+    capacityUnit: 'kWh',
+    minSoc: 10,
+    maxSoc: 100,
+    setpointUnit: 'W',
+    setpointRefW: 0,
+    rewriteSec: 0,
+    advanced: false,
+};
+
+/**
+ * Converts the lists of 0.4.x ("Zendure" and "Other batteries") into the common list. Names and order stay the
+ * same (Zendure first), so the object ids of the batteries do not change.
+ *
+ * @param zendure old Zendure list
+ * @param generic old list of other batteries
+ * @returns the common list
+ */
+export function migrateBatteries(
+    zendure: ZendureDeviceConfig[] | undefined,
+    generic: GenericDeviceConfig[] | undefined,
+): BatteryConfig[] {
+    const fromZendure = (zendure ?? []).map((z): BatteryConfig => ({
+        ...BATTERY_DEFAULTS,
+        type: 'zendure',
+        enabled: z.enabled !== false,
+        name: z.name,
+        device: z.device ?? '',
+        ip: z.ip ?? '',
+        priority: normPriority(z.priority),
+        capacity: z.capacity ?? '',
+        capacityUnit: z.capacityUnit ?? 'kWh',
+        maxChargeW: Number(z.maxChargeW) || 0,
+        maxDischargeW: Number(z.maxDischargeW) || 0,
+    }));
+    const fromGeneric = (generic ?? []).map((g): BatteryConfig => {
+        const { preset, presetDevice, ...rest } = g;
+        const type = asBatteryType(preset);
+        return {
+            ...BATTERY_DEFAULTS,
+            ...rest,
+            enabled: g.enabled !== false,
+            priority: normPriority(g.priority),
+            type,
+            device: type === 'custom' ? '' : (presetDevice ?? ''),
+            ip: '',
+        };
+    });
+    return [...fromZendure, ...fromGeneric];
+}
+
+/**
+ * Splits the common list into the configurations the drivers take. Disabled entries are kept (the caller names
+ * them when no battery is active). Zendure devices come first, as in 0.4.x, so object names stay the same.
+ *
+ * @param list batteries as saved
+ * @returns Zendure devices and other batteries
+ */
+export function splitBatteries(list: BatteryConfig[] | undefined): {
+    zendure: ZendureDeviceConfig[];
+    generic: GenericDeviceConfig[];
+} {
+    const zendure: ZendureDeviceConfig[] = [];
+    const generic: GenericDeviceConfig[] = [];
+    for (const b of list ?? []) {
+        const type = asBatteryType(b.type);
+        if (type === 'zendure') {
+            zendure.push({
+                enabled: b.enabled !== false,
+                name: b.name,
+                device: (b.device ?? '').trim(),
+                mqttBase: '',
+                deviceId: '',
+                capacity: b.capacity,
+                capacityUnit: b.capacityUnit,
+                ip: (b.ip ?? '').trim(),
+                maxChargeW: Number(b.maxChargeW) || 0,
+                maxDischargeW: Number(b.maxDischargeW) || 0,
+                priority: normPriority(b.priority),
+            });
+        } else {
+            const { device, ip: _ip, type: _type, ...rest } = b;
+            generic.push({
+                ...rest,
+                enabled: b.enabled !== false,
+                preset: type === 'custom' ? '' : type,
+                presetDevice: type === 'custom' ? '' : (device ?? '').trim(),
+            });
+        }
+    }
+    return { zendure, generic };
 }

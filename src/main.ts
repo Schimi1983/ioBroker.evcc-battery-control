@@ -4,7 +4,13 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import * as utils from '@iobroker/adapter-core';
 import { capacityProblem } from './lib/capacity';
-import type { GenericDeviceConfig, ZendureDeviceConfig } from './lib/config';
+import {
+    asBatteryType,
+    type GenericDeviceConfig,
+    migrateBatteries,
+    splitBatteries,
+    type ZendureDeviceConfig,
+} from './lib/config';
 import { isOwnConfirmation, parseEvccMode, parseSwitch, parseSwitchThreshold } from './lib/controlStates';
 import { asPreset, type PresetId, presetChoices, presetPattern, resolvePreset, type Values } from './lib/presets';
 import {
@@ -18,6 +24,7 @@ import {
     testWrites,
 } from './lib/directionTest';
 import {
+    type Choice,
     evccBatteryChoices,
     evccChoices,
     type GridMeter,
@@ -1172,13 +1179,15 @@ class BatteryControl extends utils.Adapter {
             intervalMs: Math.min(10, Math.max(1, cfg.intervalSec || 2)) * 1000,
         };
 
+        if (await this.migrateSettings()) {
+            return;
+        }
+        const all = splitBatteries(cfg.batteries);
         // The settings store the chosen device as one value "<MQTT folder>.<serial number>".
-        const zendure = (cfg.zendureDevices ?? [])
-            .filter(d => d.enabled)
-            .map(d => ({ ...d, ...splitZendureDevice(d.device ?? '') }));
+        const zendure = all.zendure.filter(d => d.enabled).map(d => ({ ...d, ...splitZendureDevice(d.device) }));
         const generic: GenericDeviceConfig[] = [];
         const presetProblems: string[] = [];
-        for (const d of (cfg.genericDevices ?? []).filter(d => d.enabled)) {
+        for (const d of all.generic.filter(d => d.enabled)) {
             const r = await this.applyPreset(d);
             r.warnings.forEach(w => this.log.warn(`${d.name}: ${w}`));
             if (r.error) {
@@ -1237,7 +1246,7 @@ class BatteryControl extends utils.Adapter {
                 this.log.info(`${c.name}: connected via an own MQTT broker (experimental).`);
                 if (!cfg.zendureOwnBroker) {
                     this.log.warn(
-                        `${c.name}: expert mode "own MQTT broker" is off in the Zendure tab - country and power steps use the defaults. Please switch it on and check them.`,
+                        `${c.name}: expert mode "own MQTT broker" is off in the Expert tab - country and power steps use the defaults. Please switch it on and check them.`,
                     );
                 }
             }
@@ -1301,6 +1310,30 @@ class BatteryControl extends utils.Adapter {
     }
 
     /**
+     * 0.5.0 joined the lists "Zendure" and "Other batteries" into one list. Copies the old lists once and saves
+     * them as the new list; saving restarts the instance. The old lists stay, so a downgrade still works.
+     *
+     * @returns true if the settings were changed (the instance restarts, nothing else to do)
+     */
+    private async migrateSettings(): Promise<boolean> {
+        const cfg = this.config;
+        if (cfg.batteriesMigrated || cfg.batteries?.length) {
+            return false;
+        }
+        const batteries = migrateBatteries(cfg.zendureDevices, cfg.genericDevices);
+        if (!batteries.length) {
+            return false;
+        }
+        this.log.info(
+            `Settings: ${batteries.length} batter${batteries.length === 1 ? 'y' : 'ies'} moved to the new tab "Batteries" (${batteries.map(b => b.name).join(', ')}) - the instance restarts.`,
+        );
+        await this.extendForeignObjectAsync(`system.adapter.${this.namespace}`, {
+            native: { batteries, batteriesMigrated: true },
+        });
+        return true;
+    }
+
+    /**
      * Checks the settings.
      *
      * @param zendure enabled Zendure devices
@@ -1315,9 +1348,7 @@ class BatteryControl extends utils.Adapter {
         if (zendure.length + generic.length === 0) {
             // Entries that exist but are not ticked "Active" are the usual cause - name them instead of
             // reporting "no battery", which made testers look for a missing entry.
-            const off = [...(this.config.zendureDevices ?? []), ...(this.config.genericDevices ?? [])]
-                .filter(d => !d.enabled)
-                .map(d => `"${d.name || '?'}"`);
+            const off = (this.config.batteries ?? []).filter(d => d.enabled === false).map(d => `"${d.name || '?'}"`);
             p.push(
                 off.length
                     ? `no active battery - ${off.join(', ')} ${off.length === 1 ? 'is' : 'are'} switched off (tick "Control this battery")`
@@ -2064,11 +2095,15 @@ class BatteryControl extends utils.Adapter {
                 case 'findGridMeter':
                     result = await this.findGridMeter();
                     break;
-                case 'getPresetDevices': {
-                    const preset = asPreset((obj.message as { preset?: unknown } | undefined)?.preset);
-                    result = preset
-                        ? presetChoices(preset, await this.findForeignObjectIds(presetPattern(preset)))
-                        : [];
+                case 'getDevices': {
+                    // Device list of a battery entry; what is searched depends on its type.
+                    const type = asBatteryType((obj.message as { type?: unknown } | undefined)?.type);
+                    result =
+                        type === 'zendure'
+                            ? await this.zendureDevices()
+                            : type === 'custom'
+                              ? []
+                              : presetChoices(type, await this.findForeignObjectIds(presetPattern(type)));
                     break;
                 }
                 case 'testCharge':
@@ -2083,20 +2118,6 @@ class BatteryControl extends utils.Adapter {
                     const current = typeof msg?.value === 'string' ? msg.value.trim() : '';
                     const bases = current ? [] : evccChoices(await this.findForeignStates('mqtt.*.*.site.grid.power'));
                     result = bases.length === 1 ? bases[0]?.value : null;
-                    break;
-                }
-                case 'getZendureDevices': {
-                    // Timed because the own-broker search reads all states of every MQTT instance; on a small
-                    // host with a busy MQTT client this can be slow (debug log helps testers to report it).
-                    const started = Date.now();
-                    const devices = [
-                        ...zendureChoices(await this.findForeignStates('mqtt.*.homeassistant.select.*_acMode.config')),
-                        ...zendureIotChoices(await this.findForeignStates('mqtt.*.*.*.properties.report')),
-                    ];
-                    this.log.debug(
-                        `Zendure device search: ${devices.length} found in ${Date.now() - started} ms (${devices.map(d => d.label).join(', ') || '-'})`,
-                    );
-                    result = devices;
                     break;
                 }
                 case 'getEvccBases':
@@ -2120,6 +2141,25 @@ class BatteryControl extends utils.Adapter {
             this.log.debug(`${obj.command} failed: ${e instanceof Error ? e.message : String(e)}`);
         }
         this.sendTo(obj.from, obj.command, result, obj.callback);
+    }
+
+    /**
+     * Zendure devices for the device list: official local MQTT and devices on an own broker.
+     *
+     * @returns choices for the settings page
+     */
+    private async zendureDevices(): Promise<Choice[]> {
+        // Timed because the own-broker search reads all states of every MQTT instance; on a small host with a busy
+        // MQTT client this can be slow (debug log helps testers to report it).
+        const started = Date.now();
+        const devices = [
+            ...zendureChoices(await this.findForeignStates('mqtt.*.homeassistant.select.*_acMode.config')),
+            ...zendureIotChoices(await this.findForeignStates('mqtt.*.*.*.properties.report')),
+        ];
+        this.log.debug(
+            `Zendure device search: ${devices.length} found in ${Date.now() - started} ms (${devices.map(d => d.label).join(', ') || '-'})`,
+        );
+        return devices;
     }
 
     /**
@@ -2191,7 +2231,7 @@ class BatteryControl extends utils.Adapter {
     }
 
     /**
-     * Test buttons of "other batteries": writes 100 W charge or discharge for 30 s, then 0 W, and judges the
+     * Test buttons of a battery (all types except Zendure): writes 100 W charge or discharge for 30 s, then 0 W, and judges the
      * direction by the measured power. Takes the unsaved values of the settings form. Only while the control is
      * off, so two writers never meet on one battery.
      *
@@ -2220,9 +2260,9 @@ class BatteryControl extends utils.Adapter {
         if (this.settings.enabled) {
             return { result: 'result_testControlOn', args: [] };
         }
-        const preset = asPreset(str('preset'));
+        const preset = asPreset(str('type'));
         if (preset) {
-            const r = await this.applyPreset({ preset, presetDevice: str('presetDevice') } as GenericDeviceConfig);
+            const r = await this.applyPreset({ preset, presetDevice: str('device') } as GenericDeviceConfig);
             if (r.error) {
                 return { result: 'result_testError', args: [r.error] };
             }

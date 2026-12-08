@@ -21,73 +21,70 @@ Connects your home batteries with [evcc](https://evcc.io) and keeps the power at
 
 ## What you need
 
-- A **grid meter** in ioBroker that shows the power at the house connection in watts: **positive = drawing from the grid, negative = feeding in** (e.g. Shelly 3EM "total power"). If your meter shows it the other way round, tick **Invert sign** next to it.
-- One or more **batteries whose power can be set in ioBroker**:
-    - **Zendure** (SolarFlow 2400 AC / AC+, 800 Pro, Hyper 2000 …) connected locally via MQTT: switch on Zendure's official local MQTT connection in the Zendure app and let it point to an MQTT broker in ioBroker (e.g. the MQTT adapter as server). The adapter only uses this interface - no cloud, no Zendure account. Zendure can change it with a firmware update, or
-    - **any other battery** whose adapter offers a setpoint (one value + charge / − discharge, or one value each for charge and discharge power) and the state of charge.
+- A **grid meter** in ioBroker that shows the power at the house connection in watts: **positive = drawing from the grid, negative = feeding in** – e.g. a Shelly 3EM, a Tibber Pulse (local) or a reading head on the electricity meter (smartmeter adapter).
+- One or more **batteries whose power can be set in ioBroker**, for example:
+    - **Zendure** (SolarFlow 2400 AC / AC+, 800 Pro, Hyper 2000 …) with Zendure's official local MQTT connection: switch it on in the Zendure app and let it point to an MQTT broker in ioBroker (e.g. the MQTT adapter as server). No cloud, no Zendure account. Zendure can change this interface with a firmware update.
+    - a battery that **another adapter** already integrates: zendure-solarflow, victron-gx or Fronius GEN24 via the modbus adapter,
+    - **any other battery** whose state of charge you can read and whose power you can set in ioBroker.
 - Optional: **evcc** connected to ioBroker via MQTT.
 
 ## Setup
 
-1. Install the adapter and open the settings of the instance.
-2. **General:** select the grid meter. **Find grid meter** enters it for you if it is unambiguous: a Tibber Pulse (local data switched on in the Tibberlink adapter), a smart meter reading head (smartmeter adapter) or a single Shelly 3EM. Please check that it measures the whole house connection. Otherwise choose its data point with the object browser.
-3. **Zendure** or **Other batteries:** add your batteries (one line each).
-4. Optional **evcc:** tick "Use evcc" and choose evcc and its battery from the lists.
-5. Save. In the log you see which batteries were found and what the control does.
+Install the adapter, **start the instance** and open its settings. Device lists and search buttons only work while the instance runs. Fields marked **ⓘ** show an explanation when you move the mouse over them.
 
-### Zendure
+### 1. General: grid meter
 
-For [Zendure](https://zendure.com) devices: add a device with **+** and choose it under **Device** - the list shows all Zendure devices found via MQTT, with model and serial number. The lists only fill while the instance is running. If your device is missing, enter it by hand as `<MQTT folder>.<serial number>`, e.g. `mqtt.0.Zendure.ABC123`.
+Press **Find grid meter**. It enters the meter if it is unambiguous: a Tibber Pulse (local data switched on in the Tibberlink adapter), a smart meter reading head or a single Shelly 3EM. Please check that it measures the whole house connection. Otherwise choose its data point with the object browser. If your meter shows feeding in as positive, tick **Invert sign**.
 
-- The maximum power is read from the device. Only enter a value if you want to use less.
-- **Capacity:** usable capacity of the whole device with all battery packs, as shown in the Zendure app or the data sheet (e.g. `8.04` kWh – comma or point both work). Choose kWh or Wh next to it. Zendure does not report the capacity; evcc plans with this value.
-- **IP address** (recommended): the adapter then respects a charge power you lowered in the Zendure app (the device does not report it via MQTT) and checks directly at the device that smartMode stays on.
-- **smartMode** is switched on by the adapter itself: the device then keeps the frequent changes in its working memory and does not wear out its flash memory.
+### 2. Batteries
+
+One entry per battery – create it with **+**:
+
+1. **Name**, e.g. `Garage`. The values of the battery appear under this name (`devices.Garage`).
+2. **Device type** – how the battery is connected:
+
+   | Device type | What you choose / need |
+   |---|---|
+   | Zendure (local MQTT) | the device from the list (model and serial number) |
+   | Zendure via adapter **zendure-solarflow** | the device from the list; switch off that adapter's own automation for the device |
+   | Victron GX via adapter **victron-gx** | the device from the list; ESS mode 3 (external control), "Modbus control" on in victron-gx; single-phase systems |
+   | Fronius GEN24 via the **modbus** adapter | the device from the list; storage control enabled, Fronius GEN24 template of the modbus adapter, `StorCtl_Mod` = 3; evcc must not control this battery |
+   | Other – choose data points yourself | the data points, see [Own data points](#own-data-points) |
+
+   With a device from a list, data points, sign and units are filled in for you. The adapter templates are marked *untested* until a user with the device has confirmed them.
+3. **Power and capacity:** maximum charge/discharge power (Zendure: 0 = what the device can do), **capacity** (usable, e.g. `8.04` kWh – comma or point), and for all except Zendure **min./max. charge** in %.
+4. **Priority** (only with several batteries): batteries with *first* take the power first, the next ones only get what is left – e.g. when the first one is full or empty. All the same = balanced by state of charge.
+5. **Control this battery:** untick to leave a battery alone (e.g. for maintenance) – the entry stays.
+
+> Coming from 0.4.x? Your entries from the old tabs "Zendure" and "Other batteries" are moved to "Batteries" automatically at the first start – names and values stay the same.
+
+#### Zendure
+
+- **IP address** (recommended): the adapter then respects a charge power you lowered in the Zendure app (the device does not report it via MQTT) and checks directly at the device that smartMode stays on. If the log reports HTTP 404, the device has no local interface – leave the field empty.
+- If your device is missing from the list, enter it by hand as `<MQTT folder>.<serial number>`, e.g. `mqtt.0.Zendure.ABC123`.
+- **smartMode** is switched on by the adapter itself: the device keeps the frequent changes in its working memory and does not wear out its flash memory.
 - **Devices without smartMode** (older models, e.g. Hyper 2000 or ACE 1500) write every command to their flash. The adapter recognises this and then sends commands at most every 20 s and only for changes of 30 W or more – the control is slower, a warning in the log tells you.
-- **What you additionally see** under `devices.<name>`: model and firmware, battery state and remaining time as reported by the device, coldest/warmest battery pack and the difference of the cell voltages. Under `devices.<name>.packs.<serial>` there are the values of each battery pack (charge level, power, temperature, cell voltages, current, firmware). The packs are assigned to the right device automatically, also with several devices. These values are for information only; the control does not use them. The status shows "heating" or "bypass" when the device reports it.
+- **What you additionally see** under `devices.<name>`: model and firmware, battery state and remaining time as reported by the device, coldest/warmest battery pack and the difference of the cell voltages. Under `devices.<name>.packs.<serial>` there are the values of each battery pack. These values are for information only; the control does not use them.
 
-#### Expert mode: Zendure on an own MQTT broker (experimental)
-
-Instead of Zendure's official local MQTT (switched on in the app), a Zendure device can also report to an own MQTT broker (e.g. Mosquitto) that replaces the Zendure cloud. This way was worked out by **maxclaudi** – thank you for sharing it! Background, his zURLtool and the ESP bridge: [maxclaudi's thread in the ioBroker forum](https://forum.iobroker.net/topic/82263).
-
-> ⚠️ Switching a device to an own broker is not supported by Zendure: the warranty may be lost, and the app and firmware updates no longer work via the cloud. Only do it if you know how to switch back.
-
-1. Run an MQTT broker, e.g. Mosquitto.
-2. Switch the device over to that broker (zURLtool or ESP bridge, see the thread).
-3. Add an instance of the MQTT adapter as **client** to that broker and let it subscribe `/<productKey>/<deviceId>/#`.
-4. As soon as the device reports, it shows up in the device list as "own broker" – choose it like any other Zendure device.
-5. In the Zendure tab, switch on **Expert mode** below the device list and choose your **country**: the device needs the grid standard of your country.
-
-Below the device list you can set the smallest charge power (0 or at least this value is sent, default 50 W) and the charge and discharge steps (default 50 and 10 W; the ace 1500 needs 100 W charge steps). Below 100 W the device only takes the discharge values 30, 60, 90 and 100 W – the adapter uses these automatically. The adapter starts the regular reports of the device, asks for all values every 15 minutes, gives the device the time (it has no clock of its own) and switches on smartMode. This connection is new and only tested at a few devices so far – please report problems in the GitHub issues.
-
-**Values and settings of the device:** all values the device reports appear under `devices.<name>.properties`, named as the device sends them. Under `devices.<name>.control` you can change settings like charge/discharge limit (`minSoc`, `socSet`), maximum power, lamp or fan. `acMode`, `inputLimit`, `outputLimit` and `setAutoInputOutputLimit` (− charge / + discharge) only work while the control is off (`control.enabled` = false) – otherwise two controls would work on one battery. smartMode and country are only shown under `properties`, not changeable here.
-
-### Other batteries
-
-**Device:** for some batteries another adapter already does the work – choose its **template** and then the device from the list; the data points, sign and units are filled in for you (templates are marked *untested* until a user with the device has confirmed them):
-
-| Template | Needs |
-|---|---|
-| Zendure via adapter **zendure-solarflow** | switch off that adapter's own automation for the device |
-| Victron GX via adapter **victron-gx** | ESS mode 3 (external control), "Modbus control" on in victron-gx; single-phase systems |
-| Fronius GEN24 via the **modbus** adapter | storage control enabled, Fronius GEN24 template of the modbus adapter, `StorCtl_Mod` = 3; evcc must not control this battery |
-
-With **own data points** you enter them yourself:
+#### Own data points
 
 | Field | What to enter |
 |---|---|
 | State of charge | state with the charge level in % |
 | Control via | **one setpoint (+/-)**: one value in watts, + charge / − discharge (tick "Invert" if your device expects + discharge) – or **charge + discharge**: one value each |
-| Measured power | optional, makes the control at full/empty batteries smoother |
-| Max. charge / discharge | what the battery may do in watts |
-| Capacity / unit | usable capacity, e.g. `5.12` kWh (comma or point) |
-| Min. % / Max. % | the battery is not discharged below / charged above this |
+| Measured power | optional but recommended: calmer control at full/empty batteries, and the test buttons can check the direction |
 | Advanced → setpoint unit | watts, or **percent** of a reference power ("100 % equals") – for devices that expect percent |
 | Advanced → write again every | 0 = only on changes; for devices that fall back to their own control after a timeout, set it shorter than that timeout |
 
-**Test the direction** before the first start: switch the control off (`control.enabled` = false), save the settings and use **Test: charge 100 W** / **Test: discharge 100 W**. The adapter tells you whether the battery went the right way or whether you have to tick "Invert".
+**Test the direction** before the first start (all types except Zendure): switch the control off (`control.enabled` = false) and press **Test: charge 100 W** / **Test: discharge 100 W**. The battery runs at 100 W for 30 s and goes back to 0 W; the adapter tells you whether it went the right way or whether you have to tick "Invert". Saving is not needed for this.
 
-**Priority** (Zendure and other batteries): batteries with *first* take the power first, the next ones only get what is left – e.g. when the first one is full (charging) or empty (discharging). If all batteries have the same priority, the power is balanced by state of charge.
+### 3. evcc (optional)
+
+Tick **Use evcc** and choose evcc and its battery from the lists. What evcc needs is described under [evcc](#evcc).
+
+### 4. Save
+
+The log shows which batteries were found and what the control does. Then measure each battery once (see [Self test](#self-test)).
 
 ## Everyday use
 
@@ -179,6 +176,22 @@ Further values for evcc: `evcc.maxChargePower`, `evcc.maxDischargePower`, `evcc.
 
 Usually nothing to change: after the self test the control tunes itself ("Tune automatically", on by default). The defaults (KP 0.3, KI 0.1, dead band 15 W, cycle 2 s) were tested with Zendure devices and a Shelly 3EM, where it takes 5–6 s from a command until the meter shows it.
 
+### Zendure on an own MQTT broker (experimental)
+
+Instead of Zendure's official local MQTT (switched on in the app), a Zendure device can also report to an own MQTT broker (e.g. Mosquitto) that replaces the Zendure cloud. This way was worked out by **maxclaudi** – thank you for sharing it! Background, his zURLtool and the ESP bridge: [maxclaudi's thread in the ioBroker forum](https://forum.iobroker.net/topic/82263).
+
+> ⚠️ Switching a device to an own broker is not supported by Zendure: the warranty may be lost, and the app and firmware updates no longer work via the cloud. Only do it if you know how to switch back.
+
+1. Run an MQTT broker, e.g. Mosquitto.
+2. Switch the device over to that broker (zURLtool or ESP bridge, see the thread).
+3. Add an instance of the MQTT adapter as **client** to that broker and let it subscribe `/<productKey>/<deviceId>/#`.
+4. As soon as the device reports, it shows up in the device list of the type "Zendure (local MQTT)" as "own broker" – choose it like any other Zendure device.
+5. In the **Expert** tab switch on **Zendure devices on an own MQTT broker** and choose your **country**: the device needs the grid standard of your country.
+
+There you can also set the smallest charge power (0 or at least this value is sent, default 50 W) and the charge and discharge steps (default 50 and 10 W; the ace 1500 needs 100 W charge steps). Below 100 W the device only takes the discharge values 30, 60, 90 and 100 W – the adapter uses these automatically. The adapter starts the regular reports of the device, asks for all values every 15 minutes, gives the device the time (it has no clock of its own) and switches on smartMode. This connection is new and only tested at a few devices so far – please report problems in the GitHub issues.
+
+**Values and settings of the device:** all values the device reports appear under `devices.<name>.properties`, named as the device sends them. Under `devices.<name>.control` you can change settings like charge/discharge limit (`minSoc`, `socSet`), maximum power, lamp or fan. `acMode`, `inputLimit`, `outputLimit` and `setAutoInputOutputLimit` (− charge / + discharge) only work while the control is off (`control.enabled` = false) – otherwise two controls would work on one battery. smartMode and country are only shown under `properties`, not changeable here.
+
 ## Support
 
 The adapter is free and stays free. If it is useful to you and you want to say thanks, you can support the development:
@@ -196,10 +209,11 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 -->
 ### **WORK IN PROGRESS**
 
-- (Schimi1983) Other batteries: templates for batteries of other adapters (zendure-solarflow, victron-gx, Fronius GEN24 via modbus) - choose the device, the data points are filled in.
+- (Schimi1983) Settings: all batteries in one tab "Batteries" with a device type per battery; entries of the old tabs "Zendure" and "Other batteries" are moved automatically. Explanations on mouse-over (ⓘ), control cycle and Zendure own broker moved to "Expert".
+- (Schimi1983) Batteries: templates for batteries of other adapters (zendure-solarflow, victron-gx, Fronius GEN24 via modbus) - choose the device, the data points are filled in.
 - (Schimi1983) Batteries: priority (first / normal / last) - e.g. a home battery first, an additional one only gets what is left.
-- (Schimi1983) Other batteries: setpoint in percent of a reference power and regular re-write (for devices with a revert timeout), under "Advanced".
-- (Schimi1983) Other batteries: test buttons "charge 100 W" / "discharge 100 W" check the direction (sign) with the measured power before the control runs.
+- (Schimi1983) Own data points: setpoint in percent of a reference power and regular re-write (for devices with a revert timeout), under "Advanced".
+- (Schimi1983) Batteries: test buttons "charge 100 W" / "discharge 100 W" check the direction (sign) with the measured power before the control runs.
 
 ### 0.4.1 (2026-12-07)
 

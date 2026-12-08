@@ -1,5 +1,5 @@
 /**
- * Direction test for "other batteries": writes a small charge or discharge setpoint for a short time and checks
+ * Direction test of a battery (all types except Zendure): writes a small charge or discharge setpoint for a short time and checks
  * with the measured power whether the battery went the expected way. It catches the most common setup error,
  * a wrong sign (setpoint or measured power inverted), before the control runs with it.
  */
