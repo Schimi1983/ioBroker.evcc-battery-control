@@ -74,7 +74,7 @@ function register(values, folder, name) {
   );
 }
 function resolvePreset(preset, device, values) {
-  var _a, _b, _c;
+  var _a, _b, _c, _d;
   const warnings = [];
   const has = (id) => !!id && id in values;
   switch (preset) {
@@ -161,8 +161,15 @@ function resolvePreset(preset, device, values) {
       if (!(refW > 0)) {
         return { error: `${max} has no valid value (maximum charge power)`, warnings };
       }
+      const revert = register(values, device, "InOutWRte_RvrtTms");
+      const revertVal = revert ? (_c = values[revert]) == null ? void 0 : _c.val : void 0;
+      if (revertVal !== void 0 && revertVal !== null && Number(revertVal) === 0) {
+        warnings.push(
+          `Fronius: ${revert} is 0 - the inverter keeps the last limits when the adapter stops. Set a timeout (e.g. 60 s) so that it falls back to its own control.`
+        );
+      }
       const mod = register(values, device, "StorCtl_Mod");
-      const modVal = mod ? (_c = values[mod]) == null ? void 0 : _c.val : void 0;
+      const modVal = mod ? (_d = values[mod]) == null ? void 0 : _d.val : void 0;
       if (modVal !== void 0 && modVal !== null && Number(modVal) !== 3) {
         warnings.push(
           `Fronius: ${mod} is ${String(modVal)} - set it to 3 so that the charge and discharge limits are active.`

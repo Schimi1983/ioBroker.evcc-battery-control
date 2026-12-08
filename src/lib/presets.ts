@@ -221,6 +221,13 @@ export function resolvePreset(preset: PresetId, device: string, values: Values):
             if (!(refW > 0)) {
                 return { error: `${max} has no valid value (maximum charge power)`, warnings };
             }
+            const revert = register(values, device, 'InOutWRte_RvrtTms');
+            const revertVal = revert ? values[revert]?.val : undefined;
+            if (revertVal !== undefined && revertVal !== null && Number(revertVal) === 0) {
+                warnings.push(
+                    `Fronius: ${revert} is 0 - the inverter keeps the last limits when the adapter stops. Set a timeout (e.g. 60 s) so that it falls back to its own control.`,
+                );
+            }
             const mod = register(values, device, 'StorCtl_Mod');
             const modVal = mod ? values[mod]?.val : undefined;
             if (modVal !== undefined && modVal !== null && Number(modVal) !== 3) {

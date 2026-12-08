@@ -79,4 +79,16 @@ describe('presets', () => {
         expect(r.error).to.include('OutWRte');
         expect(r.error).to.include('WChaMax');
     });
+
+    it('warns when the Fronius revert timeout is 0', () => {
+        const r = resolvePreset('fronius-modbus', 'modbus.1.holdingRegisters', {
+            'modbus.1.holdingRegisters.40356_InWRte': st(0),
+            'modbus.1.holdingRegisters.40355_OutWRte': st(0),
+            'modbus.1.holdingRegisters.40362_ChaState': st(50),
+            'modbus.1.holdingRegisters.40349_WChaMax': st(5000),
+            'modbus.1.holdingRegisters.40358_InOutWRte_RvrtTms': st(0),
+        } as Values);
+        expect(r.settings).to.not.equal(undefined);
+        expect(r.warnings.join()).to.match(/InOutWRte_RvrtTms is 0/);
+    });
 });
