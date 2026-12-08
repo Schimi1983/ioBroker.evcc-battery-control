@@ -7,6 +7,16 @@ import { capacityProblem } from './lib/capacity';
 import type { GenericDeviceConfig, ZendureDeviceConfig } from './lib/config';
 import { isOwnConfirmation, parseEvccMode, parseSwitch, parseSwitchThreshold } from './lib/controlStates';
 import {
+    type DirectionTestConfig,
+    judgeTest,
+    missingSetpoint,
+    stopWrites,
+    TEST_DURATION_MS,
+    TEST_POWER_W,
+    type TestDirection,
+    testWrites,
+} from './lib/directionTest';
+import {
     evccBatteryChoices,
     evccChoices,
     type GridMeter,
@@ -1131,6 +1141,8 @@ class BatteryControl extends utils.Adapter {
     private propertyChain: Promise<void> = Promise.resolve();
     private readonly debugLast = new Map<string, string>();
     private readonly warnLast = new Map<string, string>();
+    /** A direction test of the settings page is running. */
+    private testRunning = false;
     private readonly settings: RuntimeSettings = {
         enabled: true,
         followOptimizer: true,
@@ -2020,6 +2032,13 @@ class BatteryControl extends utils.Adapter {
                 case 'findGridMeter':
                     result = await this.findGridMeter();
                     break;
+                case 'testCharge':
+                case 'testDischarge':
+                    result = await this.directionTest(
+                        obj.command === 'testCharge' ? 'charge' : 'discharge',
+                        obj.message,
+                    );
+                    break;
                 case 'suggestEvccBase': {
                     const msg = obj.message as { value?: unknown } | undefined;
                     const current = typeof msg?.value === 'string' ? msg.value.trim() : '';
@@ -2089,6 +2108,78 @@ class BatteryControl extends utils.Adapter {
             },
             Date.now(),
         );
+    }
+
+    /**
+     * Test buttons of "other batteries": writes 100 W charge or discharge for 30 s, then 0 W, and judges the
+     * direction by the measured power. Takes the unsaved values of the settings form. Only while the control is
+     * off, so two writers never meet on one battery.
+     *
+     * @param direction charge or discharge
+     * @param message the battery's settings from the form
+     * @returns answer for the button (a result key of admin/i18n and its arguments)
+     */
+    private async directionTest(
+        direction: TestDirection,
+        message: unknown,
+    ): Promise<{ result: string; args: string[] }> {
+        const m = (message ?? {}) as Record<string, unknown>;
+        const str = (k: string): string => (typeof m[k] === 'string' ? m[k].trim() : '');
+        const bool = (k: string): boolean => m[k] === true || m[k] === 'true';
+        const cfg: DirectionTestConfig = {
+            setpointMode: str('setpointMode') === 'split' ? 'split' : 'signed',
+            setpointId: str('setpointId'),
+            setpointInvert: bool('setpointInvert'),
+            chargeId: str('chargeId'),
+            dischargeId: str('dischargeId'),
+            powerId: str('powerId'),
+            powerInvert: bool('powerInvert'),
+        };
+        if (this.settings.enabled) {
+            return { result: 'result_testControlOn', args: [] };
+        }
+        if (this.testRunning) {
+            return { result: 'result_testBusy', args: [] };
+        }
+        const missing = missingSetpoint(cfg);
+        if (missing) {
+            return { result: missing, args: [] };
+        }
+        const readPower = async (): Promise<number> => {
+            if (!cfg.powerId) {
+                return NaN;
+            }
+            const st = await this.getForeignStateAsync(cfg.powerId);
+            return typeof st?.val === 'number' ? st.val : Number(st?.val);
+        };
+        this.testRunning = true;
+        const samples: number[] = [];
+        try {
+            const before = await readPower();
+            this.log.info(`Direction test (${direction}) started: ${TEST_POWER_W} W for ${TEST_DURATION_MS / 1000} s.`);
+            for (const [id, val] of testWrites(cfg, direction)) {
+                await this.setForeignStateAsync(id, val, false);
+            }
+            for (let t = 0; t < TEST_DURATION_MS; t += 1000) {
+                await this.delay(1000);
+                samples.push(await readPower());
+            }
+            if (!cfg.powerId) {
+                return { result: 'result_testNoPower', args: [] };
+            }
+            const verdict = judgeTest(direction, before, samples, cfg.powerInvert);
+            this.log.info(`Direction test (${direction}) result: ${verdict}.`);
+            return { result: `result_test_${verdict}`, args: [] };
+        } catch (e) {
+            this.log.warn(`Direction test failed: ${e instanceof Error ? e.message : String(e)}`);
+            return { result: 'result_testError', args: [e instanceof Error ? e.message : String(e)] };
+        } finally {
+            // Always back to 0 W, also after an error.
+            for (const [id, val] of stopWrites(cfg)) {
+                await this.setForeignStateAsync(id, val, false).catch(() => undefined);
+            }
+            this.testRunning = false;
+        }
     }
 
     /**

@@ -25,6 +25,7 @@ var import_promises = require("node:timers/promises");
 var utils = __toESM(require("@iobroker/adapter-core"));
 var import_capacity = require("./lib/capacity");
 var import_controlStates = require("./lib/controlStates");
+var import_directionTest = require("./lib/directionTest");
 var import_discovery = require("./lib/discovery");
 var import_controller = require("./lib/controller");
 var import_generic = require("./lib/drivers/generic");
@@ -1093,6 +1094,8 @@ class BatteryControl extends utils.Adapter {
   propertyChain = Promise.resolve();
   debugLast = /* @__PURE__ */ new Map();
   warnLast = /* @__PURE__ */ new Map();
+  /** A direction test of the settings page is running. */
+  testRunning = false;
   settings = {
     enabled: true,
     followOptimizer: true,
@@ -1929,6 +1932,13 @@ class BatteryControl extends utils.Adapter {
         case "findGridMeter":
           result = await this.findGridMeter();
           break;
+        case "testCharge":
+        case "testDischarge":
+          result = await this.directionTest(
+            obj.command === "testCharge" ? "charge" : "discharge",
+            obj.message
+          );
+          break;
         case "suggestEvccBase": {
           const msg = obj.message;
           const current = typeof (msg == null ? void 0 : msg.value) === "string" ? msg.value.trim() : "";
@@ -1995,6 +2005,73 @@ class BatteryControl extends utils.Adapter {
       },
       Date.now()
     );
+  }
+  /**
+   * Test buttons of "other batteries": writes 100 W charge or discharge for 30 s, then 0 W, and judges the
+   * direction by the measured power. Takes the unsaved values of the settings form. Only while the control is
+   * off, so two writers never meet on one battery.
+   *
+   * @param direction charge or discharge
+   * @param message the battery's settings from the form
+   * @returns answer for the button (a result key of admin/i18n and its arguments)
+   */
+  async directionTest(direction, message) {
+    const m = message != null ? message : {};
+    const str = (k) => typeof m[k] === "string" ? m[k].trim() : "";
+    const bool = (k) => m[k] === true || m[k] === "true";
+    const cfg = {
+      setpointMode: str("setpointMode") === "split" ? "split" : "signed",
+      setpointId: str("setpointId"),
+      setpointInvert: bool("setpointInvert"),
+      chargeId: str("chargeId"),
+      dischargeId: str("dischargeId"),
+      powerId: str("powerId"),
+      powerInvert: bool("powerInvert")
+    };
+    if (this.settings.enabled) {
+      return { result: "result_testControlOn", args: [] };
+    }
+    if (this.testRunning) {
+      return { result: "result_testBusy", args: [] };
+    }
+    const missing = (0, import_directionTest.missingSetpoint)(cfg);
+    if (missing) {
+      return { result: missing, args: [] };
+    }
+    const readPower = async () => {
+      if (!cfg.powerId) {
+        return NaN;
+      }
+      const st = await this.getForeignStateAsync(cfg.powerId);
+      return typeof (st == null ? void 0 : st.val) === "number" ? st.val : Number(st == null ? void 0 : st.val);
+    };
+    this.testRunning = true;
+    const samples = [];
+    try {
+      const before = await readPower();
+      this.log.info(`Direction test (${direction}) started: ${import_directionTest.TEST_POWER_W} W for ${import_directionTest.TEST_DURATION_MS / 1e3} s.`);
+      for (const [id, val] of (0, import_directionTest.testWrites)(cfg, direction)) {
+        await this.setForeignStateAsync(id, val, false);
+      }
+      for (let t = 0; t < import_directionTest.TEST_DURATION_MS; t += 1e3) {
+        await this.delay(1e3);
+        samples.push(await readPower());
+      }
+      if (!cfg.powerId) {
+        return { result: "result_testNoPower", args: [] };
+      }
+      const verdict = (0, import_directionTest.judgeTest)(direction, before, samples, cfg.powerInvert);
+      this.log.info(`Direction test (${direction}) result: ${verdict}.`);
+      return { result: `result_test_${verdict}`, args: [] };
+    } catch (e) {
+      this.log.warn(`Direction test failed: ${e instanceof Error ? e.message : String(e)}`);
+      return { result: "result_testError", args: [e instanceof Error ? e.message : String(e)] };
+    } finally {
+      for (const [id, val] of (0, import_directionTest.stopWrites)(cfg)) {
+        await this.setForeignStateAsync(id, val, false).catch(() => void 0);
+      }
+      this.testRunning = false;
+    }
   }
   /**
    * Button "find grid meter" of the settings page: enters the meter if the choice is unambiguous, otherwise

@@ -1,0 +1,81 @@
+"use strict";
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+var directionTest_exports = {};
+__export(directionTest_exports, {
+  TEST_DURATION_MS: () => TEST_DURATION_MS,
+  TEST_POWER_W: () => TEST_POWER_W,
+  TEST_REACTION_W: () => TEST_REACTION_W,
+  judgeTest: () => judgeTest,
+  missingSetpoint: () => missingSetpoint,
+  stopWrites: () => stopWrites,
+  testWrites: () => testWrites
+});
+module.exports = __toCommonJS(directionTest_exports);
+const TEST_POWER_W = 100;
+const TEST_DURATION_MS = 3e4;
+const TEST_REACTION_W = 30;
+function testWrites(cfg, direction) {
+  const w = direction === "charge" ? TEST_POWER_W : -TEST_POWER_W;
+  if (cfg.setpointMode === "signed") {
+    return [[cfg.setpointId, cfg.setpointInvert ? -w : w]];
+  }
+  return direction === "charge" ? [
+    [cfg.dischargeId, 0],
+    [cfg.chargeId, TEST_POWER_W]
+  ] : [
+    [cfg.chargeId, 0],
+    [cfg.dischargeId, TEST_POWER_W]
+  ];
+}
+function stopWrites(cfg) {
+  return cfg.setpointMode === "signed" ? [[cfg.setpointId, 0]] : [
+    [cfg.chargeId, 0],
+    [cfg.dischargeId, 0]
+  ];
+}
+function missingSetpoint(cfg) {
+  if (cfg.setpointMode === "signed") {
+    return cfg.setpointId ? void 0 : "result_testNoSetpoint";
+  }
+  return cfg.chargeId && cfg.dischargeId ? void 0 : "result_testNoSetpoint";
+}
+function judgeTest(direction, before, samples, powerInvert) {
+  const base = Number.isFinite(before) ? before : 0;
+  const values = samples.filter(Number.isFinite).map((v) => powerInvert ? -(v - base) : v - base);
+  if (!values.length) {
+    return "none";
+  }
+  const most = values.reduce((a, b) => Math.abs(b) > Math.abs(a) ? b : a, 0);
+  if (Math.abs(most) < TEST_REACTION_W) {
+    return "none";
+  }
+  const charged = most > 0;
+  return charged === (direction === "charge") ? "ok" : "reversed";
+}
+// Annotate the CommonJS export names for ESM import in node:
+0 && (module.exports = {
+  TEST_DURATION_MS,
+  TEST_POWER_W,
+  TEST_REACTION_W,
+  judgeTest,
+  missingSetpoint,
+  stopWrites,
+  testWrites
+});
+//# sourceMappingURL=directionTest.js.map

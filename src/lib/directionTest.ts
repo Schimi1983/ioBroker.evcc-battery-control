@@ -1,0 +1,103 @@
+/**
+ * Direction test for "other batteries": writes a small charge or discharge setpoint for a short time and checks
+ * with the measured power whether the battery went the expected way. It catches the most common setup error,
+ * a wrong sign (setpoint or measured power inverted), before the control runs with it.
+ */
+
+/** The settings of one battery the test needs (taken from the unsaved form of the settings page). */
+export interface DirectionTestConfig {
+    setpointMode: 'signed' | 'split';
+    setpointId: string;
+    setpointInvert: boolean;
+    chargeId: string;
+    dischargeId: string;
+    powerId: string;
+    powerInvert: boolean;
+}
+
+/** Charge or discharge. */
+export type TestDirection = 'charge' | 'discharge';
+
+/** Power written during the test [W] - small enough for every battery, large enough to measure. */
+export const TEST_POWER_W = 100;
+/** Duration of the test [ms]. */
+export const TEST_DURATION_MS = 30_000;
+/** Measured power that counts as a reaction [W]. */
+export const TEST_REACTION_W = 30;
+
+/** Result of the test, a key of admin/i18n (result_test...). */
+export type TestVerdict = 'ok' | 'reversed' | 'none';
+
+/**
+ * @param cfg battery settings
+ * @param direction charge or discharge
+ * @returns the writes that start the test, in order (the unused direction goes to 0 first)
+ */
+export function testWrites(cfg: DirectionTestConfig, direction: TestDirection): [string, number][] {
+    const w = direction === 'charge' ? TEST_POWER_W : -TEST_POWER_W;
+    if (cfg.setpointMode === 'signed') {
+        return [[cfg.setpointId, cfg.setpointInvert ? -w : w]];
+    }
+    return direction === 'charge'
+        ? [
+              [cfg.dischargeId, 0],
+              [cfg.chargeId, TEST_POWER_W],
+          ]
+        : [
+              [cfg.chargeId, 0],
+              [cfg.dischargeId, TEST_POWER_W],
+          ];
+}
+
+/**
+ * @param cfg battery settings
+ * @returns the writes that end the test (0 W on every setpoint)
+ */
+export function stopWrites(cfg: DirectionTestConfig): [string, number][] {
+    return cfg.setpointMode === 'signed'
+        ? [[cfg.setpointId, 0]]
+        : [
+              [cfg.chargeId, 0],
+              [cfg.dischargeId, 0],
+          ];
+}
+
+/**
+ * @param cfg battery settings
+ * @returns an error key if a needed data point is missing, otherwise undefined
+ */
+export function missingSetpoint(cfg: DirectionTestConfig): string | undefined {
+    if (cfg.setpointMode === 'signed') {
+        return cfg.setpointId ? undefined : 'result_testNoSetpoint';
+    }
+    return cfg.chargeId && cfg.dischargeId ? undefined : 'result_testNoSetpoint';
+}
+
+/**
+ * Judges the measured power during the test.
+ *
+ * @param direction what was asked for
+ * @param before measured power before the test [W] (NaN if unknown) - the change counts, not the absolute value
+ * @param samples measured power values during the test as read [W]
+ * @param powerInvert the measured power is + discharge / - charge
+ * @returns ok (went the asked way), reversed (went the other way) or none (no reaction)
+ */
+export function judgeTest(
+    direction: TestDirection,
+    before: number,
+    samples: number[],
+    powerInvert: boolean,
+): TestVerdict {
+    const base = Number.isFinite(before) ? before : 0;
+    const values = samples.filter(Number.isFinite).map(v => (powerInvert ? -(v - base) : v - base));
+    if (!values.length) {
+        return 'none';
+    }
+    // + charge / - discharge after the invert; the strongest reading counts, the battery needs a moment to react.
+    const most = values.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a), 0);
+    if (Math.abs(most) < TEST_REACTION_W) {
+        return 'none';
+    }
+    const charged = most > 0;
+    return charged === (direction === 'charge') ? 'ok' : 'reversed';
+}

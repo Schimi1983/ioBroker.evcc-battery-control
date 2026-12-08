@@ -668,6 +668,68 @@
                             "xl": 2
                         },
                         {
+                            "type": "sendTo",
+                            "command": "testCharge",
+                            "label": "button_testCharge",
+                            "tooltip": "tooltip_test",
+                            "jsonData": "{\"setpointMode\":\"${data.setpointMode}\",\"setpointId\":\"${data.setpointId}\",\"setpointInvert\":\"${data.setpointInvert}\",\"chargeId\":\"${data.chargeId}\",\"dischargeId\":\"${data.dischargeId}\",\"powerId\":\"${data.powerId}\",\"powerInvert\":\"${data.powerInvert}\"}",
+                            "variant": "outlined",
+                            "showProcess": true,
+                            "timeout": 60000,
+                            "result": {
+                                "result_test_ok": "result_test_ok",
+                                "result_test_reversed": "result_test_reversed",
+                                "result_test_none": "result_test_none",
+                                "result_testNoPower": "result_testNoPower",
+                                "result_testNoSetpoint": "result_testNoSetpoint",
+                                "result_testControlOn": "result_testControlOn",
+                                "result_testBusy": "result_testBusy",
+                                "result_testError": "result_testError"
+                            },
+                            "newLine": true,
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 4,
+                            "lg": 3,
+                            "xl": 3
+                        },
+                        {
+                            "type": "sendTo",
+                            "command": "testDischarge",
+                            "label": "button_testDischarge",
+                            "tooltip": "tooltip_test",
+                            "jsonData": "{\"setpointMode\":\"${data.setpointMode}\",\"setpointId\":\"${data.setpointId}\",\"setpointInvert\":\"${data.setpointInvert}\",\"chargeId\":\"${data.chargeId}\",\"dischargeId\":\"${data.dischargeId}\",\"powerId\":\"${data.powerId}\",\"powerInvert\":\"${data.powerInvert}\"}",
+                            "variant": "outlined",
+                            "showProcess": true,
+                            "timeout": 60000,
+                            "result": {
+                                "result_test_ok": "result_test_ok",
+                                "result_test_reversed": "result_test_reversed",
+                                "result_test_none": "result_test_none",
+                                "result_testNoPower": "result_testNoPower",
+                                "result_testNoSetpoint": "result_testNoSetpoint",
+                                "result_testControlOn": "result_testControlOn",
+                                "result_testBusy": "result_testBusy",
+                                "result_testError": "result_testError"
+                            },
+                            "newLine": false,
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 4,
+                            "lg": 3,
+                            "xl": 3
+                        },
+                        {
+                            "type": "staticText",
+                            "text": "text_test",
+                            "newLine": true,
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        },
+                        {
                             "type": "number",
                             "attr": "maxChargeW",
                             "label": "col_maxChargeW",
