@@ -4,7 +4,7 @@ import { normPriority, type ZendureDeviceConfig } from '../config';
 import type { ControlParams } from '../params';
 import type { ControlIo } from '../stateCache';
 import type { ApplyResult, DeviceDirection, DeviceInfo, DeviceStatus, PackInfo } from '../types';
-import { type BatteryDriver, toCelsius } from './driver';
+import { type BatteryDriver, type FailsafeCommand, toCelsius } from './driver';
 
 /** AC modes as reported by the Zendure MQTT bridge. */
 const AC_INPUT = 'Input mode';
@@ -895,6 +895,17 @@ export class ZendureMqttDriver implements BatteryDriver {
         } else if (this.zeroSince === 0) {
             this.zeroSince = Date.now();
         }
+    }
+
+    /** @inheritdoc */
+    public readonly revertsByItself: boolean = false;
+
+    /** @inheritdoc */
+    public failsafeCommands(): FailsafeCommand[] {
+        return [
+            { stateId: this.id.outputSet, value: '0' },
+            { stateId: this.id.inputSet, value: '0' },
+        ];
     }
 
     /** @inheritdoc */

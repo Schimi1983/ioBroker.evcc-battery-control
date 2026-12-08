@@ -3,7 +3,7 @@ import { type GenericDeviceConfig, normPriority } from '../config';
 import type { ControlParams } from '../params';
 import type { ControlIo } from '../stateCache';
 import type { ApplyResult, DeviceStatus } from '../types';
-import type { BatteryDriver } from './driver';
+import type { BatteryDriver, FailsafeCommand } from './driver';
 
 /** Safe direction switch without a power measurement: time the device gets to reach 0 W [ms]. */
 const NO_MEASUREMENT_SWITCH_MS = 15_000;
@@ -380,6 +380,18 @@ export class GenericDriver implements BatteryDriver {
             this.appliedW = charge > 0 ? held : -held;
         }
         return { blocked: false, appliedW: this.appliedW };
+    }
+
+    /** @inheritdoc */
+    public get revertsByItself(): boolean {
+        // A regular re-write is set for devices with a revert timeout (e.g. SunSpec InOutWRte_RvrtTms).
+        return (this.cfg.rewriteSec ?? 0) > 0;
+    }
+
+    /** @inheritdoc */
+    public failsafeCommands(): FailsafeCommand[] {
+        const ids = this.signed ? [this.cfg.setpointId] : [this.cfg.chargeId, this.cfg.dischargeId];
+        return ids.filter(id => !!id).map(id => ({ stateId: id, value: this.toDevice(0) }));
     }
 
     /** @inheritdoc */

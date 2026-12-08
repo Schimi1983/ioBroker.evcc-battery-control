@@ -1,6 +1,13 @@
 import type { ApplyResult, DeviceInfo, DeviceStatus } from '../types';
 
 /**
+ * One command that sets a battery to 0 W from outside ioBroker (external watchdog, see info.failsafe): either an
+ * ioBroker state (reachable from outside only if it belongs to an MQTT adapter instance, which maps it to its topic)
+ * or an MQTT topic with payload.
+ */
+export type FailsafeCommand = { stateId: string; value: ioBroker.StateValue } | { topic: string; payload: string };
+
+/**
  * A battery the controller can set. The controller only knows this interface; everything device specific
  * (state ids, direction switches, units) lives in the driver.
  *
@@ -55,6 +62,15 @@ export interface BatteryDriver {
 
     /** Sets the device to 0 W (stop, failure, shutdown). */
     zero(): void;
+
+    /**
+     * @returns the commands that set the device to 0 W, for an external watchdog that takes over when the adapter
+     *   (or ioBroker) stops. Every driver must provide them, so a new battery type is covered automatically.
+     */
+    failsafeCommands(): FailsafeCommand[];
+
+    /** True if the device falls back to its own control by itself when nobody writes (revert timeout). */
+    readonly revertsByItself: boolean;
 
     /** @returns short text for the debug line: command, feedback, measurement */
     debugText(): string;

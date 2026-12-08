@@ -333,6 +333,16 @@ class GenericDriver {
     return { blocked: false, appliedW: this.appliedW };
   }
   /** @inheritdoc */
+  get revertsByItself() {
+    var _a;
+    return ((_a = this.cfg.rewriteSec) != null ? _a : 0) > 0;
+  }
+  /** @inheritdoc */
+  failsafeCommands() {
+    const ids = this.signed ? [this.cfg.setpointId] : [this.cfg.chargeId, this.cfg.dischargeId];
+    return ids.filter((id) => !!id).map((id) => ({ stateId: id, value: this.toDevice(0) }));
+  }
+  /** @inheritdoc */
   zero() {
     if (this.signed) {
       this.write(this.cfg.setpointId, 0);

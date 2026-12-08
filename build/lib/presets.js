@@ -21,6 +21,7 @@ __export(presets_exports, {
   PRESETS: () => PRESETS,
   asPreset: () => asPreset,
   presetChoices: () => presetChoices,
+  presetExtraPatterns: () => presetExtraPatterns,
   presetPattern: () => presetPattern,
   resolvePreset: () => resolvePreset
 });
@@ -31,6 +32,15 @@ const SUFFIX = {
   victron: ".Hub4.L1.AcPowerSetpoint",
   froniusIn: "_InWRte"
 };
+function presetExtraPatterns(preset, device) {
+  const instance = device.split(".").slice(0, 2).join(".");
+  switch (preset) {
+    case "victron-gx":
+      return [`${instance}.devices.system.*`];
+    default:
+      return [];
+  }
+}
 function presetPattern(preset) {
   switch (preset) {
     case "zendure-solarflow":
@@ -187,6 +197,7 @@ function asPreset(v) {
   PRESETS,
   asPreset,
   presetChoices,
+  presetExtraPatterns,
   presetPattern,
   resolvePreset
 });

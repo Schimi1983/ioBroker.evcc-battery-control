@@ -258,6 +258,35 @@
         "def": 0
       },
       "native": {}
+    },
+    {
+      "_id": "info.failsafe",
+      "type": "state",
+      "common": {
+        "role": "json",
+        "name": {
+          "en": "Failsafe for an external watchdog",
+          "de": "Notabschaltung für einen externen Watchdog",
+          "ru": "Аварийное отключение для внешнего сторожа",
+          "pt": "Paragem de segurança para um watchdog externo",
+          "nl": "Noodstop voor een externe watchdog",
+          "fr": "Arrêt de sécurité pour un watchdog externe",
+          "it": "Arresto di sicurezza per un watchdog esterno",
+          "es": "Parada de seguridad para un watchdog externo",
+          "pl": "Wyłączenie awaryjne dla zewnętrznego watchdoga",
+          "uk": "Аварійне вимкнення для зовнішнього сторожа",
+          "zh-cn": "外部看门狗的安全停机"
+        },
+        "desc": {
+          "en": "MQTT messages that set every battery to 0 W, for a watchdog when info.heartbeat stops",
+          "de": "MQTT-Nachrichten, die alle Akkus auf 0 W setzen – für einen Watchdog, wenn info.heartbeat stehen bleibt"
+        },
+        "type": "string",
+        "read": true,
+        "write": false,
+        "def": ""
+      },
+      "native": {}
     }
   ]
 }

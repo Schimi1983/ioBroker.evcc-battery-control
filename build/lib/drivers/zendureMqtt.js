@@ -713,6 +713,15 @@ class ZendureMqttDriver {
     }
   }
   /** @inheritdoc */
+  revertsByItself = false;
+  /** @inheritdoc */
+  failsafeCommands() {
+    return [
+      { stateId: this.id.outputSet, value: "0" },
+      { stateId: this.id.inputSet, value: "0" }
+    ];
+  }
+  /** @inheritdoc */
   zero() {
     this.io.write(this.id.inputSet, "0");
     this.io.write(this.id.outputSet, "0");

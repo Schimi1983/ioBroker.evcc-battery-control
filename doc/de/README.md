@@ -92,7 +92,7 @@ Alle Werte stehen im Objektbaum unter `evcc-battery-control.0`:
 | `devices.<Name>.*` | Leistung, Ladestand, Zustand und Grenzen je Akku |
 | `devices.<Name>.test.start` | diesen Akku einmessen (siehe [Einmessen](#einmessen)) |
 | `status.tuning` | woher die Reglereinstellung kommt (Einmessen oder Einstellungen) |
-| `info.heartbeat` | Zeit des letzten Regeltakts, etwa alle 10 s aktualisiert, solange der Adapter regelt (für einen [externen Watchdog](#externer-watchdog-optional)) |
+| `info.heartbeat` / `info.failsafe` | Zeit des letzten Regeltakts (etwa alle 10 s, solange der Adapter regelt) und die MQTT-Nachrichten, die alle Akkus auf 0 W setzen – für einen [externen Watchdog](#externer-watchdog-optional) |
 
 ### Sicherheit
 
@@ -106,19 +106,23 @@ Alle Werte stehen im Objektbaum unter `evcc-battery-control.0`:
 
 ### Externer Watchdog (optional)
 
-Stürzt ioBroker hart ab oder fällt das Netzwerk aus, kann der Adapter die Akkus nicht mehr auf 0 W setzen, und ein Zendure behält seinen letzten Befehl. Läuft dein MQTT-Broker **außerhalb von ioBroker** (z. B. Mosquitto oder EMQX auf einem anderen Server), kann dort ein kleiner Watchdog übernehmen: `info.heartbeat` enthält die Zeit des letzten Regeltakts (ms seit 1970) und wird etwa alle 10 s aktualisiert, solange der Adapter die Akkus regelt. Lass deinen MQTT-Adapter ihn veröffentlichen und setze die Akkus auf 0 W, wenn er älter als etwa 60 s ist. Beispiel für einen Zendure am selben Broker (bash, mosquitto-clients; die Topics hängen von deinen MQTT-Einstellungen ab, die Uhren beider Server müssen synchron laufen):
+Stürzt ioBroker hart ab oder fällt das Netzwerk aus, kann der Adapter die Akkus nicht mehr auf 0 W setzen, und z. B. ein Zendure behält seinen letzten Befehl. Läuft dein MQTT-Broker **außerhalb von ioBroker** (z. B. Mosquitto oder EMQX auf einem anderen Server), kann dort ein kleiner Watchdog übernehmen. Der Adapter stellt dafür zwei Datenpunkte bereit – lass deinen MQTT-Adapter beide veröffentlichen (retained):
+
+- `info.heartbeat`: Zeit des letzten Regeltakts (ms seit 1970), etwa alle 10 s aktualisiert, solange der Adapter die Akkus regelt.
+- `info.failsafe`: die MQTT-Nachrichten, die **alle** Akkus auf 0 W setzen (`mqtt`), und die Akkus, die per MQTT nicht erreichbar sind (`other`, mit `revertsByItself` = das Gerät fällt nach einer Zeit selbst auf seine eigene Regelung zurück, z. B. Fronius GEN24). Er wird aus allen eingetragenen Akkus gebildet, neue Akkus sind also automatisch dabei.
+
+Erreichbar sind nur Akkus, deren Sollwerte zu einer MQTT-Adapter-Instanz gehören (z. B. Zendure); Akkus anderer Adapter (Modbus, victron-gx …) brauchen einen eigenen Schutz. Beispiel (bash mit mosquitto-clients und jq; das Topic-Präfix hängt von deinem MQTT-Adapter ab, die Uhren beider Server müssen synchron laufen):
 
 ```bash
 #!/bin/bash
-BROKER=192.168.1.10                              # Broker, mit dem der Zendure verbunden ist
-HB=evcc-battery-control/0/info/heartbeat         # wie vom MQTT-Adapter veröffentlicht
-SN=ABC123                                        # Seriennummer des Zendure
+BROKER=192.168.1.10                       # Broker, mit dem die Akkus verbunden sind
+PREFIX=evcc-battery-control/0             # wie vom MQTT-Adapter veröffentlicht
 while true; do
-  hb=$(mosquitto_sub -h "$BROKER" -t "$HB" -C 1 -W 20 2>/dev/null)
-  age=$(( $(date +%s%3N) - ${hb:-0} ))
-  if [ "$age" -gt 60000 ]; then
-    mosquitto_pub -h "$BROKER" -t "Zendure/number/$SN/outputLimit/set" -m 0
-    mosquitto_pub -h "$BROKER" -t "Zendure/number/$SN/inputLimit/set" -m 0
+  hb=$(mosquitto_sub -h "$BROKER" -t "$PREFIX/info/heartbeat" -C 1 -W 20 2>/dev/null)
+  fs=$(mosquitto_sub -h "$BROKER" -t "$PREFIX/info/failsafe" -C 1 -W 5 2>/dev/null) && [ -n "$fs" ] && plan=$fs
+  if [ $(( $(date +%s%3N) - ${hb:-0} )) -gt 60000 ] && [ -n "$plan" ]; then
+    echo "$plan" | jq -r '.mqtt[] | "\(.topic)\t\(.payload)"' |
+      while IFS=$'\t' read -r topic payload; do mosquitto_pub -h "$BROKER" -t "$topic" -m "$payload"; done
   fi
   sleep 10
 done

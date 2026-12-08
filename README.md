@@ -103,7 +103,7 @@ All values are in the object tree under `evcc-battery-control.0`:
 | `devices.<name>.*` | power, charge level, status and limits per battery |
 | `devices.<name>.test.start` | measure this battery (see [Self test](#self-test)) |
 | `status.tuning` | where the control settings come from (self test or settings) |
-| `info.heartbeat` | time of the last control cycle, updated about every 10 s while the adapter controls (for an [external watchdog](#external-watchdog-optional)) |
+| `info.heartbeat` / `info.failsafe` | time of the last control cycle (about every 10 s while the adapter controls) and the MQTT messages that set all batteries to 0 W – for an [external watchdog](#external-watchdog-optional) |
 | `devices.<name>.capacity` | capacity from the settings (kWh) |
 
 ### Safety
@@ -118,19 +118,23 @@ All values are in the object tree under `evcc-battery-control.0`:
 
 ### External watchdog (optional)
 
-If ioBroker crashes hard or the network fails, the adapter can no longer set the batteries to 0 W, and a Zendure keeps its last command. If your MQTT broker runs **outside ioBroker** (e.g. Mosquitto or EMQX on another server), a small watchdog there can take over: `info.heartbeat` holds the time of the last control cycle (ms since 1970) and is updated about every 10 s while the adapter controls the batteries. Let your MQTT adapter publish it, and set the batteries to 0 W when it gets older than about 60 s. Example for a Zendure on the same broker (bash, mosquitto-clients; topics depend on your MQTT settings, the clocks of both servers must be in sync):
+If ioBroker crashes hard or the network fails, the adapter can no longer set the batteries to 0 W, and e.g. a Zendure keeps its last command. If your MQTT broker runs **outside ioBroker** (e.g. Mosquitto or EMQX on another server), a small watchdog there can take over. The adapter provides two states for it – let your MQTT adapter publish both (retained):
+
+- `info.heartbeat`: time of the last control cycle (ms since 1970), updated about every 10 s while the adapter controls the batteries.
+- `info.failsafe`: the MQTT messages that set **every** battery to 0 W (`mqtt`), plus the batteries that cannot be reached via MQTT (`other`, with `revertsByItself` = the device falls back to its own control after a timeout, e.g. Fronius GEN24). It is built from all configured batteries, so new batteries are included automatically.
+
+Only batteries whose setpoints belong to an MQTT adapter instance (e.g. Zendure) can be reached; batteries of other adapters (Modbus, victron-gx …) need their own protection. Example (bash with mosquitto-clients and jq; the topic prefix depends on your MQTT adapter, the clocks of both servers must be in sync):
 
 ```bash
 #!/bin/bash
-BROKER=192.168.1.10                              # broker the Zendure is connected to
-HB=evcc-battery-control/0/info/heartbeat         # as published by your MQTT adapter
-SN=ABC123                                        # serial number of the Zendure
+BROKER=192.168.1.10                       # broker the batteries are connected to
+PREFIX=evcc-battery-control/0             # as published by your MQTT adapter
 while true; do
-  hb=$(mosquitto_sub -h "$BROKER" -t "$HB" -C 1 -W 20 2>/dev/null)
-  age=$(( $(date +%s%3N) - ${hb:-0} ))
-  if [ "$age" -gt 60000 ]; then
-    mosquitto_pub -h "$BROKER" -t "Zendure/number/$SN/outputLimit/set" -m 0
-    mosquitto_pub -h "$BROKER" -t "Zendure/number/$SN/inputLimit/set" -m 0
+  hb=$(mosquitto_sub -h "$BROKER" -t "$PREFIX/info/heartbeat" -C 1 -W 20 2>/dev/null)
+  fs=$(mosquitto_sub -h "$BROKER" -t "$PREFIX/info/failsafe" -C 1 -W 5 2>/dev/null) && [ -n "$fs" ] && plan=$fs
+  if [ $(( $(date +%s%3N) - ${hb:-0} )) -gt 60000 ] && [ -n "$plan" ]; then
+    echo "$plan" | jq -r '.mqtt[] | "\(.topic)\t\(.payload)"' |
+      while IFS=$'\t' read -r topic payload; do mosquitto_pub -h "$BROKER" -t "$topic" -m "$payload"; done
   fi
   sleep 10
 done
@@ -233,7 +237,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 -->
 ### **WORK IN PROGRESS**
 
-- (Schimi1983) New state `info.heartbeat` (time of the last control cycle) for an external watchdog, with an example in the README.
+- (Schimi1983) External watchdog: `info.heartbeat` (time of the last control cycle) and `info.failsafe` (MQTT messages that set every battery to 0 W, built from all battery types), with an example in the README.
 
 ### 0.5.1 (2026-12-08)
 

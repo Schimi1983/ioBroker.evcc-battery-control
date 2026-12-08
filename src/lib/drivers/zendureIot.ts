@@ -24,6 +24,7 @@ import type { ZendureDeviceConfig } from '../config';
 import type { ControlParams } from '../params';
 import type { ControlIo } from '../stateCache';
 import type { DeviceStatus } from '../types';
+import type { FailsafeCommand } from './driver';
 import { ZendureMqttDriver } from './zendureMqtt';
 
 /** Grid standards of the devices (property gridStandard), as listed by maxclaudi. */
@@ -515,6 +516,14 @@ export class ZendureIotBridge {
         }
     }
 
+    /** @returns the MQTT command that sets the device to 0 W (for an external watchdog) */
+    public failsafeCommand(): { topic: string; payload: string } {
+        return {
+            topic: `iot/${this.t.productKey}/${this.t.deviceId}/properties/write`,
+            payload: JSON.stringify({ properties: { outputLimit: 0, inputLimit: 0 } }),
+        };
+    }
+
     /**
      * @param path topic below iot/<productKey>/<deviceId>/
      * @param body JSON body
@@ -788,6 +797,12 @@ export class ZendureIotDriver extends ZendureMqttDriver {
     public override stateIds(): string[] {
         // Only the real states are subscribed; the virtual ones are filled by the bridge.
         return this.bridge.stateIds();
+    }
+
+    /** @inheritdoc */
+    public override failsafeCommands(): FailsafeCommand[] {
+        // The device takes its commands only as JSON on its own topic, not via the virtual states.
+        return [this.bridge.failsafeCommand()];
     }
 
     /** @inheritdoc */

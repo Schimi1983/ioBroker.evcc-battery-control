@@ -24,6 +24,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 var import_promises = require("node:timers/promises");
 var utils = __toESM(require("@iobroker/adapter-core"));
 var import_capacity = require("./lib/capacity");
+var import_failsafe = require("./lib/failsafe");
 var import_config = require("./lib/config");
 var import_controlStates = require("./lib/controlStates");
 var import_presets = require("./lib/presets");
@@ -1221,6 +1222,7 @@ class BatteryControl extends utils.Adapter {
       this.settings,
       (id, val) => this.publish(id, val)
     );
+    await this.publishFailsafe(drivers);
     await this.trackForeignStates(this.controller.stateIds());
     this.subscribeStates("control.*");
     this.subscribeStates("devices.*.test.start");
@@ -1247,6 +1249,22 @@ class BatteryControl extends utils.Adapter {
       (_a = this.controller) == null ? void 0 : _a.cycle();
       this.heartbeat();
     }, params.intervalMs);
+  }
+  /**
+   * Publishes in info.failsafe what an external watchdog must send to set every battery to 0 W when
+   * info.heartbeat stops. Built from the drivers only, so new battery types are covered automatically.
+   *
+   * @param drivers all batteries
+   */
+  async publishFailsafe(drivers) {
+    const plan = (0, import_failsafe.failsafePlan)(drivers);
+    await this.setState("info.failsafe", JSON.stringify(plan), true);
+    const outside = plan.other.filter((o) => !o.revertsByItself).map((o) => o.battery);
+    if (outside.length) {
+      this.log.debug(
+        `External watchdog: ${outside.join(", ")} cannot be set to 0 W via MQTT - only the adapter itself can stop ${outside.length === 1 ? "it" : "them"}.`
+      );
+    }
   }
   /**
    * Writes info.heartbeat (time of the last cycle that controlled the batteries), at most every HEARTBEAT_MS. It
@@ -2096,11 +2114,10 @@ class BatteryControl extends utils.Adapter {
    * @returns the states, id -> state
    */
   async presetValues(preset, device) {
-    const instance = device.split(".").slice(0, 2).join(".");
     const values = { ...await this.findForeignObjectIds(`${device}.*`) };
     Object.assign(values, await this.findForeignStates(`${device}.*`));
-    if (preset === "victron-gx") {
-      Object.assign(values, await this.findForeignStates(`${instance}.devices.system.*`));
+    for (const pattern of (0, import_presets.presetExtraPatterns)(preset, device)) {
+      Object.assign(values, await this.findForeignStates(pattern));
     }
     return values;
   }

@@ -2,10 +2,18 @@ import type { GenericDeviceConfig } from './config';
 import type { Choice } from './discovery';
 
 /**
- * Ready-made settings for batteries that another ioBroker adapter already integrates ("templates" on the settings
+ * Ready-made settings for batteries that another ioBroker adapter already integrates (device types on the settings
  * page). The user only picks the device; the data points, sign, unit and re-write follow from the adapter.
  * Only adapters whose code was checked are listed; all of them are marked untested on the settings page until a
  * user with the device has confirmed them.
+ *
+ * Adding a battery type that another adapter integrates only needs this file and the settings page:
+ * 1. its id in PresetId and PRESETS,
+ * 2. presetPattern (one state per device, used for the device list), presetExtraPatterns if values outside the
+ *    device folder are needed, and a case in resolvePreset that returns the GenericDeviceConfig fields,
+ * 3. admin/jsonConfig.json: an option of "type" and a hint text (hidden unless that type), admin/i18n (11 languages),
+ * 4. README (en/de): a row in the table of device types, and a test in presets.test.ts.
+ * The generic driver does the rest: control, direction test, safe direction switch, failsafe for the watchdog.
  */
 export type PresetId = 'zendure-solarflow' | 'victron-gx' | 'fronius-modbus';
 
@@ -44,6 +52,22 @@ const SUFFIX = {
     victron: '.Hub4.L1.AcPowerSetpoint',
     froniusIn: '_InWRte',
 } as const;
+
+/**
+ * @param preset preset id
+ * @param device base id chosen on the settings page
+ * @returns further state patterns resolvePreset needs besides `<device>.*` (e.g. values of another folder)
+ */
+export function presetExtraPatterns(preset: PresetId, device: string): string[] {
+    const instance = device.split('.').slice(0, 2).join('.');
+    switch (preset) {
+        case 'victron-gx':
+            // SoC and battery power are in the system folder, not below the vebus device.
+            return [`${instance}.devices.system.*`];
+        default:
+            return [];
+    }
+}
 
 /**
  * @param preset preset id

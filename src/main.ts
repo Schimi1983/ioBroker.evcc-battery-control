@@ -4,6 +4,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import * as utils from '@iobroker/adapter-core';
 import { capacityProblem } from './lib/capacity';
+import { failsafePlan } from './lib/failsafe';
 import {
     asBatteryType,
     type GenericDeviceConfig,
@@ -12,7 +13,15 @@ import {
     type ZendureDeviceConfig,
 } from './lib/config';
 import { isOwnConfirmation, parseEvccMode, parseSwitch, parseSwitchThreshold } from './lib/controlStates';
-import { asPreset, type PresetId, presetChoices, presetPattern, resolvePreset, type Values } from './lib/presets';
+import {
+    asPreset,
+    type PresetId,
+    presetChoices,
+    presetExtraPatterns,
+    presetPattern,
+    resolvePreset,
+    type Values,
+} from './lib/presets';
 import {
     type DirectionTestConfig,
     judgeTest,
@@ -1287,6 +1296,7 @@ class BatteryControl extends utils.Adapter {
             this.settings,
             (id, val) => this.publish(id, val),
         );
+        await this.publishFailsafe(drivers);
         await this.trackForeignStates(this.controller.stateIds());
         this.subscribeStates('control.*');
         this.subscribeStates('devices.*.test.start');
@@ -1314,6 +1324,23 @@ class BatteryControl extends utils.Adapter {
             this.controller?.cycle();
             this.heartbeat();
         }, params.intervalMs);
+    }
+
+    /**
+     * Publishes in info.failsafe what an external watchdog must send to set every battery to 0 W when
+     * info.heartbeat stops. Built from the drivers only, so new battery types are covered automatically.
+     *
+     * @param drivers all batteries
+     */
+    private async publishFailsafe(drivers: BatteryDriver[]): Promise<void> {
+        const plan = failsafePlan(drivers);
+        await this.setState('info.failsafe', JSON.stringify(plan), true);
+        const outside = plan.other.filter(o => !o.revertsByItself).map(o => o.battery);
+        if (outside.length) {
+            this.log.debug(
+                `External watchdog: ${outside.join(', ')} cannot be set to 0 W via MQTT - only the adapter itself can stop ${outside.length === 1 ? 'it' : 'them'}.`,
+            );
+        }
     }
 
     /**
@@ -2217,12 +2244,11 @@ class BatteryControl extends utils.Adapter {
      * @returns the states, id -> state
      */
     private async presetValues(preset: PresetId, device: string): Promise<Values> {
-        const instance = device.split('.').slice(0, 2).join('.');
         // Objects first (states without a value yet count, e.g. a setpoint never written), then the values.
         const values: Values = { ...(await this.findForeignObjectIds(`${device}.*`)) };
         Object.assign(values, await this.findForeignStates(`${device}.*`));
-        if (preset === 'victron-gx') {
-            Object.assign(values, await this.findForeignStates(`${instance}.devices.system.*`));
+        for (const pattern of presetExtraPatterns(preset, device)) {
+            Object.assign(values, await this.findForeignStates(pattern));
         }
         return values;
     }

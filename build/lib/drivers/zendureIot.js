@@ -364,6 +364,13 @@ class ZendureIotBridge {
       this.send("properties/write", { properties: p });
     }
   }
+  /** @returns the MQTT command that sets the device to 0 W (for an external watchdog) */
+  failsafeCommand() {
+    return {
+      topic: `iot/${this.t.productKey}/${this.t.deviceId}/properties/write`,
+      payload: JSON.stringify({ properties: { outputLimit: 0, inputLimit: 0 } })
+    };
+  }
   /**
    * @param path topic below iot/<productKey>/<deviceId>/
    * @param body JSON body
@@ -612,6 +619,10 @@ class ZendureIotDriver extends import_zendureMqtt.ZendureMqttDriver {
   /** @inheritdoc */
   stateIds() {
     return this.bridge.stateIds();
+  }
+  /** @inheritdoc */
+  failsafeCommands() {
+    return [this.bridge.failsafeCommand()];
   }
   /** @inheritdoc */
   packStateIds() {
