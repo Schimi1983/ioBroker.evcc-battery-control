@@ -20,6 +20,10 @@
 ### 0.0.1 (2026-12-01)
 
 - (Schimi1983) initial release
+## 0.3.3 (2026-12-04)
+
+- (Schimi1983) Object names in all 11 languages (object check of the repository review).
+
 ## 0.3.2 (2026-12-04)
 
 - (Schimi1983) Object tree: `devices` is a folder, each battery a device, `packs` a folder (ioBroker object hierarchy); evcc capacity has role value.energy.

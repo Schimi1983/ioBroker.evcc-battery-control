@@ -210,7 +210,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.5.0 (2026-12-08)
 
 - (Schimi1983) Batteries of all types: switch threshold against small direction changes; option "change direction only via 0 W" (on for the zendure-solarflow template); split setpoints wait for the confirmed 0 W of the unused direction.
 - (Schimi1983) Warnings when the control oscillates or a battery reacts clearly slower than at its self test.
@@ -244,10 +244,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 ### 0.3.4 (2026-12-05)
 
 - (Schimi1983) Own broker: below 100 W only the discharge values 30/60/90/100 W are sent, the only ones the firmware takes (maxclaudi).
-
-### 0.3.3 (2026-12-04)
-
-- (Schimi1983) Object names in all 11 languages (object check of the repository review).
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
