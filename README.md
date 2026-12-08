@@ -210,6 +210,10 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) Fixed: batteries with separate charge and discharge setpoints and regular re-write (e.g. Fronius GEN24 template) briefly stopped every 30 s.
+
 ### 0.5.0 (2026-12-08)
 
 - (Schimi1983) Batteries of all types: switch threshold against small direction changes; option "change direction only via 0 W" (on for the zendure-solarflow template); split setpoints wait for the confirmed 0 W of the unused direction.

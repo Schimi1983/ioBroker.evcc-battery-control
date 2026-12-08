@@ -286,29 +286,31 @@ class GenericDriver {
     const curDischarge = this.read(this.cfg.dischargeId);
     const unusedId = charge > 0 ? this.cfg.dischargeId : this.cfg.chargeId;
     const unused = charge > 0 ? curDischarge : curCharge;
-    if (w !== 0 && needsWrite(unused, 0)) {
-      this.write(unusedId, 0);
-    }
-    const entry = this.io.cache.get(unusedId);
-    const unconfirmed = unused === 0 && !!entry && entry.ack !== true && Date.now() - entry.ts < SPLIT_CONFIRM_MS;
-    if (w !== 0 && Number.isFinite(unused) && (unused !== 0 || unconfirmed)) {
+    if (w !== 0) {
       const now = Date.now();
-      if (this.splitWaitSince === 0) {
+      if (Number.isFinite(unused) && unused !== 0 && this.splitWaitSince === 0) {
         this.splitWaitSince = now;
       }
-      if (now - this.splitWaitSince < this.params.switchMaxMs) {
-        this.appliedW = 0;
-        return { blocked: true, appliedW: 0 };
+      if (needsWrite(unused, 0)) {
+        this.write(unusedId, 0);
       }
-      this.io.log.warn(
-        `split_${this.name}`,
-        `${this.name}: the ${charge > 0 ? "discharge" : "charge"} setpoint does not show 0 W - the other direction is set anyway.`
-      );
-    } else if (this.splitWaitSince !== 0) {
-      this.splitWaitSince = 0;
-      this.io.log.warn(`split_${this.name}`, "", `${this.name}: setpoints in order again.`);
+      if (this.splitWaitSince !== 0) {
+        const entry = this.io.cache.get(unusedId);
+        const confirmed = unused === 0 && !!entry && (entry.ack === true || now - entry.ts >= SPLIT_CONFIRM_MS);
+        if (!confirmed && now - this.splitWaitSince < this.params.switchMaxMs) {
+          this.appliedW = 0;
+          return { blocked: true, appliedW: 0 };
+        }
+        this.io.log.warn(
+          `split_${this.name}`,
+          confirmed ? "" : `${this.name}: the ${charge > 0 ? "discharge" : "charge"} setpoint does not show 0 W - the other direction is set anyway.`,
+          `${this.name}: setpoints in order again.`
+        );
+        this.splitWaitSince = 0;
+      }
     }
     if (w === 0) {
+      this.splitWaitSince = 0;
       if (needsWrite(curCharge, 0)) {
         this.write(this.cfg.chargeId, 0);
       }

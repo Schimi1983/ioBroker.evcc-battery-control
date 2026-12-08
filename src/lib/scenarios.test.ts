@@ -1,0 +1,560 @@
+/**
+ * Closed-loop scenarios with simulated devices: every driver type alone and in combinations, with and without
+ * evcc. Checks the rules that must never break (relay only without load, split setpoints never both active,
+ * limits and SoC edges, evcc modes) and that the grid settles near 0 W.
+ */
+import { expect } from 'chai';
+import * as sinon from 'sinon';
+import type { GenericDeviceConfig } from './config';
+import { BatteryController, type RuntimeSettings } from './controller';
+import type { BatteryDriver } from './drivers/driver';
+import { GenericDriver } from './drivers/generic';
+import { ZendureMqttDriver } from './drivers/zendureMqtt';
+import { DEFAULT_PARAMS } from './params';
+import { type ControlIo, StateCache } from './stateCache';
+
+const GRID = 'meter.0.power';
+const EVCC = 'mqtt.0.evcc';
+
+/** A simulated battery: follows its command after a dead time with a ramp, integrates the SoC. */
+abstract class SimDevice {
+    public actualW = 0;
+    public soc: number;
+    public violations: string[] = [];
+    /** Highest power commanded [W] (for the limit check). */
+    public maxCommandW = 0;
+    protected history: { t: number; w: number }[] = [];
+    /** SoC at which the device itself stops discharging (Zendure: its minSoc; others: almost empty). */
+    protected bmsMinSoc = 5;
+
+    /**
+     * @param cache state cache
+     * @param name device name
+     * @param soc start SoC [%]
+     * @param capacityWh capacity [Wh]
+     * @param deadMs dead time [ms]
+     * @param rampWps ramp [W/s]
+     */
+    public constructor(
+        protected readonly cache: StateCache,
+        public readonly name: string,
+        soc: number,
+        protected readonly capacityWh: number,
+        protected readonly deadMs: number,
+        protected readonly rampWps: number,
+    ) {
+        this.soc = soc;
+    }
+
+    /** @returns the power the device is told to run at right now (+ charge) */
+    protected abstract commandW(t: number): number;
+
+    /**
+     * Writes the measurements of the device into the cache.
+     *
+     * @param t time [ms]
+     */
+    protected abstract report(t: number): void;
+
+    /**
+     * @param id state id
+     * @param val value
+     * @param t time [ms]
+     */
+    protected set(id: string, val: ioBroker.StateValue, t: number): void {
+        this.cache.update(id, { val, ts: t, lc: t, ack: true, from: 'sim', q: 0 });
+    }
+
+    /**
+     * Advances the device by one second.
+     *
+     * @param t time [ms]
+     */
+    public tick(t: number): void {
+        const cmd = this.commandW(t);
+        this.maxCommandW = Math.max(this.maxCommandW, Math.abs(cmd));
+        if (this.history.at(-1)?.w !== cmd) {
+            this.history.push({ t, w: cmd });
+        }
+        let target = 0;
+        for (const h of this.history) {
+            if (h.t <= t - this.deadMs) {
+                target = h.w;
+            }
+        }
+        // The BMS stops at empty/full.
+        if ((target < 0 && this.soc <= this.bmsMinSoc) || (target > 0 && this.soc >= 100)) {
+            target = 0;
+        }
+        const step = Math.max(-this.rampWps, Math.min(this.rampWps, target - this.actualW));
+        this.actualW += step;
+        this.soc = Math.max(0, Math.min(100, this.soc + (this.actualW / 3600 / this.capacityWh) * 100));
+        this.report(t);
+    }
+}
+
+/** Zendure with local MQTT: acMode relay, inputLimit / outputLimit. */
+class SimZendure extends SimDevice {
+    private readonly b = 'mqtt.0.Zendure';
+    private mode = 'Output mode';
+    public readonly d: string;
+
+    /**
+     * @param cache state cache
+     * @param name device name
+     * @param soc start SoC [%]
+     */
+    public constructor(cache: StateCache, name: string, soc: number) {
+        super(cache, name, soc, 2880, 3000, 150);
+        this.d = `SN${name}`;
+        this.bmsMinSoc = 10;
+        const t = Date.now();
+        const s = (k: string, v: ioBroker.StateValue): void => this.set(`${this.b}.${k}`, v, t);
+        s(`select.${this.d}.acMode`, this.mode);
+        s(`select.${this.d}.acMode.set`, this.mode);
+        s(`number.${this.d}.outputLimit.set`, 0);
+        s(`number.${this.d}.inputLimit.set`, 0);
+        s(`number.${this.d}.outputLimit`, 0);
+        s(`number.${this.d}.inputLimit`, 0);
+        s(`number.${this.d}.minSoc`, 10);
+        s(`number.${this.d}.socSet`, 100);
+        s(`switch.${this.d}.smartMode`, 'ON');
+        this.set(`mqtt.0.homeassistant.number.${this.d}_inputLimit.config`, JSON.stringify({ max: 2400 }), t);
+        this.set(`mqtt.0.homeassistant.number.${this.d}_outputLimit.config`, JSON.stringify({ max: 2400 }), t);
+        this.report(t);
+    }
+
+    /**
+     * @param io state access
+     * @param priority priority
+     * @returns the driver for this device
+     */
+    public driver(io: ControlIo, priority = 2): BatteryDriver {
+        return new ZendureMqttDriver(
+            {
+                enabled: true,
+                name: this.name,
+                device: `${this.b}.${this.d}`,
+                mqttBase: this.b,
+                deviceId: this.d,
+                capacity: 2.88,
+                capacityUnit: 'kWh',
+                ip: '',
+                maxChargeW: 0,
+                maxDischargeW: 0,
+                priority,
+            },
+            io,
+            DEFAULT_PARAMS,
+        );
+    }
+
+    /** @inheritdoc */
+    protected commandW(t: number): number {
+        const wanted = this.cache.text(`${this.b}.select.${this.d}.acMode.set`);
+        if (wanted && wanted !== this.mode) {
+            if (Math.abs(this.actualW) > 100) {
+                this.violations.push(`relay switched under load (${Math.round(this.actualW)} W) at ${t}`);
+            }
+            this.mode = wanted;
+            this.set(`${this.b}.select.${this.d}.acMode`, wanted, t);
+        }
+        const input = this.cache.num(`${this.b}.number.${this.d}.inputLimit.set`, 0);
+        const output = this.cache.num(`${this.b}.number.${this.d}.outputLimit.set`, 0);
+        return this.mode === 'Input mode' ? input : -output;
+    }
+
+    /** @inheritdoc */
+    protected report(t: number): void {
+        const s = (k: string, v: ioBroker.StateValue): void => this.set(`${this.b}.${k}`, v, t);
+        s(`sensor.${this.d}.electricLevel`, Math.round(this.soc));
+        s(`sensor.${this.d}.outputHomePower`, Math.round(Math.max(0, -this.actualW)));
+        s(`sensor.${this.d}.gridInputPower`, Math.round(Math.max(0, this.actualW)));
+        s(`number.${this.d}.inputLimit`, this.cache.num(`${this.b}.number.${this.d}.inputLimit.set`, 0));
+        s(`number.${this.d}.outputLimit`, this.cache.num(`${this.b}.number.${this.d}.outputLimit.set`, 0));
+    }
+}
+
+/** Any battery with own data points: signed or split setpoint, watts or percent, optional relay. */
+class SimGeneric extends SimDevice {
+    public readonly cfg: GenericDeviceConfig;
+    private lastCmdSign = 0;
+
+    /**
+     * @param cache state cache
+     * @param name device name
+     * @param soc start SoC [%]
+     * @param extra settings that differ
+     * @param relay true: changing direction under load counts as violation
+     * @param deadMs dead time [ms]
+     */
+    public constructor(
+        cache: StateCache,
+        name: string,
+        soc: number,
+        extra: Partial<GenericDeviceConfig>,
+        private readonly relay = false,
+        deadMs = 2000,
+    ) {
+        super(cache, name, soc, 5000, deadMs, 1000);
+        this.cfg = {
+            enabled: true,
+            name,
+            socId: `${name}.soc`,
+            setpointMode: 'signed',
+            setpointId: `${name}.set`,
+            setpointInvert: false,
+            chargeId: `${name}.charge`,
+            dischargeId: `${name}.discharge`,
+            powerId: `${name}.power`,
+            powerInvert: false,
+            maxChargeW: 2000,
+            maxDischargeW: 2000,
+            capacity: 5,
+            capacityUnit: 'kWh',
+            minSoc: 10,
+            maxSoc: 95,
+            ...extra,
+        };
+        const t = Date.now();
+        for (const id of [this.cfg.setpointId, this.cfg.chargeId, this.cfg.dischargeId]) {
+            this.set(id, 0, t);
+        }
+        this.report(t);
+    }
+
+    /**
+     * @param io state access
+     * @returns the driver for this device
+     */
+    public driver(io: ControlIo): BatteryDriver {
+        return new GenericDriver(this.cfg, io, DEFAULT_PARAMS);
+    }
+
+    /**
+     * @param v setpoint value
+     * @returns watts
+     */
+    private fromDevice(v: number): number {
+        return this.cfg.setpointUnit === 'percent' ? (v / 100) * (this.cfg.setpointRefW ?? 0) : v;
+    }
+
+    /** @inheritdoc */
+    protected commandW(t: number): number {
+        let w: number;
+        if (this.cfg.setpointMode === 'split') {
+            const c = this.fromDevice(this.cache.num(this.cfg.chargeId, 0));
+            const d = this.fromDevice(this.cache.num(this.cfg.dischargeId, 0));
+            if (c > 0 && d > 0) {
+                this.violations.push(`charge and discharge setpoints both active (${c}/${d} W) at ${t}`);
+            }
+            w = c - d;
+        } else {
+            const v = this.fromDevice(this.cache.num(this.cfg.setpointId, 0));
+            w = this.cfg.setpointInvert ? -v : v;
+        }
+        const sign = Math.sign(w);
+        if (
+            this.relay &&
+            sign !== 0 &&
+            this.lastCmdSign !== 0 &&
+            sign !== this.lastCmdSign &&
+            Math.abs(this.actualW) > 60
+        ) {
+            this.violations.push(`direction changed under load (${Math.round(this.actualW)} W) at ${t}`);
+        }
+        if (sign !== 0) {
+            this.lastCmdSign = sign;
+        }
+        return w;
+    }
+
+    /** @inheritdoc */
+    protected report(t: number): void {
+        this.set(this.cfg.socId, Math.round(this.soc), t);
+        this.set(this.cfg.powerId, Math.round(this.cfg.powerInvert ? -this.actualW : this.actualW), t);
+        // A polling adapter confirms written setpoints (ack).
+        for (const id of [this.cfg.setpointId, this.cfg.chargeId, this.cfg.dischargeId]) {
+            const e = this.cache.get(id);
+            if (e && !e.ack) {
+                this.set(id, e.val, t);
+            }
+        }
+    }
+}
+
+/** Simulation of house, devices, grid meter and optionally evcc. */
+class Site {
+    public loadW = 300;
+    public readonly cache = new StateCache();
+    public readonly devices: SimDevice[] = [];
+    public controller!: BatteryController;
+    public readonly settings: RuntimeSettings = {
+        enabled: true,
+        followOptimizer: true,
+        switchThresholdW: 100,
+        evccMode: 1,
+    };
+    public readonly published = new Map<string, ioBroker.StateValue>();
+    public readonly warnings: string[] = [];
+    public readonly io: ControlIo;
+    public evcc = false;
+
+    /** Shared state access of the simulation. */
+    public constructor() {
+        this.io = {
+            cache: this.cache,
+            log: { info: () => undefined, debug: () => undefined, warn: (_k, m) => m && this.warnings.push(m) },
+            write: (id, val) => this.cache.setLocal(id, val),
+        };
+    }
+
+    /** @returns grid power right now [W] */
+    public gridW(): number {
+        return Math.round(this.loadW + this.devices.reduce((s, d) => s + d.actualW, 0));
+    }
+
+    /**
+     * @param drivers drivers of the batteries
+     * @param evcc with evcc
+     */
+    public start(drivers: BatteryDriver[], evcc: boolean): void {
+        this.evcc = evcc;
+        const t = Date.now();
+        this.cache.update(GRID, { val: this.gridW(), ts: t, lc: t, ack: true, from: 'sim', q: 0 });
+        if (evcc) {
+            this.cache.update(`${EVCC}.site.grid.power`, {
+                val: this.gridW(),
+                ts: t,
+                lc: t,
+                ack: true,
+                from: 'sim',
+                q: 0,
+            });
+            this.cache.update(`${EVCC}.site.optimizerAutomatic`, {
+                val: 'off',
+                ts: t,
+                lc: t,
+                ack: true,
+                from: 'sim',
+                q: 0,
+            });
+        }
+        this.controller = new BatteryController(
+            drivers,
+            this.io,
+            DEFAULT_PARAMS,
+            { gridStateId: GRID, evccBase: evcc ? EVCC : '', evccBatteryIndex: 1, autoTune: true },
+            this.settings,
+            (id, val) => this.published.set(id, val),
+        );
+        this.controller.start();
+    }
+
+    /**
+     * @param clock fake clock
+     * @param seconds duration
+     * @returns grid power of every second
+     */
+    public run(clock: sinon.SinonFakeTimers, seconds: number): number[] {
+        const seen: number[] = [];
+        for (let s = 0; s < seconds; s++) {
+            clock.tick(1000);
+            const t = Date.now();
+            this.devices.forEach(d => d.tick(t));
+            const g = this.gridW();
+            seen.push(g);
+            if (s % 2 === 0) {
+                this.cache.update(GRID, { val: g, ts: t, lc: t, ack: true, from: 'sim', q: 0 });
+                this.controller.onGrid(g, t);
+                if (this.evcc) {
+                    this.cache.update(`${EVCC}.site.grid.power`, {
+                        val: g,
+                        ts: t,
+                        lc: t,
+                        ack: true,
+                        from: 'sim',
+                        q: 0,
+                    });
+                }
+            }
+            if (s % 2 === 1) {
+                this.controller.cycle();
+            }
+        }
+        return seen;
+    }
+
+    /** @returns all rule violations of the devices */
+    public violations(): string[] {
+        return this.devices.flatMap(d => d.violations.map(v => `${d.name}: ${v}`));
+    }
+}
+
+/**
+ * @param values grid values
+ * @returns mean absolute value
+ */
+const meanAbs = (values: number[]): number => values.reduce((s, v) => s + Math.abs(v), 0) / values.length;
+
+/** Creates the simulated devices of a combination and returns their drivers. */
+type Builder = (site: Site) => BatteryDriver[];
+
+const COMBOS: Record<string, Builder> = {
+    'Zendure alone': s => {
+        const z = new SimZendure(s.cache, 'z', 50);
+        s.devices.push(z);
+        return [z.driver(s.io)];
+    },
+    'own data points, signed': s => {
+        const g = new SimGeneric(s.cache, 'g', 50, {});
+        s.devices.push(g);
+        return [g.driver(s.io)];
+    },
+    'own data points, signed and inverted, no measurement': s => {
+        const g = new SimGeneric(s.cache, 'g', 50, { setpointInvert: true, powerId: '' });
+        s.devices.push(g);
+        return [g.driver(s.io)];
+    },
+    'own data points, split in percent (Fronius-like)': s => {
+        const g = new SimGeneric(s.cache, 'f', 50, {
+            setpointMode: 'split',
+            setpointUnit: 'percent',
+            setpointRefW: 5000,
+            rewriteSec: 30,
+        });
+        s.devices.push(g);
+        return [g.driver(s.io)];
+    },
+    'relay device with safe switch (zendure-solarflow-like)': s => {
+        const g = new SimGeneric(s.cache, 'r', 50, { setpointInvert: true, safeSwitch: true }, true, 3000);
+        s.devices.push(g);
+        return [g.driver(s.io)];
+    },
+    'Zendure + own data points': s => {
+        const z = new SimZendure(s.cache, 'z', 60);
+        const g = new SimGeneric(s.cache, 'g', 40, {});
+        s.devices.push(z, g);
+        return [z.driver(s.io), g.driver(s.io)];
+    },
+    'Zendure + split, priority split first': s => {
+        const z = new SimZendure(s.cache, 'z', 50);
+        const g = new SimGeneric(s.cache, 'f', 50, { setpointMode: 'split', priority: 1 });
+        s.devices.push(z, g);
+        return [z.driver(s.io, 3), g.driver(s.io)];
+    },
+    'two Zendure + relay device': s => {
+        const a = new SimZendure(s.cache, 'a', 30);
+        const b = new SimZendure(s.cache, 'b', 70);
+        const r = new SimGeneric(s.cache, 'r', 50, { safeSwitch: true }, true, 3000);
+        s.devices.push(a, b, r);
+        return [a.driver(s.io), b.driver(s.io), r.driver(s.io)];
+    },
+};
+
+describe('Scenarios (closed loop, all driver types)', () => {
+    let clock: sinon.SinonFakeTimers;
+    beforeEach(() => (clock = sinon.useFakeTimers({ now: 10_000_000, toFake: ['Date'] })));
+    afterEach(() => clock.restore());
+
+    for (const [name, build] of Object.entries(COMBOS)) {
+        for (const evcc of [false, true]) {
+            describe(`${name}${evcc ? ', with evcc' : ', without evcc'}`, () => {
+                let site: Site;
+                beforeEach(() => {
+                    site = new Site();
+                    site.start(build(site), evcc);
+                });
+
+                it('settles load, load steps and solar surplus near 0 W without breaking a rule', () => {
+                    site.run(clock, 120);
+                    expect(meanAbs(site.run(clock, 30)), 'base load').to.be.below(60);
+                    site.loadW = 1500;
+                    site.run(clock, 120);
+                    expect(meanAbs(site.run(clock, 30)), 'load step').to.be.below(60);
+                    site.loadW = -1200;
+                    site.run(clock, 180);
+                    expect(meanAbs(site.run(clock, 30)), 'solar surplus').to.be.below(60);
+                    site.loadW = 400;
+                    site.run(clock, 180);
+                    expect(meanAbs(site.run(clock, 30)), 'back to consumption').to.be.below(60);
+                    expect(site.violations()).to.deep.equal([]);
+                });
+
+                it('does not flap around 0 W (small changes of direction)', () => {
+                    for (let i = 0; i < 20; i++) {
+                        site.loadW = i % 2 ? 60 : -60;
+                        site.run(clock, 15);
+                    }
+                    expect(site.violations()).to.deep.equal([]);
+                });
+
+                it('stops discharging at the minimum state of charge', () => {
+                    site.devices.forEach(d => (d.soc = 11));
+                    site.loadW = 1500;
+                    site.run(clock, 900);
+                    for (const d of site.devices) {
+                        expect(d.soc, d.name).to.be.at.least(8);
+                    }
+                    expect(site.violations()).to.deep.equal([]);
+                });
+
+                if (evcc) {
+                    it('follows the evcc modes: hold, grid charge, holdcharge, normal', () => {
+                        site.run(clock, 60);
+                        site.settings.evccMode = 2; // holddischarge
+                        site.loadW = 1000;
+                        site.run(clock, 120);
+                        expect(
+                            site.devices.every(d => d.actualW >= -20),
+                            'hold: no discharging',
+                        ).to.equal(true);
+                        site.settings.evccMode = 3; // charge from the grid
+                        site.run(clock, 180);
+                        expect(
+                            site.devices.reduce((s, d) => s + d.actualW, 0),
+                            'grid charging',
+                        ).to.be.greaterThan(500);
+                        site.settings.evccMode = 4; // holdcharge
+                        site.loadW = -800;
+                        site.run(clock, 180);
+                        expect(
+                            site.devices.every(d => d.actualW <= 20),
+                            'holdcharge: no charging',
+                        ).to.equal(true);
+                        site.settings.evccMode = 1;
+                        site.loadW = 500;
+                        site.run(clock, 180);
+                        expect(meanAbs(site.run(clock, 30)), 'normal again').to.be.below(60);
+                        expect(site.violations()).to.deep.equal([]);
+                    });
+                }
+            });
+        }
+    }
+});
+
+describe('Scenarios (benchmark)', () => {
+    it('cycle time', function () {
+        if (!process.env.SIM_BENCH) {
+            this.skip();
+        }
+        const clock = sinon.useFakeTimers({ now: 10_000_000, toFake: ['Date'] });
+        try {
+            const site = new Site();
+            const drivers = COMBOS['two Zendure + relay device'](site);
+            site.start(drivers, true);
+            site.run(clock, 60);
+            const n = 20000;
+            const t0 = process.hrtime.bigint();
+            for (let i = 0; i < n; i++) {
+                clock.tick(2000);
+                site.controller.cycle();
+            }
+            const us = Number(process.hrtime.bigint() - t0) / 1000 / n;
+            console.log(`cycle: ${us.toFixed(1)} µs`);
+        } finally {
+            clock.restore();
+        }
+    });
+});

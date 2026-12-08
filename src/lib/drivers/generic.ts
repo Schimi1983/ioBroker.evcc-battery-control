@@ -331,31 +331,35 @@ export class GenericDriver implements BatteryDriver {
         // The direction that is not used goes to 0 W first. The new direction is only written once the state of
         // the unused one shows 0 (written and, for polled adapters, read back), so the device never gets both at
         // once; if it never confirms, the new direction follows after switchMaxMs.
-        if (w !== 0 && needsWrite(unused, 0)) {
-            this.write(unusedId, 0);
-        }
-        // An unknown value (state never written) cannot be confirmed; 0 was just written, so go on. A fresh 0 of
-        // our own counts once the other adapter confirmed it (ack) or after SPLIT_CONFIRM_MS.
-        const entry = this.io.cache.get(unusedId);
-        const unconfirmed = unused === 0 && !!entry && entry.ack !== true && Date.now() - entry.ts < SPLIT_CONFIRM_MS;
-        if (w !== 0 && Number.isFinite(unused) && (unused !== 0 || unconfirmed)) {
+        if (w !== 0) {
             const now = Date.now();
-            if (this.splitWaitSince === 0) {
+            // A direction change starts when the unused direction still holds power.
+            if (Number.isFinite(unused) && unused !== 0 && this.splitWaitSince === 0) {
                 this.splitWaitSince = now;
             }
-            if (now - this.splitWaitSince < this.params.switchMaxMs) {
-                this.appliedW = 0;
-                return { blocked: true, appliedW: 0 };
+            if (needsWrite(unused, 0)) {
+                this.write(unusedId, 0);
             }
-            this.io.log.warn(
-                `split_${this.name}`,
-                `${this.name}: the ${charge > 0 ? 'discharge' : 'charge'} setpoint does not show 0 W - the other direction is set anyway.`,
-            );
-        } else if (this.splitWaitSince !== 0) {
-            this.splitWaitSince = 0;
-            this.io.log.warn(`split_${this.name}`, '', `${this.name}: setpoints in order again.`);
+            if (this.splitWaitSince !== 0) {
+                // Our own 0 counts once the other adapter confirmed it (ack) or after SPLIT_CONFIRM_MS.
+                const entry = this.io.cache.get(unusedId);
+                const confirmed = unused === 0 && !!entry && (entry.ack === true || now - entry.ts >= SPLIT_CONFIRM_MS);
+                if (!confirmed && now - this.splitWaitSince < this.params.switchMaxMs) {
+                    this.appliedW = 0;
+                    return { blocked: true, appliedW: 0 };
+                }
+                this.io.log.warn(
+                    `split_${this.name}`,
+                    confirmed
+                        ? ''
+                        : `${this.name}: the ${charge > 0 ? 'discharge' : 'charge'} setpoint does not show 0 W - the other direction is set anyway.`,
+                    `${this.name}: setpoints in order again.`,
+                );
+                this.splitWaitSince = 0;
+            }
         }
         if (w === 0) {
+            this.splitWaitSince = 0;
             if (needsWrite(curCharge, 0)) {
                 this.write(this.cfg.chargeId, 0);
             }
