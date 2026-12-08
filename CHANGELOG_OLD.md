@@ -20,6 +20,10 @@
 ### 0.0.1 (2026-12-01)
 
 - (Schimi1983) initial release
+## 0.3.4 (2026-12-05)
+
+- (Schimi1983) Own broker: below 100 W only the discharge values 30/60/90/100 W are sent, the only ones the firmware takes (maxclaudi).
+
 ## 0.3.3 (2026-12-04)
 
 - (Schimi1983) Object names in all 11 languages (object check of the repository review).

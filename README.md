@@ -210,7 +210,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.5.1 (2026-12-08)
 
 - (Schimi1983) Fixed: batteries with separate charge and discharge setpoints and regular re-write (e.g. Fronius GEN24 template) briefly stopped every 30 s.
 
@@ -244,10 +244,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 - (Schimi1983) Batteries removed from the settings are deleted again (since 0.3.2 they were kept); states with settings of other adapters (history, alias) are never deleted, a warning tells you.
 - (Schimi1983) Object ids: pack serials and device values only with plain characters; battery names that differ only in case get a number.
 - (Schimi1983) German manual moved to doc/de (ioBroker documentation rules).
-
-### 0.3.4 (2026-12-05)
-
-- (Schimi1983) Own broker: below 100 W only the discharge values 30/60/90/100 W are sent, the only ones the firmware takes (maxclaudi).
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
