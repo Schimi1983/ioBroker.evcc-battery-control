@@ -87,7 +87,7 @@ describe('presets', () => {
             'modbus.1.holdingRegisters.40362_ChaState': st(50),
             'modbus.1.holdingRegisters.40349_WChaMax': st(5000),
             'modbus.1.holdingRegisters.40358_InOutWRte_RvrtTms': st(0),
-        } as Values);
+        });
         expect(r.settings).to.not.equal(undefined);
         expect(r.warnings.join()).to.match(/InOutWRte_RvrtTms is 0/);
     });
