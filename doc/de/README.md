@@ -94,6 +94,8 @@ Alle Werte stehen im Objektbaum unter `evcc-battery-control.0`:
 | `status.tuning` | woher die Reglereinstellung kommt (Einmessen oder Einstellungen) |
 | `info.heartbeat` / `info.failsafe` | Zeit des letzten Regeltakts (etwa alle 10 s, solange der Adapter regelt) und die MQTT-Nachrichten, die alle Akkus auf 0 W setzen – für einen [externen Watchdog](#externer-watchdog-optional) |
 
+`<Name>` ist der Name des Akkus aus den Einstellungen. Im Objektbaum enthält er nur Buchstaben, Ziffern, `_` und `-`; Umlaute und andere Sonderzeichen werden ersetzt (`Küche oben` → `Kueche_oben`). Akkus, die mit Version 0.5.3 oder älter angelegt wurden, behalten ihre ID.
+
 ### Sicherheit
 
 - Liefert der Netzzähler keine (oder unplausible) Werte, gehen die Akkus auf 0 W, bis er wieder stimmt.

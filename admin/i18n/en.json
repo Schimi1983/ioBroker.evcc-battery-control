@@ -97,7 +97,7 @@
     "opt_gs_7": "Greece",
     "opt_gs_8": "Denmark",
     "opt_gs_9": "Italy",
-    "tip_name": "Freely chosen name, e.g. Garage. The values appear under this name in the object tree (devices.<name>) and in the log.",
+    "tip_name": "Freely chosen name, e.g. Garage. The values appear under this name in the object tree (devices.<name>) and in the log. Umlauts and special characters are replaced there (Küche oben → Kueche_oben).",
     "err_name": "Please enter a display name (each name only once)",
     "err_device": "Please choose the device (each device only once)",
     "label_minPowerW": "Smallest power (W)",

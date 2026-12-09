@@ -97,7 +97,7 @@
     "opt_gs_7": "Grèce",
     "opt_gs_8": "Danemark",
     "opt_gs_9": "Italie",
-    "tip_name": "Nom libre, p. ex. Garage. Les valeurs apparaissent sous ce nom dans l'arborescence des objets (devices.<nom>) et dans le journal.",
+    "tip_name": "Nom libre, p. ex. Garage. Les valeurs apparaissent sous ce nom dans l'arborescence des objets (devices.<nom>) et dans le journal. Les trémas et caractères spéciaux y sont remplacés (Küche oben → Kueche_oben).",
     "err_name": "Veuillez saisir un nom affiché (chaque nom une seule fois)",
     "err_device": "Veuillez choisir l'appareil (chaque appareil une seule fois)",
     "label_minPowerW": "Puissance minimale (W)",

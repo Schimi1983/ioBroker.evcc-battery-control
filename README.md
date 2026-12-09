@@ -106,6 +106,8 @@ All values are in the object tree under `evcc-battery-control.0`:
 | `info.heartbeat` / `info.failsafe` | time of the last control cycle (about every 10 s while the adapter controls) and the MQTT messages that set all batteries to 0 W – for an [external watchdog](#external-watchdog-optional) |
 | `devices.<name>.capacity` | capacity from the settings (kWh) |
 
+`<name>` is the name of the battery from the settings. In the object tree it only contains letters, digits, `_` and `-`; umlauts and other special characters are replaced (`Küche oben` → `Kueche_oben`). Batteries created with version 0.5.3 or older keep their id.
+
 ### Safety
 
 - If the grid meter stops delivering values (or delivers implausible ones), the batteries are set to 0 W until it works again.
@@ -235,6 +237,10 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) Battery names in object ids now only use letters, digits, `_` and `-` (umlauts and other special characters are replaced, e.g. `Küche` → `Kueche`), so the ids stay valid in future ioBroker versions. Batteries that already exist keep their ids, so scripts and history keep working.
+
 ### 0.5.3 (2026-12-08)
 
 - (Schimi1983) Oscillation warning: swings that the house load explains (e.g. an induction hob pulsing) no longer count - it warned in the field while the control was only following the load.

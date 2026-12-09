@@ -97,7 +97,7 @@
     "opt_gs_7": "Grécia",
     "opt_gs_8": "Dinamarca",
     "opt_gs_9": "Itália",
-    "tip_name": "Nome livre, p. ex. Garagem. Os valores aparecem com este nome na árvore de objetos (devices.<nome>) e no registo.",
+    "tip_name": "Nome livre, p. ex. Garagem. Os valores aparecem com este nome na árvore de objetos (devices.<nome>) e no registo. Aí os tremas e caracteres especiais são substituídos (Küche oben → Kueche_oben).",
     "err_name": "Introduza um nome a mostrar (cada nome só uma vez)",
     "err_device": "Escolha o dispositivo (cada dispositivo só uma vez)",
     "label_minPowerW": "Potência mínima (W)",

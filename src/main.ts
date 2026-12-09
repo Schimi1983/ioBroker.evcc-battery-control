@@ -5,6 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import * as utils from '@iobroker/adapter-core';
 import { capacityProblem } from './lib/capacity';
 import { failsafePlan } from './lib/failsafe';
+import { chooseDeviceIdName } from './lib/objectNames';
 import {
     asBatteryType,
     type GenericDeviceConfig,
@@ -1222,6 +1223,7 @@ class BatteryControl extends utils.Adapter {
             write: (id, val) => this.writeForeign(id, val),
         };
         const used = new Set<string>();
+        const keep = await this.existingDevices();
         const gridStandard = Math.min(9, Math.max(0, Math.round(Number(cfg.zendureGridStandard) || 0)));
         const step = (v: unknown, def: number): number => {
             const n = Math.round(Number(v));
@@ -1234,7 +1236,7 @@ class BatteryControl extends utils.Adapter {
         };
         this.zendureDrivers = [];
         for (const d of zendure) {
-            const c = { ...d, name: this.uniqueName(d.name, used) };
+            const c = { ...d, name: this.uniqueName(d.name, keep, used) };
             // A device on an own broker reports to <instance>.<productKey>.<deviceId>.properties.report.
             const t = iotTopics(d.mqttBase, d.deviceId);
             const local = t ? await this.getForeignObjectAsync(reportStateId(t)) : null;
@@ -1266,7 +1268,7 @@ class BatteryControl extends utils.Adapter {
         }
         const drivers: BatteryDriver[] = [
             ...this.zendureDrivers,
-            ...generic.map(d => new GenericDriver({ ...d, name: this.uniqueName(d.name, used) }, io, params)),
+            ...generic.map(d => new GenericDriver({ ...d, name: this.uniqueName(d.name, keep, used) }, io, params)),
         ];
         // evcc plans with the capacity, so a missing or implausible value is worth a warning at every start.
         for (const d of drivers) {
@@ -1443,22 +1445,34 @@ class BatteryControl extends utils.Adapter {
 
     /**
      * @param raw configured name
+     * @param keep id parts of the batteries that already exist in the object tree
      * @param used names already given
      * @returns a name usable as object id, unique within this instance
      */
-    private uniqueName(raw: string, used: Set<string>): string {
-        const base =
-            (raw || 'battery')
-                .trim()
-                .replace(this.FORBIDDEN_CHARS, '_')
-                .replace(/[\s.]+/g, '_') || 'battery';
-        // Ids that differ only in case would collide on some systems.
-        let name = base;
-        for (let n = 2; used.has(name.toLowerCase()); n++) {
-            name = `${base}_${n}`;
+    private uniqueName(raw: string, keep: Set<string>, used: Set<string>): string {
+        return chooseDeviceIdName(raw, this.FORBIDDEN_CHARS, keep, used);
+    }
+
+    /**
+     * @returns id parts of the batteries that already exist in the object tree (devices.<name>)
+     */
+    private async existingDevices(): Promise<Set<string>> {
+        const prefix = `${this.namespace}.devices.`;
+        const keep = new Set<string>();
+        // Batteries are device objects; versions before 0.3.2 created them as channels.
+        for (const type of ['device', 'channel'] as const) {
+            const rows = await this.getObjectViewAsync('system', type, {
+                startkey: prefix,
+                endkey: `${prefix}\u9999`,
+            });
+            for (const row of rows.rows) {
+                const name = row.id.substring(prefix.length);
+                if (!name.includes('.')) {
+                    keep.add(name);
+                }
+            }
         }
-        used.add(name.toLowerCase());
-        return name;
+        return keep;
     }
 
     /**
