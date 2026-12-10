@@ -95,6 +95,29 @@ describe('GenericDriver', () => {
         expect(d.currentPowerW()).to.equal(0); // measured power wins over the setpoint
     });
 
+    it('applies SunSpec scale factors to the state of charge and the raw setpoint (Fronius GEN24)', () => {
+        const writes: [string, unknown][] = [];
+        const d = driverWith(
+            7900, // ChaState 7900 with scale factor -2 = 79 %
+            0,
+            {
+                setpointMode: 'split',
+                setpointId: '',
+                chargeId: 'b.0.in',
+                dischargeId: 'b.0.out',
+                setpointUnit: 'percent',
+                setpointRefW: 5000,
+                socScale: 0.01,
+                setpointScale: 0.01,
+            },
+            writes,
+        );
+        expect(d.status().soc).to.equal(79);
+        d.apply(1250, true);
+        expect(writes).to.deep.include(['b.0.in', 2500]); // 25 % as raw value
+        expect(writes).to.deep.include(['b.0.out', 0]);
+    });
+
     it('writes the same setpoint again after rewriteSec', () => {
         const writes: [string, unknown][] = [];
         const d = driverWith(50, 0, { rewriteSec: 30 }, writes);

@@ -72,6 +72,32 @@ describe('presets', () => {
         expect(r.warnings).to.deep.equal([]);
     });
 
+    it('reads the SunSpec scale factors of a Fronius GEN24 unless the modbus adapter already scales', () => {
+        const f = 'modbus.0.holdingRegisters';
+        // Values as exported from a GEN24 with BYD (modbus factor 1 everywhere).
+        const v: Values = {
+            [`${f}.40356_InWRte`]: st(10000),
+            [`${f}.40355_OutWRte`]: st(10000),
+            [`${f}.40351_ChaState`]: st(790),
+            [`${f}.40345_WChaMax`]: st(10225),
+            [`${f}.40361_WChaMax_SF`]: st(0),
+            [`${f}.40365_ChaState_SF`]: st(-2),
+            [`${f}.40368_InOutWRte_SF`]: st(-2),
+            [`${f}.40348_StorCtl_Mod`]: st(0),
+            [`${f}.40358_InOutWRte_RvrtTms`]: st(0),
+        };
+        const raw = resolvePreset('fronius-modbus', f, v);
+        expect(raw.settings).to.include({ socScale: 0.01, setpointScale: 0.01, setpointRefW: 10225 });
+        expect(raw.warnings.join()).to.match(/StorCtl_Mod is 0/);
+        expect(raw.warnings.join()).to.match(/RvrtTms is 0/);
+        // Factor 0.01 entered in the modbus adapter: values are already scaled.
+        const scaled = resolvePreset('fronius-modbus', f, v, {
+            [`${f}.40351_ChaState`]: 0.01,
+            [`${f}.40356_InWRte`]: 0.01,
+        });
+        expect(scaled.settings).to.include({ socScale: 1, setpointScale: 1 });
+    });
+
     it('reports missing Fronius registers by name', () => {
         const r = resolvePreset('fronius-modbus', 'modbus.0.holdingRegisters', {
             'modbus.0.holdingRegisters.40356_InWRte': st(0),

@@ -71,7 +71,18 @@ export class GenericDriver implements BatteryDriver {
      * @returns the value to write: watts, or percent of refW (0.1 % steps) for e.g. SunSpec InWRte/OutWRte
      */
     private toDevice(w: number): number {
+        const scale = this.setpointScale;
+        if (scale !== 1) {
+            // Raw register value (e.g. SunSpec InWRte with scale factor -2: 50 % = 5000).
+            return Math.round((this.refW ? (w / this.refW) * 100 : w) / scale);
+        }
         return this.refW ? Math.round((w / this.refW) * 1000) / 10 : w;
+    }
+
+    /** Factor from the setpoint state's raw value to percent or watts (1 unless a preset found a scale factor). */
+    private get setpointScale(): number {
+        const s = Number(this.cfg.setpointScale);
+        return s > 0 ? s : 1;
     }
 
     /**
@@ -79,7 +90,8 @@ export class GenericDriver implements BatteryDriver {
      * @returns power [W] (rounded)
      */
     private fromDevice(v: number): number {
-        return this.refW ? Math.round((v / 100) * this.refW) : v;
+        const u = v * this.setpointScale;
+        return this.refW ? Math.round((u / 100) * this.refW) : u;
     }
 
     /**
@@ -131,7 +143,7 @@ export class GenericDriver implements BatteryDriver {
     /** @inheritdoc */
     public status(): DeviceStatus {
         const c = this.io.cache;
-        const soc = c.num(this.cfg.socId, NaN);
+        const soc = c.num(this.cfg.socId, NaN) * (Number(this.cfg.socScale) > 0 ? Number(this.cfg.socScale) : 1);
         const now = Date.now();
         if (this.appliedW === 0) {
             this.activeSince = 0;

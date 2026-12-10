@@ -56,6 +56,10 @@ export interface GenericDeviceConfig {
     setpointUnit?: 'W' | 'percent';
     /** Power that corresponds to 100 % [W] (e.g. the inverter's WChaMax). */
     setpointRefW?: number;
+    /** Set by a preset: factor from the read state of charge to percent (SunSpec scale factor, missing = 1). */
+    socScale?: number;
+    /** Set by a preset: factor from the setpoint state's raw value to its unit (SunSpec scale factor, missing = 1). */
+    setpointScale?: number;
     /** Write the setpoint again every n seconds even if unchanged (0 = off), for devices with a revert timeout. */
     rewriteSec?: number;
     /** Ready-made settings of another adapter (see presets.ts); empty = own data points. */

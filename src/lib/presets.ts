@@ -38,6 +38,8 @@ export type PresetSettings = Pick<
     | 'setpointRefW'
     | 'rewriteSec'
     | 'safeSwitch'
+    | 'socScale'
+    | 'setpointScale'
 >;
 
 /** Result of resolving a preset: the settings, or an error, plus warnings for the log. */
@@ -122,14 +124,46 @@ function register(values: Values, folder: string, name: string): string | undefi
 }
 
 /**
+ * SunSpec registers come with a scale factor register (value = raw * 10^SF). The modbus adapter shows the raw value
+ * unless the user entered a factor for the state there, so the factor is only applied while that is still 1.
+ *
+ * @param values states of the device
+ * @param folder folder of the device
+ * @param id state whose value gets scaled
+ * @param sfName name of its scale factor register, e.g. "ChaState_SF"
+ * @param factors factor the modbus adapter applies per state id (native.factor), missing = 1
+ * @returns multiplier from the state's value to the real value
+ */
+function sunSpecScale(
+    values: Values,
+    folder: string,
+    id: string,
+    sfName: string,
+    factors: Record<string, number>,
+): number {
+    if ((factors[id] ?? 1) !== 1) {
+        return 1;
+    }
+    const sfId = register(values, folder, sfName);
+    const sf = sfId ? Number(values[sfId]?.val) : NaN;
+    return Number.isInteger(sf) && sf !== 0 && Math.abs(sf) <= 10 ? 10 ** sf : 1;
+}
+
+/**
  * Fills the settings of a battery from a preset.
  *
  * @param preset preset id
  * @param device base id chosen on the settings page
  * @param values states of the device's adapter instance (all ids below it the preset needs)
+ * @param factors factor the device's adapter applies per state id (modbus: native.factor), missing = 1
  * @returns settings, or an error key text for the log
  */
-export function resolvePreset(preset: PresetId, device: string, values: Values): PresetResult {
+export function resolvePreset(
+    preset: PresetId,
+    device: string,
+    values: Values,
+    factors: Record<string, number> = {},
+): PresetResult {
     const warnings: string[] = [];
     const has = (id: string | undefined): boolean => !!id && id in values;
     switch (preset) {
@@ -217,7 +251,10 @@ export function resolvePreset(preset: PresetId, device: string, values: Values):
             if (missing.length || !inW || !outW || !soc || !max) {
                 return { error: `${device}: register(s) ${missing.join(', ')} not found`, warnings };
             }
-            const refW = Number(values[max]?.val);
+            // Fronius reports e.g. ChaState 790 with ChaState_SF -2 (= 7.9 %) and InWRte 10000 with InOutWRte_SF -2.
+            const socScale = sunSpecScale(values, device, soc, 'ChaState_SF', factors);
+            const setpointScale = sunSpecScale(values, device, inW, 'InOutWRte_SF', factors);
+            const refW = Number(values[max]?.val) * sunSpecScale(values, device, max, 'WChaMax_SF', factors);
             if (!(refW > 0)) {
                 return { error: `${max} has no valid value (maximum charge power)`, warnings };
             }
@@ -250,6 +287,8 @@ export function resolvePreset(preset: PresetId, device: string, values: Values):
                     // Shorter than a typical revert timeout; the limits fall back on their own if the adapter stops.
                     rewriteSec: 30,
                     safeSwitch: false,
+                    socScale,
+                    setpointScale,
                 },
                 warnings,
             };

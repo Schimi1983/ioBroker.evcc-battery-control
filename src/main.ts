@@ -2268,6 +2268,22 @@ class BatteryControl extends utils.Adapter {
     }
 
     /**
+     * @param device base id of a preset device
+     * @returns the factor the device's adapter applies per state (modbus: native.factor), only where it is not 1
+     */
+    private async stateFactors(device: string): Promise<Record<string, number>> {
+        const objs = await this.getForeignObjectsAsync(`${device}.*`, 'state');
+        const out: Record<string, number> = {};
+        for (const [id, o] of Object.entries(objs)) {
+            const f = Number((o?.native as { factor?: unknown } | undefined)?.factor);
+            if (Number.isFinite(f) && f !== 0 && f !== 1) {
+                out[id] = f;
+            }
+        }
+        return out;
+    }
+
+    /**
      * Fills the settings of a battery from its preset (if one is chosen).
      *
      * @param d battery settings as saved
@@ -2284,7 +2300,12 @@ class BatteryControl extends utils.Adapter {
         if (!device) {
             return { config: d, error: 'no device chosen for the template', warnings: [] };
         }
-        const r = resolvePreset(preset, device, await this.presetValues(preset, device));
+        const r = resolvePreset(
+            preset,
+            device,
+            await this.presetValues(preset, device),
+            await this.stateFactors(device),
+        );
         return r.settings
             ? { config: { ...d, ...r.settings }, warnings: r.warnings }
             : { config: d, error: r.error, warnings: r.warnings };

@@ -37,7 +37,7 @@ Je Akku ein Eintrag – mit **+** anlegen:
    | Zendure (lokales MQTT oder eigener Broker) | das Gerät aus der Liste (Modell und Seriennummer); ein Gerät am eigenen Broker zeigt „own broker“, siehe [eigener MQTT-Broker](#zendure-am-eigenen-mqtt-broker-experimentell) |
    | Zendure über Adapter **zendure-solarflow** | das Gerät aus der Liste; dessen eigene Automatik für das Gerät ausschalten |
    | Victron GX über Adapter **victron-gx** | das Gerät aus der Liste; ESS-Modus 3 (externe Steuerung), „Modbus-Steuerung“ in victron-gx an; einphasige Anlagen |
-   | Fronius GEN24 über den **modbus**-Adapter | das Gerät aus der Liste; Speichersteuerung freigeschaltet, Vorlage Fronius GEN24 des modbus-Adapters, `StorCtl_Mod` = 3; evcc darf diesen Akku nicht steuern |
+   | Fronius GEN24 über den **modbus**-Adapter | das Gerät aus der Liste; Speichersteuerung freigeschaltet, Vorlage Fronius GEN24 des modbus-Adapters, `StorCtl_Mod` = 3; evcc darf diesen Akku nicht steuern. Die SunSpec-Skalierungsfaktoren (Register `…_SF`) werden automatisch berücksichtigt, wenn sie abgefragt werden; im modbus-Adapter muss kein Faktor eingetragen werden |
    | Andere – Datenpunkte selbst wählen | die Datenpunkte, siehe [Eigene Datenpunkte](#eigene-datenpunkte) |
 
    Bei einem Gerät aus einer Liste werden Datenpunkte, Vorzeichen und Einheiten automatisch eingetragen. Die Vorlagen für andere Adapter sind als *ungetestet* markiert, bis jemand mit dem Gerät sie bestätigt hat.
