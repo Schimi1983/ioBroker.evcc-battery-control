@@ -84,8 +84,8 @@ One entry per battery – create it with **+**:
 
 For a house battery that already has its own control (e.g. a BYD on a Fronius GEN24, or a battery that evcc controls directly) next to a battery the adapter controls (e.g. a Zendure). The adapter **never writes** to this battery – it only reads it and decides when the other batteries may work:
 
-- The other batteries **charge** only when this battery is (nearly) full – **Others charge from** (default 95 %).
-- They **discharge** only when this battery is (nearly) empty – **Others discharge at** (default 10 %). Enter the minimum charge set in its inverter, or a little above it.
+- The other batteries **charge** only when this battery is (nearly) full – **Other batteries charge from** (default 95 %).
+- They **discharge** only when this battery is (nearly) empty – **Other batteries discharge at** (default 10 %). Enter the minimum charge set in its inverter, or a little above it.
 - **Hysteresis** (default 3 %) keeps them from switching on and off all the time around these values.
 - Between these values the house battery does everything on its own and the other batteries stay at 0 W.
 - Energy is never moved from one battery into the other: while this battery discharges, the others do not charge, and vice versa. For this, enter its **measured power** (one value +/− or one value each for charging and discharging).
@@ -95,7 +95,7 @@ For a house battery that already has its own control (e.g. a BYD on a Fronius GE
 | Field | What to enter |
 |---|---|
 | State of charge | its charge level in %. With the modbus adapter and a Fronius GEN24 (`ChaState`) the scale factor `ChaState_SF` is applied automatically if it is polled |
-| Measured power | + charge / − discharge (tick "Invert" if it is the other way round), or one value each for charging and discharging |
+| Measured power | strongly recommended: + charge / − discharge (tick "Invert" if it is the other way round), or – with **Power comes as** "two data points" – one value each for charging and discharging |
 
 Needs at least one battery that the adapter controls. The self test is not possible while such a battery is set up, and the test buttons do not exist for it.
 

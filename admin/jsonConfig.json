@@ -344,9 +344,7 @@
                             "tooltip": "tip_device",
                             "command": "getDevices",
                             "jsonData": "{\"type\":\"${data.type}\"}",
-                            "alsoDependsOn": [
-                                "type"
-                            ],
+                            "alsoDependsOn": ["type"],
                             "freeSolo": true,
                             "default": "",
                             "hidden": "data.type === 'custom' || data.type === 'observe'",
@@ -492,7 +490,21 @@
                             "lg": 6,
                             "xl": 6,
                             "newLine": true,
-                            "hidden": "data.type !== 'custom' && data.type !== 'observe'"
+                            "hidden": "data.type !== 'custom'"
+                        },
+                        {
+                            "type": "objectId",
+                            "attr": "socId",
+                            "label": "col_socId",
+                            "help": "help_observeSocId",
+                            "default": "",
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 8,
+                            "lg": 6,
+                            "xl": 6,
+                            "newLine": true,
+                            "hidden": "data.type !== 'observe'"
                         },
                         {
                             "type": "select",
@@ -608,8 +620,23 @@
                             "lg": 6,
                             "xl": 6,
                             "newLine": true,
-                            "hidden": "data.type !== 'custom' && (data.type !== 'observe' || data.powerMode === 'split')",
+                            "hidden": "data.type !== 'custom'",
                             "tooltip": "tip_powerId"
+                        },
+                        {
+                            "type": "objectId",
+                            "attr": "powerId",
+                            "label": "col_observePowerId",
+                            "help": "help_powerId",
+                            "default": "",
+                            "xs": 12,
+                            "sm": 8,
+                            "md": 8,
+                            "lg": 6,
+                            "xl": 6,
+                            "newLine": true,
+                            "hidden": "data.type !== 'observe' || data.powerMode === 'split'",
+                            "tooltip": "tip_observePowerId"
                         },
                         {
                             "type": "checkbox",
@@ -779,7 +806,8 @@
                             "md": 3,
                             "lg": 3,
                             "xl": 3,
-                            "hidden": "data.type !== 'observe'"
+                            "hidden": "data.type !== 'observe'",
+                            "unit": "%"
                         },
                         {
                             "type": "number",
@@ -795,7 +823,8 @@
                             "md": 3,
                             "lg": 3,
                             "xl": 3,
-                            "hidden": "data.type !== 'observe'"
+                            "hidden": "data.type !== 'observe'",
+                            "unit": "%"
                         },
                         {
                             "type": "number",
@@ -811,7 +840,8 @@
                             "md": 3,
                             "lg": 3,
                             "xl": 3,
-                            "hidden": "data.type !== 'observe'"
+                            "hidden": "data.type !== 'observe'",
+                            "unit": "%"
                         },
                         {
                             "type": "staticText",
@@ -1075,9 +1105,7 @@
                     "hidden": "!data.useEvcc",
                     "command": "getEvccBatteries",
                     "jsonData": "{\"base\": \"${data.evccBase}\"}",
-                    "alsoDependsOn": [
-                        "evccBase"
-                    ],
+                    "alsoDependsOn": ["evccBase"],
                     "tooltip": "tip_evccBatteryIndex"
                 }
             }
