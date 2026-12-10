@@ -262,7 +262,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.6.0 (2026-12-10)
 
 - (Schimi1983) New device type "Regulates itself (only observe)" for a house battery with its own control (e.g. Fronius GEN24 with BYD controlled by evcc): the other batteries charge only when it is full and discharge only when it is empty, with hysteresis, and never move energy between the batteries. It is not part of the evcc battery of the adapter, so nothing is counted twice ([#2](https://github.com/Schimi1983/ioBroker.evcc-battery-control/issues/2)).
 - (Schimi1983) New state `control.externalStop`: an external watchdog can stop all batteries until the state is reset.
@@ -284,16 +284,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 ### 0.5.1 (2026-12-08)
 
 - (Schimi1983) Fixed: batteries with separate charge and discharge setpoints and regular re-write (e.g. Fronius GEN24 template) briefly stopped every 30 s.
-
-### 0.5.0 (2026-12-08)
-
-- (Schimi1983) Batteries of all types: switch threshold against small direction changes; option "change direction only via 0 W" (on for the zendure-solarflow template); split setpoints wait for the confirmed 0 W of the unused direction.
-- (Schimi1983) Warnings when the control oscillates or a battery reacts clearly slower than at its self test.
-- (Schimi1983) Settings: all batteries in one tab "Batteries" with a device type per battery; entries of the old tabs "Zendure" and "Other batteries" are moved automatically. Explanations on mouse-over (ⓘ), control cycle and Zendure own broker moved to "Expert".
-- (Schimi1983) Batteries: templates for batteries of other adapters (zendure-solarflow, victron-gx, Fronius GEN24 via modbus) - choose the device, the data points are filled in.
-- (Schimi1983) Batteries: priority (first / normal / last) - e.g. a home battery first, an additional one only gets what is left.
-- (Schimi1983) Own data points: setpoint in percent of a reference power and regular re-write (for devices with a revert timeout), under "Advanced".
-- (Schimi1983) Batteries: test buttons "charge 100 W" / "discharge 100 W" check the direction (sign) with the measured power before the control runs.
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 

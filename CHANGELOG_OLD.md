@@ -20,6 +20,16 @@
 ### 0.0.1 (2026-12-01)
 
 - (Schimi1983) initial release
+## 0.5.0 (2026-12-08)
+
+- (Schimi1983) Batteries of all types: switch threshold against small direction changes; option "change direction only via 0 W" (on for the zendure-solarflow template); split setpoints wait for the confirmed 0 W of the unused direction.
+- (Schimi1983) Warnings when the control oscillates or a battery reacts clearly slower than at its self test.
+- (Schimi1983) Settings: all batteries in one tab "Batteries" with a device type per battery; entries of the old tabs "Zendure" and "Other batteries" are moved automatically. Explanations on mouse-over (ⓘ), control cycle and Zendure own broker moved to "Expert".
+- (Schimi1983) Batteries: templates for batteries of other adapters (zendure-solarflow, victron-gx, Fronius GEN24 via modbus) - choose the device, the data points are filled in.
+- (Schimi1983) Batteries: priority (first / normal / last) - e.g. a home battery first, an additional one only gets what is left.
+- (Schimi1983) Own data points: setpoint in percent of a reference power and regular re-write (for devices with a revert timeout), under "Advanced".
+- (Schimi1983) Batteries: test buttons "charge 100 W" / "discharge 100 W" check the direction (sign) with the measured power before the control runs.
+
 ## 0.4.1 (2026-12-07)
 
 - (Schimi1983) Zendure own broker: every message of the device is processed - the answer to "get all values" comes as several messages at once and only the last one was read, so devices (e.g. Hyper 2000) could stay yellow.
