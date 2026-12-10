@@ -5,7 +5,7 @@
     "news": {
       "0.6.1": {
         "en": "Settings of a battery that regulates itself: own switch \"Take this battery into account\" instead of \"Control this battery\", and the hint about the self test now names the correct tab (\"Expert\").",
-        "de": "Einstellungen einer Batterie, die sich selbst regelt: eigener Schalter „Take this battery into“ statt „Control this battery“, und der Hinweis zum Selbsttest nennt nun den richtigen Tab („Expert“).",
+        "de": "Einstellungen eines Akkus, der sich selbst regelt: eigener Schalter „Diesen Akku berücksichtigen“ statt „Diesen Akku regeln“, und der Hinweis zum Einmessen nennt jetzt den richtigen Reiter („Experte“).",
         "ru": "Настройки батареи, которая сама себя регулирует: собственный переключатель «Учитывать эту батарею» вместо «Управление этой батареей», а подсказка о самотестировании теперь называет правильную вкладку («Эксперт»).",
         "pt": "Ajustes de uma bateria que se regula: selecione “Leve esta bateria em conta” em vez de “Controlar esta bateria”, e a dica sobre o autoteste agora nomeia a aba correta (“Expert”).",
         "nl": "Instellingen van een batterij die zichzelf regelt: eigen schakelaar „Houd rekening met deze batterij” in plaats van „Deze batterij bedienen”, en de hint over de zelftest noemt nu het juiste tabblad („Expert”).",
