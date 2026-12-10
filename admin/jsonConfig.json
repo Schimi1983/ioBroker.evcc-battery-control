@@ -249,7 +249,22 @@
                             "sm": 12,
                             "md": 12,
                             "lg": 12,
-                            "xl": 12
+                            "xl": 12,
+                            "hidden": "data.type === 'observe'"
+                        },
+                        {
+                            "type": "checkbox",
+                            "attr": "enabled",
+                            "label": "label_observeEnabled",
+                            "help": "help_observeEnabled",
+                            "default": true,
+                            "newLine": true,
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12,
+                            "hidden": "data.type !== 'observe'"
                         },
                         {
                             "type": "text",

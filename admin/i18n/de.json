@@ -185,7 +185,7 @@
     "col_powerDischargeId": "Gemessene Entladeleistung",
     "help_powerDischargeId": "Watt, 0 beim Laden",
     "header_observe": "Regeln für die anderen Akkus",
-    "text_observeRules": "Die Akkus, die der Adapter regelt, halten sich an diese Grenzen. Netzladen oder Netzentladen, das evcc anfordert, hat immer Vorrang. Fehlen aktuelle Werte dieses Akkus, bleiben die anderen Akkus auf 0 W. Einmessen ist nicht möglich, solange ein solcher Akku eingetragen ist; die Regelung nutzt dann die Werte aus dem Reiter „Regelung“.",
+    "text_observeRules": "Die Akkus, die der Adapter regelt, halten sich an diese Grenzen. Netzladen oder Netzentladen, das evcc anfordert, hat immer Vorrang. Fehlen aktuelle Werte dieses Akkus, bleiben die anderen Akkus auf 0 W. Einmessen ist nicht möglich, solange ein solcher Akku eingetragen ist; die Regelung nutzt dann die Werte aus dem Reiter „Experte“.",
     "label_chargeFromSoc": "Andere Akkus laden ab ⓘ",
     "help_chargeFromSoc": "% dieses Akkus, z. B. 95",
     "tip_chargeFromSoc": "Die anderen Akkus laden erst Überschuss, wenn dieser Akku diesen Ladestand erreicht hat. Bis dahin bekommt er den Überschuss allein.",
@@ -197,5 +197,7 @@
     "tip_hysteresis": "Verhindert Hin und Her an den Schwellen: Das Laden der anderen endet erst, wenn dieser Akku so viel unter „Andere Akkus laden ab“ fällt, das Entladen erst, wenn er so viel über „Andere Akkus entladen bei“ steigt.",
     "help_observeSocId": "in %; Fronius GEN24 über modbus: das Register …_ChaState",
     "col_observePowerId": "Gemessene Leistung ⓘ",
-    "tip_observePowerId": "Dringend empfohlen: Nur damit sieht der Adapter, ob dieser Akku gerade lädt oder entlädt – so laden deine anderen Akkus nie aus ihm und entladen nie in ihn. Ohne diesen Wert entscheidet nur der Ladestand."
+    "tip_observePowerId": "Dringend empfohlen: Nur damit sieht der Adapter, ob dieser Akku gerade lädt oder entlädt – so laden deine anderen Akkus nie aus ihm und entladen nie in ihn. Ohne diesen Wert entscheidet nur der Ladestand.",
+    "label_observeEnabled": "Diesen Akku berücksichtigen",
+    "help_observeEnabled": "Haken weg = die anderen Akkus richten sich nicht mehr nach diesem Akku und werden wie ohne ihn geregelt – der Eintrag bleibt gespeichert."
 }

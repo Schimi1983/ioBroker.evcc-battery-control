@@ -185,7 +185,7 @@
     "col_powerDischargeId": "Gemeten ontlaadvermogen",
     "help_powerDischargeId": "Watt, 0 bij laden",
     "header_observe": "Regels voor de andere batterijen",
-    "text_observeRules": "De batterijen die de adapter regelt, houden zich aan deze grenzen. Laden of ontladen via het net dat evcc vraagt, gaat altijd voor. Zonder actuele waarden van deze batterij blijven de andere batterijen op 0 W. Zelftest is niet mogelijk zolang zo’n batterij is ingesteld; de regeling gebruikt dan de waarden van het tabblad „Regeling\".",
+    "text_observeRules": "De batterijen die de adapter regelt, houden zich aan deze grenzen. Laden of ontladen via het net dat evcc vraagt, gaat altijd voor. Zonder actuele waarden van deze batterij blijven de andere batterijen op 0 W. Zelftest is niet mogelijk zolang zo’n batterij is ingesteld; de regeling gebruikt dan de waarden van het tabblad „Expert\".",
     "label_chargeFromSoc": "Andere batterijen laden vanaf ⓘ",
     "help_chargeFromSoc": "% van deze batterij, bijv. 95",
     "tip_chargeFromSoc": "De andere batterijen laden pas overschot als deze batterij deze laadtoestand heeft bereikt. Tot dan krijgt hij het overschot alleen.",
@@ -197,5 +197,7 @@
     "tip_hysteresis": "Voorkomt heen-en-weer rond de drempels: het laden van de andere stopt pas als deze batterij zoveel onder „Andere batterijen laden vanaf\" zakt, het ontladen pas als hij zoveel boven „Andere batterijen ontladen bij\" stijgt.",
     "help_observeSocId": "in %; Fronius GEN24 via modbus: het register …_ChaState",
     "col_observePowerId": "Gemeten vermogen ⓘ",
-    "tip_observePowerId": "Sterk aanbevolen: alleen hiermee ziet de adapter of deze batterij nu laadt of ontlaadt, zodat je andere batterijen nooit uit haar laden of in haar ontladen. Zonder deze waarde beslist alleen de laadtoestand."
+    "tip_observePowerId": "Sterk aanbevolen: alleen hiermee ziet de adapter of deze batterij nu laadt of ontlaadt, zodat je andere batterijen nooit uit haar laden of in haar ontladen. Zonder deze waarde beslist alleen de laadtoestand.",
+    "label_observeEnabled": "Deze batterij meenemen",
+    "help_observeEnabled": "Vinkje weg = de andere batterijen houden geen rekening meer met deze batterij en worden geregeld alsof ze er niet is – de invoer blijft bewaard."
 }

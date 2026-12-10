@@ -185,7 +185,7 @@
     "col_powerDischargeId": "Potenza di scarica misurata",
     "help_powerDischargeId": "Watt, 0 durante la carica",
     "header_observe": "Regole per le altre batterie",
-    "text_observeRules": "Le batterie regolate dall'adattatore rispettano questi limiti. Una carica o scarica da rete richiesta da evcc ha sempre la precedenza. Senza valori attuali di questa batteria le altre restano a 0 W. L'autotest non è possibile finché è configurata una batteria di questo tipo; la regolazione usa allora i valori della scheda «Regolazione».",
+    "text_observeRules": "Le batterie regolate dall'adattatore rispettano questi limiti. Una carica o scarica da rete richiesta da evcc ha sempre la precedenza. Senza valori attuali di questa batteria le altre restano a 0 W. L'autotest non è possibile finché è configurata una batteria di questo tipo; la regolazione usa allora i valori della scheda «Esperto».",
     "label_chargeFromSoc": "Le altre batterie caricano da ⓘ",
     "help_chargeFromSoc": "% di questa batteria, ad es. 95",
     "tip_chargeFromSoc": "Le altre batterie caricano l'eccedenza solo quando questa batteria ha raggiunto questo stato di carica. Fino ad allora riceve l'eccedenza da sola.",
@@ -197,5 +197,7 @@
     "tip_hysteresis": "Evita il continuo cambio attorno alle soglie: la carica delle altre termina solo quando questa batteria scende di tanto sotto «Le altre batterie caricano da», la scarica solo quando sale di tanto sopra «Le altre batterie scaricano a».",
     "help_observeSocId": "in %; Fronius GEN24 via modbus: il registro …_ChaState",
     "col_observePowerId": "Potenza misurata ⓘ",
-    "tip_observePowerId": "Fortemente consigliato: solo così l'adattatore vede se questa batteria sta caricando o scaricando, in modo che le altre batterie non si carichino mai da essa né si scarichino in essa. Senza questo valore decide solo lo stato di carica."
+    "tip_observePowerId": "Fortemente consigliato: solo così l'adattatore vede se questa batteria sta caricando o scaricando, in modo che le altre batterie non si carichino mai da essa né si scarichino in essa. Senza questo valore decide solo lo stato di carica.",
+    "label_observeEnabled": "Considera questa batteria",
+    "help_observeEnabled": "Togliere la spunta = le altre batterie non tengono più conto di questa batteria e vengono regolate come senza di essa – la voce resta salvata."
 }

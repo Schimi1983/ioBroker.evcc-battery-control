@@ -185,7 +185,7 @@
     "col_powerDischargeId": "Puissance de décharge mesurée",
     "help_powerDischargeId": "Watts, 0 en charge",
     "header_observe": "Règles pour les autres batteries",
-    "text_observeRules": "Les batteries que l'adaptateur régule respectent ces limites. Une charge ou décharge réseau demandée par evcc est toujours prioritaire. Sans valeurs actuelles de cette batterie, les autres restent à 0 W. L'autotest n'est pas possible tant qu'une telle batterie est configurée ; la régulation utilise alors les valeurs de l'onglet « Régulation ».",
+    "text_observeRules": "Les batteries que l'adaptateur régule respectent ces limites. Une charge ou décharge réseau demandée par evcc est toujours prioritaire. Sans valeurs actuelles de cette batterie, les autres restent à 0 W. L'autotest n'est pas possible tant qu'une telle batterie est configurée ; la régulation utilise alors les valeurs de l'onglet « Expert ».",
     "label_chargeFromSoc": "Les autres batteries chargent à partir de ⓘ",
     "help_chargeFromSoc": "% de cette batterie, p. ex. 95",
     "tip_chargeFromSoc": "Les autres batteries ne chargent le surplus qu'une fois que cette batterie a atteint cet état de charge. Jusque-là, elle reçoit seule le surplus.",
@@ -197,5 +197,7 @@
     "tip_hysteresis": "Évite les allers-retours autour des seuils : la charge des autres ne s'arrête que lorsque cette batterie descend d'autant sous « Les autres batteries chargent à partir de », la décharge seulement lorsqu'elle monte d'autant au-dessus de « Les autres batteries déchargent à ».",
     "help_observeSocId": "en % ; Fronius GEN24 via modbus : le registre …_ChaState",
     "col_observePowerId": "Puissance mesurée ⓘ",
-    "tip_observePowerId": "Fortement recommandé : c'est seulement ainsi que l'adaptateur voit si cette batterie charge ou décharge, afin que vos autres batteries ne se chargent jamais à partir d'elle ni ne se déchargent dans elle. Sans cette valeur, seul l'état de charge décide."
+    "tip_observePowerId": "Fortement recommandé : c'est seulement ainsi que l'adaptateur voit si cette batterie charge ou décharge, afin que vos autres batteries ne se chargent jamais à partir d'elle ni ne se déchargent dans elle. Sans cette valeur, seul l'état de charge décide.",
+    "label_observeEnabled": "Prendre en compte cette batterie",
+    "help_observeEnabled": "Décocher = les autres batteries ne tiennent plus compte de cette batterie et sont pilotées comme sans elle – l'entrée reste enregistrée."
 }

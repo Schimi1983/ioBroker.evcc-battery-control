@@ -185,7 +185,7 @@
     "col_powerDischargeId": "Potência de descarga medida",
     "help_powerDischargeId": "Watts, 0 ao carregar",
     "header_observe": "Regras para as outras baterias",
-    "text_observeRules": "As baterias que o adaptador controla respeitam estes limites. Uma carga ou descarga pela rede pedida pelo evcc tem sempre prioridade. Sem valores atuais desta bateria, as outras ficam a 0 W. O autoteste não é possível enquanto uma bateria destas estiver configurada; o controlo usa então os valores do separador «Controlo».",
+    "text_observeRules": "As baterias que o adaptador controla respeitam estes limites. Uma carga ou descarga pela rede pedida pelo evcc tem sempre prioridade. Sem valores atuais desta bateria, as outras ficam a 0 W. O autoteste não é possível enquanto uma bateria destas estiver configurada; o controlo usa então os valores do separador «Especialista».",
     "label_chargeFromSoc": "Outras baterias carregam a partir de ⓘ",
     "help_chargeFromSoc": "% desta bateria, p. ex. 95",
     "tip_chargeFromSoc": "As outras baterias só carregam com o excedente quando esta bateria atingir este estado de carga. Até lá, recebe o excedente sozinha.",
@@ -197,5 +197,7 @@
     "tip_hysteresis": "Evita ligar e desligar junto aos limites: a carga das outras só termina quando esta bateria descer este valor abaixo de «Outras baterias carregam a partir de», a descarga só quando subir este valor acima de «Outras baterias descarregam a».",
     "help_observeSocId": "em %; Fronius GEN24 via modbus: o registo …_ChaState",
     "col_observePowerId": "Potência medida ⓘ",
-    "tip_observePowerId": "Muito recomendado: só assim o adaptador vê se esta bateria está a carregar ou a descarregar, para que as outras baterias nunca carreguem a partir dela nem descarreguem para ela. Sem isto, só o estado de carga decide."
+    "tip_observePowerId": "Muito recomendado: só assim o adaptador vê se esta bateria está a carregar ou a descarregar, para que as outras baterias nunca carreguem a partir dela nem descarreguem para ela. Sem isto, só o estado de carga decide.",
+    "label_observeEnabled": "Ter em conta esta bateria",
+    "help_observeEnabled": "Desmarcar = as outras baterias deixam de ter em conta esta bateria e são controladas como sem ela – a entrada fica guardada."
 }

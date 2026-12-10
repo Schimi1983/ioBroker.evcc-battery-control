@@ -185,7 +185,7 @@
     "col_powerDischargeId": "测量的放电功率",
     "help_powerDischargeId": "瓦，充电时为 0",
     "header_observe": "其他电池的规则",
-    "text_observeRules": "由适配器控制的电池遵守这些限制。evcc 请求的电网充电或放电始终优先。若缺少该电池的当前值，其他电池保持 0 W。只要配置了此类电池，就无法进行自检；控制将使用“控制”选项卡中的值。",
+    "text_observeRules": "由适配器控制的电池遵守这些限制。evcc 请求的电网充电或放电始终优先。若缺少该电池的当前值，其他电池保持 0 W。只要配置了此类电池，就无法进行自检；控制将使用“专家”选项卡中的值。",
     "label_chargeFromSoc": "其他电池充电起点 ⓘ",
     "help_chargeFromSoc": "该电池的 %，例如 95",
     "tip_chargeFromSoc": "只有当该电池达到此荷电状态后，其他电池才用余电充电。在此之前余电只给它。",
@@ -197,5 +197,7 @@
     "tip_hysteresis": "防止在阈值附近来回切换：只有当该电池低于“其他电池充电起点”这么多时，其他电池才停止充电；只有当它高于“其他电池放电点”这么多时，才停止放电。",
     "help_observeSocId": "单位 %；通过 modbus 的 Fronius GEN24：寄存器 …_ChaState",
     "col_observePowerId": "测量功率 ⓘ",
-    "tip_observePowerId": "强烈建议：只有这样适配器才能看到该电池当前是在充电还是放电，从而使其他电池绝不从它充电或向它放电。没有该值时只按荷电状态决定。"
+    "tip_observePowerId": "强烈建议：只有这样适配器才能看到该电池当前是在充电还是放电，从而使其他电池绝不从它充电或向它放电。没有该值时只按荷电状态决定。",
+    "label_observeEnabled": "考虑此电池",
+    "help_observeEnabled": "取消勾选 = 其他电池不再考虑此电池，按没有它的情况控制 – 条目仍会保存。"
 }

@@ -185,7 +185,7 @@
     "col_powerDischargeId": "Zmierzona moc rozładowania",
     "help_powerDischargeId": "Waty, 0 podczas ładowania",
     "header_observe": "Zasady dla pozostałych akumulatorów",
-    "text_observeRules": "Akumulatory sterowane przez adapter przestrzegają tych granic. Ładowanie lub rozładowanie z sieci zlecone przez evcc ma zawsze pierwszeństwo. Bez aktualnych wartości tego akumulatora pozostałe zostają na 0 W. Autotest nie jest możliwy, dopóki taki akumulator jest skonfigurowany; regulacja używa wtedy wartości z karty „Regulacja”.",
+    "text_observeRules": "Akumulatory sterowane przez adapter przestrzegają tych granic. Ładowanie lub rozładowanie z sieci zlecone przez evcc ma zawsze pierwszeństwo. Bez aktualnych wartości tego akumulatora pozostałe zostają na 0 W. Autotest nie jest możliwy, dopóki taki akumulator jest skonfigurowany; regulacja używa wtedy wartości z karty „Ekspert”.",
     "label_chargeFromSoc": "Pozostałe akumulatory ładują od ⓘ",
     "help_chargeFromSoc": "% tego akumulatora, np. 95",
     "tip_chargeFromSoc": "Pozostałe akumulatory ładują nadwyżkę dopiero, gdy ten akumulator osiągnie ten stan naładowania. Do tego czasu nadwyżkę dostaje sam.",
@@ -197,5 +197,7 @@
     "tip_hysteresis": "Zapobiega przełączaniu tam i z powrotem przy progach: ładowanie pozostałych kończy się dopiero, gdy ten akumulator spadnie o tyle poniżej „Pozostałe akumulatory ładują od”, rozładowanie dopiero, gdy wzrośnie o tyle powyżej „Pozostałe akumulatory rozładowują przy”.",
     "help_observeSocId": "w %; Fronius GEN24 przez modbus: rejestr …_ChaState",
     "col_observePowerId": "Zmierzona moc ⓘ",
-    "tip_observePowerId": "Zdecydowanie zalecane: tylko dzięki temu adapter widzi, czy ten akumulator się ładuje czy rozładowuje, więc pozostałe akumulatory nigdy nie ładują się z niego ani nie rozładowują do niego. Bez tej wartości decyduje tylko stan naładowania."
+    "tip_observePowerId": "Zdecydowanie zalecane: tylko dzięki temu adapter widzi, czy ten akumulator się ładuje czy rozładowuje, więc pozostałe akumulatory nigdy nie ładują się z niego ani nie rozładowują do niego. Bez tej wartości decyduje tylko stan naładowania.",
+    "label_observeEnabled": "Uwzględniaj ten akumulator",
+    "help_observeEnabled": "Odznaczenie = pozostałe akumulatory przestają uwzględniać ten akumulator i są sterowane jak bez niego – wpis pozostaje zapisany."
 }
