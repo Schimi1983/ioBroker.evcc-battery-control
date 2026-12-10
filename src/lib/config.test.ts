@@ -96,6 +96,37 @@ describe('config', () => {
         expect(g[1]).to.include({ preset: 'fronius-modbus', presetDevice: 'modbus.1.holdingRegisters' });
     });
 
+    it('reads batteries that regulate themselves with defaults', () => {
+        const b = migrateBatteries([zendure], [])[0];
+        const { zendure: z, observed: o } = splitBatteries([
+            {
+                ...b,
+                type: 'observe',
+                name: 'BYD',
+                socId: ' modbus.0.soc ',
+                powerId: 'modbus.0.p',
+                chargeFromSoc: '' as unknown as number,
+            },
+        ]);
+        expect(z).to.deep.equal([]);
+        expect(o).to.deep.equal([
+            {
+                enabled: true,
+                name: 'BYD',
+                socId: 'modbus.0.soc',
+                powerMode: 'signed',
+                powerId: 'modbus.0.p',
+                powerInvert: false,
+                powerChargeId: '',
+                powerDischargeId: '',
+                chargeFromSoc: 95,
+                dischargeAtSoc: 10,
+                hysteresis: 3,
+                connectionId: '',
+            },
+        ]);
+    });
+
     it('ignores the fields of other types', () => {
         const b = migrateBatteries([zendure], [])[0];
         const { generic: g } = splitBatteries([{ ...b, type: 'custom', socId: 's' }]);

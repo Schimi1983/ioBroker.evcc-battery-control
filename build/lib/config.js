@@ -24,13 +24,14 @@ __export(config_exports, {
   splitBatteries: () => splitBatteries
 });
 module.exports = __toCommonJS(config_exports);
+var import_observed = require("./observed");
 var import_presets = require("./presets");
 function normPriority(p) {
   const n = Number(p);
   return n === 1 || n === 3 ? n : 2;
 }
 function asBatteryType(t) {
-  return t === "zendure" || import_presets.PRESETS.includes(t) ? t : "custom";
+  return t === "zendure" || t === "observe" || import_presets.PRESETS.includes(t) ? t : "custom";
 }
 const BATTERY_DEFAULTS = {
   device: "",
@@ -89,21 +90,38 @@ function migrateBatteries(zendure, generic) {
   return [...fromZendure, ...fromGeneric];
 }
 function splitBatteries(list) {
-  var _a, _b;
+  var _a, _b, _c, _d, _e, _f;
   const zendure = [];
   const generic = [];
+  const observed = [];
+  const num = (v, def) => v === "" || v === null || v === void 0 || !Number.isFinite(Number(v)) ? def : Number(v);
   for (const b of list != null ? list : []) {
     const type = asBatteryType(b.type);
-    if (type === "zendure") {
+    if (type === "observe") {
+      observed.push({
+        enabled: b.enabled !== false,
+        name: b.name,
+        socId: ((_a = b.socId) != null ? _a : "").trim(),
+        powerMode: b.powerMode === "split" ? "split" : "signed",
+        powerId: ((_b = b.powerId) != null ? _b : "").trim(),
+        powerInvert: b.powerInvert === true,
+        powerChargeId: ((_c = b.powerChargeId) != null ? _c : "").trim(),
+        powerDischargeId: ((_d = b.powerDischargeId) != null ? _d : "").trim(),
+        chargeFromSoc: num(b.chargeFromSoc, import_observed.OBSERVED_DEFAULTS.chargeFromSoc),
+        dischargeAtSoc: num(b.dischargeAtSoc, import_observed.OBSERVED_DEFAULTS.dischargeAtSoc),
+        hysteresis: Math.max(0, num(b.hysteresis, import_observed.OBSERVED_DEFAULTS.hysteresis)),
+        connectionId: ""
+      });
+    } else if (type === "zendure") {
       zendure.push({
         enabled: b.enabled !== false,
         name: b.name,
-        device: ((_a = b.device) != null ? _a : "").trim(),
+        device: ((_e = b.device) != null ? _e : "").trim(),
         mqttBase: "",
         deviceId: "",
         capacity: b.capacity,
         capacityUnit: b.capacityUnit,
-        ip: ((_b = b.ip) != null ? _b : "").trim(),
+        ip: ((_f = b.ip) != null ? _f : "").trim(),
         maxChargeW: Number(b.maxChargeW) || 0,
         maxDischargeW: Number(b.maxDischargeW) || 0,
         priority: normPriority(b.priority)
@@ -118,7 +136,7 @@ function splitBatteries(list) {
       });
     }
   }
-  return { zendure, generic };
+  return { zendure, generic, observed };
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {

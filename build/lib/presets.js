@@ -23,7 +23,8 @@ __export(presets_exports, {
   presetChoices: () => presetChoices,
   presetExtraPatterns: () => presetExtraPatterns,
   presetPattern: () => presetPattern,
-  resolvePreset: () => resolvePreset
+  resolvePreset: () => resolvePreset,
+  sunSpecScale: () => sunSpecScale
 });
 module.exports = __toCommonJS(presets_exports);
 const PRESETS = ["zendure-solarflow", "victron-gx", "fronius-modbus"];
@@ -219,6 +220,7 @@ function asPreset(v) {
   presetChoices,
   presetExtraPatterns,
   presetPattern,
-  resolvePreset
+  resolvePreset,
+  sunSpecScale
 });
 //# sourceMappingURL=presets.js.map

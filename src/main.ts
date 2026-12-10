@@ -6,6 +6,7 @@ import * as utils from '@iobroker/adapter-core';
 import { capacityProblem } from './lib/capacity';
 import { failsafePlan } from './lib/failsafe';
 import { chooseDeviceIdName } from './lib/objectNames';
+import { Coordinator, ObservedBattery, type ObservedConfig } from './lib/observed';
 import {
     asBatteryType,
     type GenericDeviceConfig,
@@ -21,6 +22,7 @@ import {
     presetExtraPatterns,
     presetPattern,
     resolvePreset,
+    sunSpecScale,
     type Values,
 } from './lib/presets';
 import {
@@ -78,6 +80,26 @@ interface OwnState {
 }
 
 const CONTROL_STATES: OwnState[] = [
+    {
+        id: 'control.externalStop',
+        name: {
+            en: 'Stopped by an external watchdog (true = all batteries 0 W until reset)',
+            de: 'Von externem Watchdog gestoppt (true = alle Akkus 0 W bis zum Zurücksetzen)',
+            ru: 'Остановлено внешним сторожем (true = все аккумуляторы 0 Вт до сброса)',
+            pt: 'Parado por um watchdog externo (true = todas as baterias a 0 W até repor)',
+            nl: 'Gestopt door een externe watchdog (true = alle batterijen 0 W tot reset)',
+            fr: "Arrêté par un watchdog externe (true = toutes les batteries à 0 W jusqu'à la réinitialisation)",
+            it: 'Fermato da un watchdog esterno (true = tutte le batterie a 0 W fino al ripristino)',
+            es: 'Detenido por un watchdog externo (true = todas las baterías a 0 W hasta restablecer)',
+            pl: 'Zatrzymane przez zewnętrzny watchdog (true = wszystkie akumulatory 0 W do resetu)',
+            uk: 'Зупинено зовнішнім сторожем (true = усі акумулятори 0 Вт до скидання)',
+            'zh-cn': '已被外部看门狗停止（true = 所有电池 0 W，直到复位）',
+        },
+        type: 'boolean',
+        role: 'switch',
+        write: true,
+        def: false,
+    },
     {
         id: 'control.enabled',
         name: {
@@ -507,6 +529,37 @@ const EVCC_STATES: OwnState[] = [
         unit: 'W',
     },
 ];
+
+/**
+ * @param name name of a battery that regulates itself
+ * @returns its states (read only, the adapter never writes to the battery)
+ */
+function observedStates(name: string): OwnState[] {
+    const b = `devices.${name}`;
+    const own = deviceStates(name).filter(s => s.id === `${b}.soc` || s.id === `${b}.status`);
+    return [
+        ...own,
+        {
+            id: `${b}.power`,
+            name: {
+                en: 'Measured power (+charge/-discharge)',
+                de: 'Gemessene Leistung (+Laden/-Entladen)',
+                ru: 'Измеренная мощность (+заряд/-разряд)',
+                pt: 'Potência medida (+carga/-descarga)',
+                nl: 'Gemeten vermogen (+laden/-ontladen)',
+                fr: 'Puissance mesurée (+charge/-décharge)',
+                it: 'Potenza misurata (+carica/-scarica)',
+                es: 'Potencia medida (+carga/-descarga)',
+                pl: 'Zmierzona moc (+ładowanie/-rozładowanie)',
+                uk: 'Виміряна потужність (+заряд/-розряд)',
+                'zh-cn': '测量功率（+充电/-放电）',
+            },
+            type: 'number',
+            role: 'value.power',
+            unit: 'W',
+        },
+    ];
+}
 
 /**
  * @param name device name
@@ -1210,7 +1263,16 @@ class BatteryControl extends utils.Adapter {
                 generic.push(r.config);
             }
         }
-        const problems = [...presetProblems, ...this.validate(zendure, generic)];
+        const observedCfg: ObservedConfig[] = [];
+        for (const o of all.observed.filter(o => o.enabled)) {
+            const { enabled: _enabled, ...c } = o;
+            observedCfg.push({
+                ...c,
+                connectionId: await this.connectionStateOf(c.socId),
+                socScale: await this.sunSpecSocScale(c.socId),
+            });
+        }
+        const problems = [...presetProblems, ...this.validate(zendure, generic, observedCfg)];
         if (problems.length) {
             problems.forEach(p => this.log.error(`Settings: ${p}`));
             this.log.error('Please complete the settings of the instance - the adapter does not control anything yet.');
@@ -1278,9 +1340,20 @@ class BatteryControl extends utils.Adapter {
             }
         }
 
+        const observed = observedCfg.map(
+            o => new ObservedBattery({ ...o, name: this.uniqueName(o.name, keep, used) }, this.cache),
+        );
+        for (const o of observed) {
+            if (!o.measuresPower) {
+                this.log.warn(
+                    `${o.cfg.name}: no power data point - without it the other batteries cannot tell whether it charges or discharges right now. Please add it.`,
+                );
+            }
+        }
         await this.createObjects(
             drivers.map(d => d.name),
             cfg.useEvcc,
+            observed.map(o => o.cfg.name),
         );
         await this.loadSettings();
 
@@ -1297,6 +1370,7 @@ class BatteryControl extends utils.Adapter {
             },
             this.settings,
             (id, val) => this.publish(id, val),
+            new Coordinator(observed),
         );
         await this.publishFailsafe(drivers);
         await this.trackForeignStates(this.controller.stateIds());
@@ -1319,7 +1393,7 @@ class BatteryControl extends utils.Adapter {
         }
 
         this.log.info(
-            `Starting with ${drivers.length} batter${drivers.length === 1 ? 'y' : 'ies'} (${drivers.map(d => d.name).join(', ')}), cycle ${params.intervalMs / 1000} s${cfg.useEvcc ? `, evcc at ${cfg.evccBase}` : ''}.`,
+            `Starting with ${drivers.length} batter${drivers.length === 1 ? 'y' : 'ies'} (${drivers.map(d => d.name).join(', ')})${observed.length ? `, observing ${observed.map(o => o.cfg.name).join(', ')}` : ''}, cycle ${params.intervalMs / 1000} s${cfg.useEvcc ? `, evcc at ${cfg.evccBase}` : ''}.`,
         );
         this.controller.start();
         this.cycleTimer = this.setInterval(() => {
@@ -1387,9 +1461,14 @@ class BatteryControl extends utils.Adapter {
      *
      * @param zendure enabled Zendure devices
      * @param generic enabled generic devices
+     * @param observed enabled batteries that regulate themselves
      * @returns problems found, empty if everything is fine
      */
-    private validate(zendure: ZendureDeviceConfig[], generic: GenericDeviceConfig[]): string[] {
+    private validate(
+        zendure: ZendureDeviceConfig[],
+        generic: GenericDeviceConfig[],
+        observed: ObservedConfig[] = [],
+    ): string[] {
         const p: string[] = [];
         if (!this.config.gridStateId) {
             p.push('no grid meter selected');
@@ -1437,6 +1516,18 @@ class BatteryControl extends utils.Adapter {
                 p.push(`${label}: its setpoint is already used by another battery`);
             }
         });
+        observed.forEach((o, i) => {
+            const label = `observed battery ${i + 1} (${o.name || '?'})`;
+            if (!o.socId) {
+                p.push(`${label}: state of charge state is required`);
+            }
+            if (!(o.chargeFromSoc > o.dischargeAtSoc + o.hysteresis)) {
+                p.push(`${label}: "charge others from" must be higher than "discharge others at" plus the hysteresis`);
+            }
+        });
+        if (observed.length && zendure.length + generic.length === 0) {
+            p.push('a battery that regulates itself needs at least one battery the adapter controls');
+        }
         if (this.config.useEvcc && !this.config.evccBase) {
             p.push('evcc is enabled, but its MQTT folder is missing');
         }
@@ -1480,8 +1571,9 @@ class BatteryControl extends utils.Adapter {
      *
      * @param names device names
      * @param useEvcc whether the evcc states are needed
+     * @param observedNames names of the batteries that regulate themselves
      */
-    private async createObjects(names: string[], useEvcc: boolean): Promise<void> {
+    private async createObjects(names: string[], useEvcc: boolean, observedNames: string[] = []): Promise<void> {
         const channels: [string, Name][] = [
             [
                 'control',
@@ -1558,6 +1650,9 @@ class BatteryControl extends utils.Adapter {
                 native: {},
             });
         }
+        for (const name of observedNames) {
+            await this.extendObject(`devices.${name}`, { type: 'device', common: { name }, native: {} });
+        }
         for (const name of names) {
             await this.extendObject(`devices.${name}`, { type: 'device', common: { name }, native: {} });
             await this.extendObject(`devices.${name}.test`, {
@@ -1587,6 +1682,7 @@ class BatteryControl extends utils.Adapter {
             ...STATUS_STATES,
             ...(useEvcc ? EVCC_STATES : []),
             ...names.flatMap(deviceStates),
+            ...observedNames.flatMap(observedStates),
         ];
         await this.createStates(all);
         // Remove the objects of devices that were deleted in the settings, and the evcc folder without evcc.
@@ -1598,7 +1694,7 @@ class BatteryControl extends utils.Adapter {
             });
             for (const row of existing.rows) {
                 const name = row.id.substring(`${this.namespace}.devices.`.length);
-                if (!name.includes('.') && !names.includes(name)) {
+                if (!name.includes('.') && !names.includes(name) && !observedNames.includes(name)) {
                     await this.removeUnused(`devices.${name}`, `battery "${name}" (no longer in the settings)`);
                 }
             }
@@ -1923,6 +2019,8 @@ class BatteryControl extends utils.Adapter {
         switch (id) {
             case 'control.enabled':
                 return this.settings.enabled;
+            case 'control.externalStop':
+                return this.settings.externalStop === true;
             case 'control.followOptimizer':
                 return this.settings.followOptimizer;
             case 'control.switchThreshold':
@@ -1946,6 +2044,9 @@ class BatteryControl extends utils.Adapter {
             case 'control.enabled':
                 this.settings.enabled = parseSwitch(val);
                 return this.settings.enabled;
+            case 'control.externalStop':
+                this.settings.externalStop = parseSwitch(val);
+                return this.settings.externalStop;
             case 'control.followOptimizer':
                 this.settings.followOptimizer = parseSwitch(val);
                 return this.settings.followOptimizer;
@@ -2162,7 +2263,7 @@ class BatteryControl extends utils.Adapter {
                     result =
                         type === 'zendure'
                             ? await this.zendureDevices()
-                            : type === 'custom'
+                            : type === 'custom' || type === 'observe'
                               ? []
                               : presetChoices(type, await this.findForeignObjectIds(presetPattern(type)));
                     break;
@@ -2281,6 +2382,33 @@ class BatteryControl extends utils.Adapter {
             }
         }
         return out;
+    }
+
+    /**
+     * @param id a foreign state id
+     * @returns info.connection of the adapter instance the state belongs to, "" if it has none
+     */
+    private async connectionStateOf(id: string): Promise<string> {
+        const instance = id.split('.').slice(0, 2).join('.');
+        if (!/^[^.]+\.\d+$/.test(instance)) {
+            return '';
+        }
+        const conn = `${instance}.info.connection`;
+        return (await this.getForeignObjectAsync(conn)) ? conn : '';
+    }
+
+    /**
+     * @param socId state of charge of a battery that regulates itself
+     * @returns factor for a SunSpec register of the modbus adapter (e.g. "…_ChaState" with "…_ChaState_SF" = -2), else 1
+     */
+    private async sunSpecSocScale(socId: string): Promise<number> {
+        const m = /^(modbus\.\d+\..+)\.[^.]*?([A-Za-z][A-Za-z0-9]*)$/.exec(socId);
+        if (!m) {
+            return 1;
+        }
+        const folder = m[1];
+        const values: Values = { ...(await this.findForeignStates(`${folder}.*`)) };
+        return sunSpecScale(values, folder, socId, `${m[2]}_SF`, await this.stateFactors(folder));
     }
 
     /**

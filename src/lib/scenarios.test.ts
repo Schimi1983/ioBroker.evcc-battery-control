@@ -10,6 +10,7 @@ import { BatteryController, type RuntimeSettings } from './controller';
 import type { BatteryDriver } from './drivers/driver';
 import { GenericDriver } from './drivers/generic';
 import { ZendureMqttDriver } from './drivers/zendureMqtt';
+import { Coordinator, ObservedBattery, type ObservedConfig } from './observed';
 import { DEFAULT_PARAMS } from './params';
 import { type ControlIo, StateCache } from './stateCache';
 
@@ -283,6 +284,56 @@ class SimGeneric extends SimDevice {
     }
 }
 
+/**
+ * A house battery on a hybrid inverter (e.g. Fronius GEN24 + BYD): regulates itself to 0 W at its own meter, fast,
+ * and is only read by the adapter.
+ */
+class SimHybrid extends SimDevice {
+    public readonly cfg: ObservedConfig;
+    /** False: the delivering adapter reports a lost connection. */
+    public connected = true;
+
+    /**
+     * @param cache state cache
+     * @param soc start SoC [%]
+     * @param gridW grid power right now (own meter of the inverter)
+     */
+    public constructor(
+        cache: StateCache,
+        soc: number,
+        private readonly gridW: () => number,
+    ) {
+        super(cache, 'byd', soc, 10000, 1000, 3000);
+        this.bmsMinSoc = 7;
+        this.cfg = {
+            name: 'byd',
+            socId: 'modbus.0.byd.soc',
+            powerMode: 'signed',
+            powerId: 'modbus.0.byd.power',
+            powerInvert: false,
+            powerChargeId: '',
+            powerDischargeId: '',
+            chargeFromSoc: 95,
+            dischargeAtSoc: 10,
+            hysteresis: 3,
+            connectionId: 'modbus.0.info.connection',
+        };
+        this.report(Date.now());
+    }
+
+    /** @inheritdoc */
+    protected commandW(): number {
+        return Math.max(-5000, Math.min(5000, this.actualW - this.gridW()));
+    }
+
+    /** @inheritdoc */
+    protected report(t: number): void {
+        this.set(this.cfg.socId, Math.round(this.soc), t);
+        this.set(this.cfg.powerId, Math.round(this.actualW), t);
+        this.set(this.cfg.connectionId, this.connected, t);
+    }
+}
+
 /** Simulation of house, devices, grid meter and optionally evcc. */
 class Site {
     public loadW = 300;
@@ -318,8 +369,14 @@ class Site {
      * @param drivers drivers of the batteries
      * @param evcc with evcc
      * @param params tuning
+     * @param coordinator batteries that regulate themselves
      */
-    public start(drivers: BatteryDriver[], evcc: boolean, params = DEFAULT_PARAMS): void {
+    public start(
+        drivers: BatteryDriver[],
+        evcc: boolean,
+        params = DEFAULT_PARAMS,
+        coordinator = new Coordinator([]),
+    ): void {
         this.evcc = evcc;
         const t = Date.now();
         this.cache.update(GRID, { val: this.gridW(), ts: t, lc: t, ack: true, from: 'sim', q: 0 });
@@ -348,6 +405,7 @@ class Site {
             { gridStateId: GRID, evccBase: evcc ? EVCC : '', evccBatteryIndex: 1, autoTune: false },
             this.settings,
             (id, val) => this.published.set(id, val),
+            coordinator,
         );
         this.controller.start();
     }
@@ -533,6 +591,119 @@ describe('Scenarios (closed loop, all driver types)', () => {
             });
         }
     }
+});
+
+describe('Scenarios (battery that regulates itself + controlled battery)', () => {
+    let clock: sinon.SinonFakeTimers;
+    let site: Site;
+    let z: SimZendure;
+    let byd: SimHybrid;
+    beforeEach(() => (clock = sinon.useFakeTimers({ now: 10_000_000, toFake: ['Date'] })));
+    afterEach(() => clock.restore());
+
+    /**
+     * @param bydSoc start SoC of the house battery
+     * @param evcc with evcc
+     */
+    const setup = (bydSoc: number, evcc = false): void => {
+        site = new Site();
+        z = new SimZendure(site.cache, 'z', 50);
+        byd = new SimHybrid(site.cache, bydSoc, () => site.gridW());
+        site.devices.push(byd, z);
+        site.start(
+            [z.driver(site.io)],
+            evcc,
+            DEFAULT_PARAMS,
+            new Coordinator([new ObservedBattery(byd.cfg, site.cache)]),
+        );
+    };
+    const status = (): string => String(site.published.get('status.info') ?? '');
+
+    it('leaves everything to the house battery in the middle of its range', () => {
+        setup(50);
+        for (const load of [800, -1500, 2500, -300]) {
+            site.loadW = load;
+            site.run(clock, 120);
+            expect(Math.abs(z.actualW), `load ${load}`).to.be.below(30);
+            expect(meanAbs(site.run(clock, 20)), `grid at load ${load}`).to.be.below(60);
+        }
+        expect(status()).to.contain('waiting');
+        expect(site.violations()).to.deep.equal([]);
+    });
+
+    it('charges the surplus once the house battery is full and never takes energy from it', () => {
+        setup(100);
+        site.loadW = -1500;
+        site.run(clock, 240);
+        expect(z.actualW, 'surplus goes into the controlled battery').to.be.above(1200);
+        expect(meanAbs(site.run(clock, 30)), 'grid').to.be.below(80);
+        site.loadW = 1200; // cloud + kettle: the house battery covers it
+        site.run(clock, 180);
+        expect(z.actualW, 'no charging from the house battery').to.be.below(30);
+        expect(z.actualW, 'no discharging either').to.be.above(-30);
+        expect(site.violations()).to.deep.equal([]);
+    });
+
+    it('discharges once the house battery is empty and never pushes energy into it', () => {
+        setup(7);
+        site.loadW = 900;
+        site.run(clock, 240);
+        expect(z.actualW, 'controlled battery covers the load').to.be.below(-700);
+        expect(meanAbs(site.run(clock, 30)), 'grid').to.be.below(80);
+        site.loadW = -1000; // sun comes back: the house battery charges itself
+        site.run(clock, 180);
+        expect(z.actualW, 'no discharging into the house battery').to.be.above(-30);
+        expect(z.actualW, 'no charging before the house battery is full').to.be.below(30);
+        expect(byd.actualW, 'house battery charges').to.be.above(800);
+        expect(site.violations()).to.deep.equal([]);
+    });
+
+    it('sets the controlled battery to 0 W when the house battery values are missing', () => {
+        setup(100);
+        site.loadW = -1500;
+        site.run(clock, 240);
+        expect(z.actualW).to.be.above(1000);
+        byd.connected = false;
+        site.run(clock, 120);
+        expect(Math.abs(z.actualW)).to.be.below(30);
+        expect(status()).to.contain('no current values of byd');
+        byd.connected = true;
+        site.run(clock, 240);
+        expect(z.actualW, 'continues afterwards').to.be.above(1000);
+        expect(site.violations()).to.deep.equal([]);
+    });
+
+    it('stops everything on control.externalStop and continues only after the reset', () => {
+        setup(100);
+        site.loadW = -1500;
+        site.run(clock, 240);
+        expect(z.actualW).to.be.above(1000);
+        site.settings.externalStop = true;
+        site.run(clock, 120);
+        expect(Math.abs(z.actualW)).to.be.below(30);
+        site.run(clock, 300);
+        expect(Math.abs(z.actualW), 'stays stopped').to.be.below(30);
+        site.settings.externalStop = false;
+        site.run(clock, 240);
+        expect(z.actualW).to.be.above(1000);
+        expect(site.violations()).to.deep.equal([]);
+    });
+
+    it('follows evcc grid charging and hold regardless of the house battery', () => {
+        setup(50, true);
+        site.loadW = 500;
+        site.run(clock, 60);
+        site.settings.evccMode = 3; // charge from the grid
+        site.run(clock, 240);
+        expect(z.actualW, 'grid charging').to.be.above(500);
+        site.settings.evccMode = 2; // holddischarge
+        site.run(clock, 180);
+        expect(z.actualW, 'hold: no discharging').to.be.above(-30);
+        site.settings.evccMode = 1;
+        site.run(clock, 180);
+        expect(Math.abs(z.actualW), 'normal: house battery in its range').to.be.below(30);
+        expect(site.violations()).to.deep.equal([]);
+    });
 });
 
 describe('Scenarios (oscillation warning)', () => {

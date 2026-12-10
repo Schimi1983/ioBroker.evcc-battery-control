@@ -293,7 +293,8 @@
                             "md": 6,
                             "lg": 6,
                             "xl": 6,
-                            "tooltip": "help_priority"
+                            "tooltip": "help_priority",
+                            "hidden": "data.type === 'observe'"
                         },
                         {
                             "type": "select",
@@ -322,6 +323,10 @@
                                 {
                                     "label": "opt_typeCustom",
                                     "value": "custom"
+                                },
+                                {
+                                    "label": "opt_typeObserve",
+                                    "value": "observe"
                                 }
                             ],
                             "newLine": true,
@@ -344,7 +349,7 @@
                             ],
                             "freeSolo": true,
                             "default": "",
-                            "hidden": "data.type === 'custom'",
+                            "hidden": "data.type === 'custom' || data.type === 'observe'",
                             "validator": "data.type === 'custom' || (!!data.device && String(data.device).trim().length > 0)",
                             "validatorErrorText": "err_device",
                             "validatorNoSaveOnError": true,
@@ -430,6 +435,21 @@
                             "xl": 12
                         },
                         {
+                            "type": "staticText",
+                            "text": "text_typeObserve",
+                            "newLine": true,
+                            "attr": "_typeObserve",
+                            "style": {
+                                "fontStyle": "italic"
+                            },
+                            "hidden": "data.type !== 'observe'",
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        },
+                        {
                             "type": "text",
                             "attr": "ip",
                             "label": "col_ip",
@@ -453,7 +473,7 @@
                                 "fontWeight": "bold",
                                 "marginTop": 12
                             },
-                            "hidden": "data.type !== 'custom'",
+                            "hidden": "data.type !== 'custom' && data.type !== 'observe'",
                             "xs": 12,
                             "sm": 12,
                             "md": 12,
@@ -472,7 +492,7 @@
                             "lg": 6,
                             "xl": 6,
                             "newLine": true,
-                            "hidden": "data.type !== 'custom'"
+                            "hidden": "data.type !== 'custom' && data.type !== 'observe'"
                         },
                         {
                             "type": "select",
@@ -553,6 +573,30 @@
                             "hidden": "data.type !== 'custom' || data.setpointMode !== 'split'"
                         },
                         {
+                            "type": "select",
+                            "attr": "powerMode",
+                            "label": "label_powerMode",
+                            "help": "help_powerMode",
+                            "default": "signed",
+                            "options": [
+                                {
+                                    "label": "opt_powerSigned",
+                                    "value": "signed"
+                                },
+                                {
+                                    "label": "opt_powerSplit",
+                                    "value": "split"
+                                }
+                            ],
+                            "newLine": true,
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 6,
+                            "lg": 6,
+                            "xl": 6,
+                            "hidden": "data.type !== 'observe'"
+                        },
+                        {
                             "type": "objectId",
                             "attr": "powerId",
                             "label": "col_powerId",
@@ -564,7 +608,7 @@
                             "lg": 6,
                             "xl": 6,
                             "newLine": true,
-                            "hidden": "data.type !== 'custom'",
+                            "hidden": "data.type !== 'custom' && (data.type !== 'observe' || data.powerMode === 'split')",
                             "tooltip": "tip_powerId"
                         },
                         {
@@ -578,7 +622,35 @@
                             "md": 4,
                             "lg": 2,
                             "xl": 2,
-                            "hidden": "data.type !== 'custom'"
+                            "hidden": "data.type !== 'custom' && (data.type !== 'observe' || data.powerMode === 'split')"
+                        },
+                        {
+                            "type": "objectId",
+                            "attr": "powerChargeId",
+                            "label": "col_powerChargeId",
+                            "help": "help_powerChargeId",
+                            "default": "",
+                            "newLine": true,
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 8,
+                            "lg": 6,
+                            "xl": 6,
+                            "hidden": "data.type !== 'observe' || data.powerMode !== 'split'"
+                        },
+                        {
+                            "type": "objectId",
+                            "attr": "powerDischargeId",
+                            "label": "col_powerDischargeId",
+                            "help": "help_powerDischargeId",
+                            "default": "",
+                            "newLine": true,
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 8,
+                            "lg": 6,
+                            "xl": 6,
+                            "hidden": "data.type !== 'observe' || data.powerMode !== 'split'"
                         },
                         {
                             "type": "checkbox",
@@ -666,6 +738,83 @@
                         },
                         {
                             "type": "staticText",
+                            "text": "header_observe",
+                            "newLine": true,
+                            "attr": "_hObserve",
+                            "style": {
+                                "fontWeight": "bold",
+                                "marginTop": 12
+                            },
+                            "hidden": "data.type !== 'observe'",
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        },
+                        {
+                            "type": "staticText",
+                            "text": "text_observeRules",
+                            "newLine": true,
+                            "attr": "_observeText",
+                            "hidden": "data.type !== 'observe'",
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        },
+                        {
+                            "type": "number",
+                            "attr": "chargeFromSoc",
+                            "label": "label_chargeFromSoc",
+                            "help": "help_chargeFromSoc",
+                            "tooltip": "tip_chargeFromSoc",
+                            "default": 95,
+                            "min": 0,
+                            "max": 100,
+                            "newLine": true,
+                            "xs": 6,
+                            "sm": 6,
+                            "md": 3,
+                            "lg": 3,
+                            "xl": 3,
+                            "hidden": "data.type !== 'observe'"
+                        },
+                        {
+                            "type": "number",
+                            "attr": "dischargeAtSoc",
+                            "label": "label_dischargeAtSoc",
+                            "help": "help_dischargeAtSoc",
+                            "tooltip": "tip_dischargeAtSoc",
+                            "default": 10,
+                            "min": 0,
+                            "max": 100,
+                            "xs": 6,
+                            "sm": 6,
+                            "md": 3,
+                            "lg": 3,
+                            "xl": 3,
+                            "hidden": "data.type !== 'observe'"
+                        },
+                        {
+                            "type": "number",
+                            "attr": "hysteresis",
+                            "label": "label_hysteresis",
+                            "help": "help_hysteresis",
+                            "tooltip": "tip_hysteresis",
+                            "default": 3,
+                            "min": 0,
+                            "max": 100,
+                            "xs": 6,
+                            "sm": 6,
+                            "md": 3,
+                            "lg": 3,
+                            "xl": 3,
+                            "hidden": "data.type !== 'observe'"
+                        },
+                        {
+                            "type": "staticText",
                             "text": "header_power",
                             "newLine": true,
                             "attr": "_hPower",
@@ -677,7 +826,8 @@
                             "sm": 12,
                             "md": 12,
                             "lg": 12,
-                            "xl": 12
+                            "xl": 12,
+                            "hidden": "data.type === 'observe'"
                         },
                         {
                             "type": "number",
@@ -695,7 +845,8 @@
                             "sm": 6,
                             "md": 3,
                             "lg": 3,
-                            "xl": 3
+                            "xl": 3,
+                            "hidden": "data.type === 'observe'"
                         },
                         {
                             "type": "number",
@@ -712,7 +863,8 @@
                             "sm": 6,
                             "md": 3,
                             "lg": 3,
-                            "xl": 3
+                            "xl": 3,
+                            "hidden": "data.type === 'observe'"
                         },
                         {
                             "type": "text",
@@ -724,7 +876,8 @@
                             "md": 3,
                             "lg": 3,
                             "xl": 3,
-                            "tooltip": "tip_capacity"
+                            "tooltip": "tip_capacity",
+                            "hidden": "data.type === 'observe'"
                         },
                         {
                             "type": "select",
@@ -745,7 +898,8 @@
                             "sm": 6,
                             "md": 3,
                             "lg": 3,
-                            "xl": 3
+                            "xl": 3,
+                            "hidden": "data.type === 'observe'"
                         },
                         {
                             "type": "number",
@@ -759,7 +913,7 @@
                             "md": 3,
                             "lg": 3,
                             "xl": 3,
-                            "hidden": "data.type === 'zendure'",
+                            "hidden": "data.type === 'zendure' || data.type === 'observe'",
                             "help": "help_minSoc",
                             "tooltip": "tip_minSoc",
                             "newLine": true
@@ -776,7 +930,7 @@
                             "md": 3,
                             "lg": 3,
                             "xl": 3,
-                            "hidden": "data.type === 'zendure'",
+                            "hidden": "data.type === 'zendure' || data.type === 'observe'",
                             "help": "help_maxSoc"
                         },
                         {
@@ -788,7 +942,7 @@
                                 "fontWeight": "bold",
                                 "marginTop": 12
                             },
-                            "hidden": "data.type === 'zendure'",
+                            "hidden": "data.type === 'zendure' || data.type === 'observe'",
                             "xs": 12,
                             "sm": 12,
                             "md": 12,
@@ -800,7 +954,7 @@
                             "text": "text_test",
                             "newLine": true,
                             "attr": "_testText",
-                            "hidden": "data.type === 'zendure'",
+                            "hidden": "data.type === 'zendure' || data.type === 'observe'",
                             "xs": 12,
                             "sm": 12,
                             "md": 12,
@@ -833,7 +987,7 @@
                             "md": 4,
                             "lg": 4,
                             "xl": 4,
-                            "hidden": "data.type === 'zendure'"
+                            "hidden": "data.type === 'zendure' || data.type === 'observe'"
                         },
                         {
                             "type": "sendTo",
@@ -861,7 +1015,7 @@
                             "md": 4,
                             "lg": 4,
                             "xl": 4,
-                            "hidden": "data.type === 'zendure'"
+                            "hidden": "data.type === 'zendure' || data.type === 'observe'"
                         }
                     ]
                 }

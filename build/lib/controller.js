@@ -25,6 +25,7 @@ var import_controlMonitor = require("./controlMonitor");
 var import_distributor = require("./distributor");
 var import_gridWatchdog = require("./gridWatchdog");
 var import_modeSelector = require("./modeSelector");
+var import_observed = require("./observed");
 var import_piController = require("./piController");
 var import_selfTest = require("./selfTest");
 var import_types = require("./types");
@@ -37,12 +38,14 @@ class BatteryController {
    * @param sources input states
    * @param settings runtime settings (read each cycle)
    * @param publish writes own states
+   * @param coordinator batteries that regulate themselves and gate the controlled ones
    */
-  constructor(drivers, io, params, sources, settings, publish) {
+  constructor(drivers, io, params, sources, settings, publish, coordinator = new import_observed.Coordinator([])) {
     this.drivers = drivers;
     this.io = io;
     this.settings = settings;
     this.publish = publish;
+    this.coordinator = coordinator;
     const evcc = sources.evccBase;
     this.ids = {
       grid: sources.gridStateId,
@@ -115,7 +118,7 @@ class BatteryController {
         `${this.ids.suggestion}.grid`
       );
     }
-    return [...own, ...this.drivers.flatMap((d) => d.stateIds())];
+    return [...own, ...this.drivers.flatMap((d) => d.stateIds()), ...this.coordinator.stateIds()];
   }
   /** @returns the id of the suggestion action (a change triggers a cycle right away), "" without evcc */
   get suggestionActionId() {
@@ -227,20 +230,33 @@ class BatteryController {
       }
       const status = this.drivers.map((d) => d.status());
       this.reportDevices(status, now);
-      if (!this.settings.enabled) {
+      const gate = this.coordinator.update();
+      this.reportObserved();
+      const stopped = !this.settings.enabled || this.settings.externalStop === true;
+      if (stopped) {
         if (this.test) {
           this.test.run.abort("control was switched off");
           this.finishSelfTest();
         }
         this.testRequest = "";
+        const external = this.settings.enabled;
         if (!this.wasDisabled) {
           this.wasDisabled = true;
           this.drivers.forEach((d) => d.zero());
           this.lastAppliedW = 0;
-          this.io.log.info("Control switched off - all batteries set to 0 W.");
+          this.io.log.info(
+            external ? "Stopped by an external watchdog (control.externalStop) - all batteries set to 0 W until it is reset." : "Control switched off - all batteries set to 0 W."
+          );
         }
         this.oscillation.reset();
-        this.publishStatus("", "off", "Control switched off", 0, 0, 0);
+        this.publishStatus(
+          "",
+          "off",
+          external ? "Stopped by an external watchdog (control.externalStop = true)" : "Control switched off",
+          0,
+          0,
+          0
+        );
         return;
       }
       if (this.wasDisabled) {
@@ -250,8 +266,8 @@ class BatteryController {
         this.io.log.info("Control switched on.");
       }
       const target = this.determineTarget();
-      const canCharge = status.reduce((s, z) => s + z.canChargeW, 0);
-      const canDischarge = status.reduce((s, z) => s + z.canDischargeW, 0);
+      const canCharge = gate.charge || target.minChargeW > 0 ? status.reduce((s, z) => s + z.canChargeW, 0) : 0;
+      const canDischarge = gate.discharge || target.minDischargeW > 0 ? status.reduce((s, z) => s + z.canDischargeW, 0) : 0;
       this.logStatusChange(target);
       const grid = this.gridSign * this.io.cache.num(this.ids.grid, NaN);
       this.publish("status.grid", Number.isFinite(grid) ? Math.round(grid) : null);
@@ -287,23 +303,25 @@ class BatteryController {
         return;
       }
       this.applyPlanFollowing(target, grid);
+      const info = gate.note ? `${target.info} | ${gate.note}` : target.info;
       const maxCharge = Math.min(target.maxChargeW, canCharge);
       const maxDischarge = Math.min(target.maxDischargeW, canDischarge);
       const floorCharge = Math.min(target.minChargeW, maxCharge);
       const floorDischarge = Math.min(target.minDischargeW, maxDischarge);
       const fixedNow = floorCharge > 0 || floorDischarge > 0;
+      const gridCtl = fixedNow ? grid : grid + gate.gridCorrectionW;
       if (this.fixedBefore && !fixedNow) {
-        const start = Math.max(-maxDischarge, Math.min(maxCharge, this.lastAppliedW - grid));
+        const start = Math.max(-maxDischarge, Math.min(maxCharge, this.lastAppliedW - gridCtl));
         this.pi.preload(start);
         this.holdStepW = Math.abs(this.lastAppliedW - start);
-        this.holdGridW = grid;
+        this.holdGridW = gridCtl;
         this.holdUntil = this.holdStepW >= 100 ? now + this.params.transitionMaxMs : 0;
         this.io.log.debug(
           "transition",
           `End of fixed target: battery before ${Math.round(this.lastAppliedW)}W, grid ${grid}W -> start ${Math.round(start)}W`
         );
       }
-      const hold = !fixedNow && now < this.holdUntil && Math.abs(grid - this.holdGridW) < this.params.transitionShare * this.holdStepW;
+      const hold = !fixedNow && now < this.holdUntil && Math.abs(gridCtl - this.holdGridW) < this.params.transitionShare * this.holdStepW;
       if (!hold) {
         this.holdUntil = 0;
       }
@@ -311,7 +329,7 @@ class BatteryController {
       const dtS = (this.lastCycleMs > 0 ? Math.max(0, Math.min(interval, now - this.lastCycleMs)) : interval) / 1e3;
       this.lastCycleMs = now;
       const r = this.pi.step(
-        grid,
+        gridCtl,
         dtS,
         {
           maxChargeW: maxCharge,
@@ -332,7 +350,7 @@ class BatteryController {
       if (applied.blocked) {
         this.pi.preload(applied.sum);
       }
-      this.publishStatus(target.source, target.mode, target.info, applied.sum, maxCharge, maxDischarge);
+      this.publishStatus(target.source, target.mode, info, applied.sum, maxCharge, maxDischarge);
       this.lastControlMs = now;
     } catch (e) {
       this.io.log.warn("cycle", `Error in the control cycle: ${e instanceof Error ? e.message : String(e)}`);
@@ -676,6 +694,15 @@ class BatteryController {
     this.publish("status.chargeLimit", Math.round(maxCharge));
     this.publish("status.dischargeLimit", Math.round(maxDischarge));
   }
+  /** Shows the values of the batteries that regulate themselves below devices.<name>. */
+  reportObserved() {
+    for (const r of this.coordinator.readings()) {
+      const b = `devices.${r.name}`;
+      this.publish(`${b}.status`, r.online ? "regulates itself" : "offline");
+      this.publish(`${b}.soc`, Number.isFinite(r.soc) ? Math.round(r.soc) : null);
+      this.publish(`${b}.power`, Number.isFinite(r.powerW) ? Math.round(r.powerW) : null);
+    }
+  }
   /**
    * Requests a self test of a device; it starts with the next cycle if the conditions are met.
    *
@@ -751,6 +778,9 @@ class BatteryController {
     }
     if (target.mode !== "normal" || target.minChargeW > 0 || target.minDischargeW > 0) {
       return refuse("evcc requested a fixed battery mode");
+    }
+    if (this.coordinator.active) {
+      return refuse("a battery that regulates itself is configured");
     }
     const run = new import_selfTest.SelfTest(Date.now(), s.canChargeW, s.canDischargeW);
     if (run.isDone) {

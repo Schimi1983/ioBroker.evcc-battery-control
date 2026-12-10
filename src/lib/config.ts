@@ -1,4 +1,5 @@
 import type { CapacityUnit } from './capacity';
+import { OBSERVED_DEFAULTS, type ObservedConfig } from './observed';
 import { PRESETS, type PresetId } from './presets';
 
 /**
@@ -85,7 +86,7 @@ export function normPriority(p: unknown): number {
  * How a battery is connected: a Zendure device on local MQTT, a template for another adapter (see presets.ts) or
  * data points chosen by the user.
  */
-export type BatteryType = 'zendure' | PresetId | 'custom';
+export type BatteryType = 'zendure' | PresetId | 'custom' | 'observe';
 
 /**
  * One battery of the settings page (tab "Batteries"). Since 0.5.0 all batteries share this list; the fields of
@@ -97,6 +98,14 @@ export interface BatteryConfig extends Omit<GenericDeviceConfig, 'preset' | 'pre
     device: string;
     /** Zendure only: IP address for the local REST interface (optional). */
     ip: string;
+    /** Observe only: measured power as one signed state or as separate charge / discharge states. */
+    powerMode?: 'signed' | 'split';
+    powerChargeId?: string;
+    powerDischargeId?: string;
+    /** Observe only: thresholds for the batteries the adapter controls, see ObservedConfig. */
+    chargeFromSoc?: number;
+    dischargeAtSoc?: number;
+    hysteresis?: number;
 }
 
 /**
@@ -104,7 +113,7 @@ export interface BatteryConfig extends Omit<GenericDeviceConfig, 'preset' | 'pre
  * @returns a valid battery type, "custom" for anything unknown
  */
 export function asBatteryType(t: unknown): BatteryType {
-    return t === 'zendure' || PRESETS.includes(t as PresetId) ? (t as BatteryType) : 'custom';
+    return t === 'zendure' || t === 'observe' || PRESETS.includes(t as PresetId) ? (t as BatteryType) : 'custom';
 }
 
 /** Values of a new entry for the fields the old lists did not have. */
@@ -184,12 +193,31 @@ export function migrateBatteries(
 export function splitBatteries(list: BatteryConfig[] | undefined): {
     zendure: ZendureDeviceConfig[];
     generic: GenericDeviceConfig[];
+    observed: (ObservedConfig & { enabled: boolean })[];
 } {
     const zendure: ZendureDeviceConfig[] = [];
     const generic: GenericDeviceConfig[] = [];
+    const observed: (ObservedConfig & { enabled: boolean })[] = [];
+    const num = (v: unknown, def: number): number =>
+        v === '' || v === null || v === undefined || !Number.isFinite(Number(v)) ? def : Number(v);
     for (const b of list ?? []) {
         const type = asBatteryType(b.type);
-        if (type === 'zendure') {
+        if (type === 'observe') {
+            observed.push({
+                enabled: b.enabled !== false,
+                name: b.name,
+                socId: (b.socId ?? '').trim(),
+                powerMode: b.powerMode === 'split' ? 'split' : 'signed',
+                powerId: (b.powerId ?? '').trim(),
+                powerInvert: b.powerInvert === true,
+                powerChargeId: (b.powerChargeId ?? '').trim(),
+                powerDischargeId: (b.powerDischargeId ?? '').trim(),
+                chargeFromSoc: num(b.chargeFromSoc, OBSERVED_DEFAULTS.chargeFromSoc),
+                dischargeAtSoc: num(b.dischargeAtSoc, OBSERVED_DEFAULTS.dischargeAtSoc),
+                hysteresis: Math.max(0, num(b.hysteresis, OBSERVED_DEFAULTS.hysteresis)),
+                connectionId: '',
+            });
+        } else if (type === 'zendure') {
             zendure.push({
                 enabled: b.enabled !== false,
                 name: b.name,
@@ -213,5 +241,5 @@ export function splitBatteries(list: BatteryConfig[] | undefined): {
             });
         }
     }
-    return { zendure, generic };
+    return { zendure, generic, observed };
 }

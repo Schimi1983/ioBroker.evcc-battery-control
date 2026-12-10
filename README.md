@@ -50,6 +50,7 @@ One entry per battery – create it with **+**:
    | Victron GX via adapter **victron-gx** | the device from the list; ESS mode 3 (external control), "Modbus control" on in victron-gx; single-phase systems |
    | Fronius GEN24 via the **modbus** adapter | the device from the list; storage control enabled, Fronius GEN24 template of the modbus adapter, `StorCtl_Mod` = 3; evcc must not control this battery. The SunSpec scale factors (`…_SF` registers) are applied automatically if they are polled, so no factor needs to be entered in the modbus adapter |
    | Other – choose data points yourself | the data points, see [Own data points](#own-data-points) |
+   | Regulates itself (only observe) | a battery that its own inverter already controls, e.g. Fronius GEN24 with BYD controlled by evcc; see [Battery that regulates itself](#battery-that-regulates-itself) |
 
    With a device from a list, data points, sign and units are filled in for you. The adapter templates are marked *untested* until a user with the device has confirmed them.
 3. **Power and capacity:** maximum charge/discharge power (Zendure: 0 = what the device can do), **capacity** (usable, e.g. `8.04` kWh – comma or point), and for all except Zendure **min./max. charge** in %.
@@ -79,6 +80,25 @@ One entry per battery – create it with **+**:
 
 **Test the direction** before the first start (all types except Zendure): switch the control off (`control.enabled` = false) and press **Test: charge 100 W** / **Test: discharge 100 W**. The battery runs at 100 W for 30 s and goes back to 0 W; the adapter tells you whether it went the right way or whether you have to tick "Invert". Saving is not needed for this.
 
+#### Battery that regulates itself
+
+For a house battery that already has its own control (e.g. a BYD on a Fronius GEN24, or a battery that evcc controls directly) next to a battery the adapter controls (e.g. a Zendure). The adapter **never writes** to this battery – it only reads it and decides when the other batteries may work:
+
+- The other batteries **charge** only when this battery is (nearly) full – **Others charge from** (default 95 %).
+- They **discharge** only when this battery is (nearly) empty – **Others discharge at** (default 10 %). Enter the minimum charge set in its inverter, or a little above it.
+- **Hysteresis** (default 3 %) keeps them from switching on and off all the time around these values.
+- Between these values the house battery does everything on its own and the other batteries stay at 0 W.
+- Energy is never moved from one battery into the other: while this battery discharges, the others do not charge, and vice versa. For this, enter its **measured power** (one value +/− or one value each for charging and discharging).
+- If its values are missing or its adapter loses the connection, the other batteries go to 0 W.
+- A fixed evcc mode (charge from the grid, hold …) applies to the other batteries in any case.
+
+| Field | What to enter |
+|---|---|
+| State of charge | its charge level in %. With the modbus adapter and a Fronius GEN24 (`ChaState`) the scale factor `ChaState_SF` is applied automatically if it is polled |
+| Measured power | + charge / − discharge (tick "Invert" if it is the other way round), or one value each for charging and discharging |
+
+Needs at least one battery that the adapter controls. The self test is not possible while such a battery is set up, and the test buttons do not exist for it.
+
 ### 3. evcc (optional)
 
 Tick **Use evcc** and choose evcc and its battery from the lists. What evcc needs is described under [evcc](#evcc).
@@ -95,6 +115,7 @@ All values are in the object tree under `evcc-battery-control.0`:
 |---|---|
 | `control.enabled` | switch the control on/off. Off = all batteries go to 0 W |
 | `control.followOptimizer` | follow the suggestions of the evcc optimizer (off = only zero feed-in) |
+| `control.externalStop` | set to `true` by an [external watchdog](#external-watchdog-optional): all batteries go to 0 W and stay there until you set it back to `false` (also after a restart) |
 | `control.switchThreshold` | minimum power per battery for a switch between charging and discharging (protects the relay), default 100 W |
 | `status.info` | what the control does right now, in plain text |
 | `status.power` | power of all batteries together (+ charging / − discharging) |
@@ -124,6 +145,8 @@ If ioBroker crashes hard or the network fails, the adapter can no longer set the
 
 - `info.heartbeat`: time of the last control cycle (ms since 1970), updated about every 10 s while the adapter controls the batteries.
 - `info.failsafe`: the MQTT messages that set **every** battery to 0 W (`mqtt`), plus the batteries that cannot be reached via MQTT (`other`, with `revertsByItself` = the device falls back to its own control after a timeout, e.g. Fronius GEN24). It is built from all configured batteries, so new batteries are included automatically.
+
+The watchdog can also publish `true` to `control/externalStop` (let your MQTT adapter subscribe it): the adapter then keeps all batteries at 0 W, even after ioBroker comes back, until you set the state back to `false`.
 
 Only batteries whose setpoints belong to an MQTT adapter instance (e.g. Zendure) can be reached; batteries of other adapters (Modbus, victron-gx …) need their own protection. Example (bash with mosquitto-clients and jq; the topic prefix depends on your MQTT adapter, the clocks of both servers must be in sync):
 
@@ -198,6 +221,8 @@ meters:
     batterymodes: [normal, hold, charge, holdcharge, discharge]
 ```
 
+A [battery that regulates itself](#battery-that-regulates-itself) is not part of this battery: evcc reads it itself (e.g. a Fronius GEN24 with BYD as its own meter), so nothing is counted twice and evcc keeps controlling it as before.
+
 The topics depend on the settings of your MQTT adapter. `batterymodes` tells evcc which modes the battery offers (needed for an MQTT battery mode, see the [evcc documentation](https://docs.evcc.io/en/user-defined-devices)). Remove `discharge` if your device must not feed into the grid.
 
 Further values for evcc: `evcc.maxChargePower`, `evcc.maxDischargePower`, `evcc.minSoc`, `evcc.maxSoc`, `evcc.pvPower`.
@@ -237,6 +262,11 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) New device type "Regulates itself (only observe)" for a house battery with its own control (e.g. Fronius GEN24 with BYD controlled by evcc): the other batteries charge only when it is full and discharge only when it is empty, with hysteresis, and never move energy between the batteries. It is not part of the evcc battery of the adapter, so nothing is counted twice ([#2](https://github.com/Schimi1983/ioBroker.evcc-battery-control/issues/2)).
+- (Schimi1983) New state `control.externalStop`: an external watchdog can stop all batteries until the state is reset.
+
 ### 0.5.4 (2026-12-10)
 
 - (Schimi1983) Fixed: Fronius GEN24 template ignored the SunSpec scale factors - with the raw modbus values (e.g. `ChaState` 790 = 7.9 %, `InWRte` 10000 = 100 %) the state of charge and the setpoints were wrong by a factor of 100. The `…_SF` registers are now applied unless a factor is already entered in the modbus adapter.

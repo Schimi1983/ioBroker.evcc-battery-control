@@ -134,7 +134,7 @@ function register(values: Values, folder: string, name: string): string | undefi
  * @param factors factor the modbus adapter applies per state id (native.factor), missing = 1
  * @returns multiplier from the state's value to the real value
  */
-function sunSpecScale(
+export function sunSpecScale(
     values: Values,
     folder: string,
     id: string,
