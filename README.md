@@ -262,7 +262,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.6.1 (2026-12-10)
 
 - (Schimi1983) Settings of a battery that regulates itself: own switch "Take this battery into account" instead of "Control this battery", and the hint about the self test now names the correct tab ("Expert").
 
@@ -284,10 +284,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 
 - (Schimi1983) External watchdog: `info.heartbeat` (time of the last control cycle) and `info.failsafe` (MQTT messages that set every battery to 0 W, built from all battery types), with an example in the README.
 - (Schimi1983) Fronius GEN24 template: warning when the revert timeout `InOutWRte_RvrtTms` is 0.
-
-### 0.5.1 (2026-12-08)
-
-- (Schimi1983) Fixed: batteries with separate charge and discharge setpoints and regular re-write (e.g. Fronius GEN24 template) briefly stopped every 30 s.
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
