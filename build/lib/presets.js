@@ -73,7 +73,16 @@ function register(values, folder, name) {
     (id) => id.startsWith(prefix) && !id.slice(prefix.length).includes(".") && id.endsWith(`_${name}`)
   );
 }
-function resolvePreset(preset, device, values) {
+function sunSpecScale(values, folder, id, sfName, factors) {
+  var _a, _b;
+  if (((_a = factors[id]) != null ? _a : 1) !== 1) {
+    return 1;
+  }
+  const sfId = register(values, folder, sfName);
+  const sf = sfId ? Number((_b = values[sfId]) == null ? void 0 : _b.val) : NaN;
+  return Number.isInteger(sf) && sf !== 0 && Math.abs(sf) <= 10 ? 10 ** sf : 1;
+}
+function resolvePreset(preset, device, values, factors = {}) {
   var _a, _b, _c, _d;
   const warnings = [];
   const has = (id) => !!id && id in values;
@@ -157,7 +166,9 @@ function resolvePreset(preset, device, values) {
       if (missing.length || !inW || !outW || !soc || !max) {
         return { error: `${device}: register(s) ${missing.join(", ")} not found`, warnings };
       }
-      const refW = Number((_b = values[max]) == null ? void 0 : _b.val);
+      const socScale = sunSpecScale(values, device, soc, "ChaState_SF", factors);
+      const setpointScale = sunSpecScale(values, device, inW, "InOutWRte_SF", factors);
+      const refW = Number((_b = values[max]) == null ? void 0 : _b.val) * sunSpecScale(values, device, max, "WChaMax_SF", factors);
       if (!(refW > 0)) {
         return { error: `${max} has no valid value (maximum charge power)`, warnings };
       }
@@ -189,7 +200,9 @@ function resolvePreset(preset, device, values) {
           setpointRefW: refW,
           // Shorter than a typical revert timeout; the limits fall back on their own if the adapter stops.
           rewriteSec: 30,
-          safeSwitch: false
+          safeSwitch: false,
+          socScale,
+          setpointScale
         },
         warnings
       };

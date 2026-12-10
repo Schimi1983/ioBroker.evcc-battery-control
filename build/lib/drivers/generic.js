@@ -71,14 +71,24 @@ class GenericDriver {
    * @returns the value to write: watts, or percent of refW (0.1 % steps) for e.g. SunSpec InWRte/OutWRte
    */
   toDevice(w) {
+    const scale = this.setpointScale;
+    if (scale !== 1) {
+      return Math.round((this.refW ? w / this.refW * 100 : w) / scale);
+    }
     return this.refW ? Math.round(w / this.refW * 1e3) / 10 : w;
+  }
+  /** Factor from the setpoint state's raw value to percent or watts (1 unless a preset found a scale factor). */
+  get setpointScale() {
+    const s = Number(this.cfg.setpointScale);
+    return s > 0 ? s : 1;
   }
   /**
    * @param v value as read from the setpoint state
    * @returns power [W] (rounded)
    */
   fromDevice(v) {
-    return this.refW ? Math.round(v / 100 * this.refW) : v;
+    const u = v * this.setpointScale;
+    return this.refW ? Math.round(u / 100 * this.refW) : u;
   }
   /**
    * Writes a setpoint state in device units.
@@ -121,7 +131,7 @@ class GenericDriver {
   /** @inheritdoc */
   status() {
     const c = this.io.cache;
-    const soc = c.num(this.cfg.socId, NaN);
+    const soc = c.num(this.cfg.socId, NaN) * (Number(this.cfg.socScale) > 0 ? Number(this.cfg.socScale) : 1);
     const now = Date.now();
     if (this.appliedW === 0) {
       this.activeSince = 0;

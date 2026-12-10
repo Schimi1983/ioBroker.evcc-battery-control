@@ -25,6 +25,7 @@ var import_promises = require("node:timers/promises");
 var utils = __toESM(require("@iobroker/adapter-core"));
 var import_capacity = require("./lib/capacity");
 var import_failsafe = require("./lib/failsafe");
+var import_objectNames = require("./lib/objectNames");
 var import_config = require("./lib/config");
 var import_controlStates = require("./lib/controlStates");
 var import_presets = require("./lib/presets");
@@ -1155,6 +1156,7 @@ class BatteryControl extends utils.Adapter {
       write: (id, val) => this.writeForeign(id, val)
     };
     const used = /* @__PURE__ */ new Set();
+    const keep = await this.existingDevices();
     const gridStandard = Math.min(9, Math.max(0, Math.round(Number(cfg.zendureGridStandard) || 0)));
     const step = (v, def) => {
       const n = Math.round(Number(v));
@@ -1167,7 +1169,7 @@ class BatteryControl extends utils.Adapter {
     };
     this.zendureDrivers = [];
     for (const d of zendure) {
-      const c = { ...d, name: this.uniqueName(d.name, used) };
+      const c = { ...d, name: this.uniqueName(d.name, keep, used) };
       const t = (0, import_zendureIot.iotTopics)(d.mqttBase, d.deviceId);
       const local = t ? await this.getForeignObjectAsync((0, import_zendureIot.reportStateId)(t)) : null;
       this.zendureDrivers.push(
@@ -1195,7 +1197,7 @@ class BatteryControl extends utils.Adapter {
     }
     const drivers = [
       ...this.zendureDrivers,
-      ...generic.map((d) => new import_generic.GenericDriver({ ...d, name: this.uniqueName(d.name, used) }, io, params))
+      ...generic.map((d) => new import_generic.GenericDriver({ ...d, name: this.uniqueName(d.name, keep, used) }, io, params))
     ];
     for (const d of drivers) {
       const problem = (0, import_capacity.capacityProblem)(d.capacityWh);
@@ -1358,17 +1360,32 @@ class BatteryControl extends utils.Adapter {
   }
   /**
    * @param raw configured name
+   * @param keep id parts of the batteries that already exist in the object tree
    * @param used names already given
    * @returns a name usable as object id, unique within this instance
    */
-  uniqueName(raw, used) {
-    const base = (raw || "battery").trim().replace(this.FORBIDDEN_CHARS, "_").replace(/[\s.]+/g, "_") || "battery";
-    let name = base;
-    for (let n = 2; used.has(name.toLowerCase()); n++) {
-      name = `${base}_${n}`;
+  uniqueName(raw, keep, used) {
+    return (0, import_objectNames.chooseDeviceIdName)(raw, this.FORBIDDEN_CHARS, keep, used);
+  }
+  /**
+   * @returns id parts of the batteries that already exist in the object tree (devices.<name>)
+   */
+  async existingDevices() {
+    const prefix = `${this.namespace}.devices.`;
+    const keep = /* @__PURE__ */ new Set();
+    for (const type of ["device", "channel"]) {
+      const rows = await this.getObjectViewAsync("system", type, {
+        startkey: prefix,
+        endkey: `${prefix}\u9999`
+      });
+      for (const row of rows.rows) {
+        const name = row.id.substring(prefix.length);
+        if (!name.includes(".")) {
+          keep.add(name);
+        }
+      }
     }
-    used.add(name.toLowerCase());
-    return name;
+    return keep;
   }
   /**
    * Creates the own objects and removes those of devices that are no longer configured.
@@ -2122,6 +2139,22 @@ class BatteryControl extends utils.Adapter {
     return values;
   }
   /**
+   * @param device base id of a preset device
+   * @returns the factor the device's adapter applies per state (modbus: native.factor), only where it is not 1
+   */
+  async stateFactors(device) {
+    var _a;
+    const objs = await this.getForeignObjectsAsync(`${device}.*`, "state");
+    const out = {};
+    for (const [id, o] of Object.entries(objs)) {
+      const f = Number((_a = o == null ? void 0 : o.native) == null ? void 0 : _a.factor);
+      if (Number.isFinite(f) && f !== 0 && f !== 1) {
+        out[id] = f;
+      }
+    }
+    return out;
+  }
+  /**
    * Fills the settings of a battery from its preset (if one is chosen).
    *
    * @param d battery settings as saved
@@ -2137,7 +2170,12 @@ class BatteryControl extends utils.Adapter {
     if (!device) {
       return { config: d, error: "no device chosen for the template", warnings: [] };
     }
-    const r = (0, import_presets.resolvePreset)(preset, device, await this.presetValues(preset, device));
+    const r = (0, import_presets.resolvePreset)(
+      preset,
+      device,
+      await this.presetValues(preset, device),
+      await this.stateFactors(device)
+    );
     return r.settings ? { config: { ...d, ...r.settings }, warnings: r.warnings } : { config: d, error: r.error, warnings: r.warnings };
   }
   /**

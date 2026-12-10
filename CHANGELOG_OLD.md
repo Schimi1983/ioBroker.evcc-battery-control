@@ -20,6 +20,16 @@
 ### 0.0.1 (2026-12-01)
 
 - (Schimi1983) initial release
+## 0.4.1 (2026-12-07)
+
+- (Schimi1983) Zendure own broker: every message of the device is processed - the answer to "get all values" comes as several messages at once and only the last one was read, so devices (e.g. Hyper 2000) could stay yellow.
+- (Schimi1983) Settings: a red note shows when the instance is not running - the device list and "Find grid meter" need the running instance.
+- (Schimi1983) Zendure own broker: warning when the device reports, but does not answer the requests of the adapter (commands do not reach it).
+- (Schimi1983) Settings: the checkbox "Active" is now "Control this battery" at the top of each battery (it looked like it belonged to the IP address); if all batteries are switched off, the log names them instead of "no battery configured".
+- (Schimi1983) Debug log for the Zendure device search (count and duration).
+- (Schimi1983) Adapter description: batteries of any make, evcc optional.
+- (Schimi1983) Zendure: devices without the local interface (HTTP 404 on the IP address) get a clear hint to leave the IP empty.
+
 ## 0.4.0 (2026-12-06)
 
 - (Schimi1983) Settings: the new button **Find grid meter** enters a Tibber Pulse (local), smart meter reading head or Shelly 3EM; an empty grid field and evcc instance are filled in when only one is found.
