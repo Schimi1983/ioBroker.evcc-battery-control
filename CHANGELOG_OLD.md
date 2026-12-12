@@ -20,6 +20,11 @@
 ### 0.0.1 (2026-12-01)
 
 - (Schimi1983) initial release
+## 0.5.2 (2026-12-08)
+
+- (Schimi1983) External watchdog: `info.heartbeat` (time of the last control cycle) and `info.failsafe` (MQTT messages that set every battery to 0 W, built from all battery types), with an example in the README.
+- (Schimi1983) Fronius GEN24 template: warning when the revert timeout `InOutWRte_RvrtTms` is 0.
+
 ## 0.5.1 (2026-12-08)
 
 - (Schimi1983) Fixed: batteries with separate charge and discharge setpoints and regular re-write (e.g. Fronius GEN24 template) briefly stopped every 30 s.
