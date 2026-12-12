@@ -139,7 +139,7 @@
     "opt_typeZendure": "Zendure (lokales MQTT oder eigener Broker)",
     "opt_typeCustom": "Andere – Datenpunkte selbst wählen",
     "help_device": "Aus der Liste wählen",
-    "text_typeZendure": "In der Zendure-App die lokale MQTT-Verbindung einschalten und auf den MQTT-Adapter in ioBroker zeigen lassen (z. B. SolarFlow 2400 AC, 800 Pro, Hyper 2000). Keine Cloud und kein Zendure-Konto nötig. Gerät auf einen eigenen Broker umgestellt (Weg von maxclaudi)? Es erscheint in der Liste als „own broker“ – dann im Reiter Experte das Land einstellen.",
+    "text_typeZendure": "• In der Zendure-App die lokale MQTT-Verbindung einschalten und auf den MQTT-Adapter in ioBroker zeigen lassen (z. B. SolarFlow 2400 AC, 800 Pro, Hyper 2000).<br/>• Alternativ: Gerät auf einen eigenen Broker umgestellt (<a href=\"https://forum.iobroker.net/topic/82263\" target=\"_blank\">Weg von maxclaudi</a>)? Es erscheint in der Liste als „own broker“ – dann im Reiter Experte das Land einstellen.",
     "text_typeCustom": "Für jeden anderen Akku, dessen Leistung sich in ioBroker einstellen lässt. Du brauchst seinen Ladestand und entweder einen Sollwert (+ Laden / − Entladen) oder je einen Datenpunkt für Lade- und Entladeleistung.",
     "help_ip": "Empfohlen, z. B. 192.168.1.50",
     "header_dataPoints": "Datenpunkte",

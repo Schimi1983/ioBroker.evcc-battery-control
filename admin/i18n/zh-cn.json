@@ -139,7 +139,7 @@
     "opt_typeZendure": "Zendure（本地 MQTT 或自建代理）",
     "opt_typeCustom": "其他——自行选择数据点",
     "help_device": "从列表中选择",
-    "text_typeZendure": "在 Zendure App 中开启本地 MQTT 连接，并指向 ioBroker 中的 MQTT 适配器（例如 SolarFlow 2400 AC、800 Pro、Hyper 2000）。无需云端和 Zendure 账户。设备已切换到自建代理（maxclaudi 的方法）？它会在列表中显示为“own broker”——然后在“专家”选项卡中设置国家。",
+    "text_typeZendure": "• 在 Zendure App 中开启本地 MQTT 连接，并指向 ioBroker 中的 MQTT 适配器（例如 SolarFlow 2400 AC、800 Pro、Hyper 2000）。<br/>• 或者：设备已切换到自建代理（<a href=\"https://forum.iobroker.net/topic/82263\" target=\"_blank\">maxclaudi 的方法</a>）？它会在列表中显示为“own broker”——然后在“专家”选项卡中设置国家。",
     "text_typeCustom": "适用于功率可在 ioBroker 中设置的任何其他电池。需要其荷电状态，以及一个设定值（+ 充电 / − 放电）或分别用于充电和放电功率的数据点。",
     "help_ip": "推荐，例如 192.168.1.50",
     "header_dataPoints": "数据点",
