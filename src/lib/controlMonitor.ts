@@ -90,11 +90,13 @@ export class ReactionMonitor {
 
     /**
      * @param minStepW smallest command step that is measured [W]
+     * @param maxStepW largest command step that is measured [W]
      * @param timeoutMs a probe without reaction ends as slow after this time
      * @param probes number of probes that are judged together
      */
     public constructor(
         private readonly minStepW = 300,
+        private readonly maxStepW = 1000,
         private readonly timeoutMs = 60_000,
         private readonly probes = 3,
     ) {}
@@ -135,12 +137,15 @@ export class ReactionMonitor {
                 }
             }
         }
-        // Only steps within one direction: a direction switch has its own waiting times.
+        // Only steps within one direction: a direction switch has its own waiting times. Only steps of a size
+        // similar to the self test (400 W at most): devices ramp large steps (field: SolarFlow 2400 AC needed
+        // 10-14 s for 0 -> 2400 W at grid charging), which is normal and no sign of a slower device.
         const step = commandW - before;
         if (
             !this.probe &&
             Number.isFinite(before) &&
             Math.abs(step) >= this.minStepW &&
+            Math.abs(step) <= this.maxStepW &&
             Math.sign(commandW) * Math.sign(before) >= 0 &&
             Math.sign(commandW) !== 0
         ) {

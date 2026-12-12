@@ -90,6 +90,20 @@ describe('ReactionMonitor', () => {
         expect(run(30)).to.be.greaterThan(15);
     });
 
+    it('does not judge large steps that the device ramps (grid charging at full power)', () => {
+        const m = new ReactionMonitor();
+        let t = 0;
+        for (let probe = 0; probe < 3; probe++) {
+            for (let s = 0; s < 20; s += 2, t += 2000) {
+                m.add(t, 0, 0, true, 3.6);
+            }
+            for (let s = 0; s < 40; s += 2, t += 2000) {
+                // Ramp of 150 W/s: 63 % of 2400 W after about 10 s.
+                expect(m.add(t, 2400, Math.min(2400, s * 150), true, 3.6)).to.be.NaN;
+            }
+        }
+    });
+
     it('does not judge without self test or measurement', () => {
         const m = new ReactionMonitor();
         expect(m.add(0, 0, 0, true, 0)).to.be.NaN;

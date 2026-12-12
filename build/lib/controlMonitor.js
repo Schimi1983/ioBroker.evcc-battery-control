@@ -90,11 +90,13 @@ class OscillationMonitor {
 class ReactionMonitor {
   /**
    * @param minStepW smallest command step that is measured [W]
+   * @param maxStepW largest command step that is measured [W]
    * @param timeoutMs a probe without reaction ends as slow after this time
    * @param probes number of probes that are judged together
    */
-  constructor(minStepW = 300, timeoutMs = 6e4, probes = 3) {
+  constructor(minStepW = 300, maxStepW = 1e3, timeoutMs = 6e4, probes = 3) {
     this.minStepW = minStepW;
+    this.maxStepW = maxStepW;
     this.timeoutMs = timeoutMs;
     this.probes = probes;
   }
@@ -137,7 +139,7 @@ class ReactionMonitor {
       }
     }
     const step = commandW - before;
-    if (!this.probe && Number.isFinite(before) && Math.abs(step) >= this.minStepW && Math.sign(commandW) * Math.sign(before) >= 0 && Math.sign(commandW) !== 0) {
+    if (!this.probe && Number.isFinite(before) && Math.abs(step) >= this.minStepW && Math.abs(step) <= this.maxStepW && Math.sign(commandW) * Math.sign(before) >= 0 && Math.sign(commandW) !== 0) {
       this.probe = { startMs: now, fromW: measuredW, stepW: step, commandW };
     }
     return NaN;
