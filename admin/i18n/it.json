@@ -139,7 +139,7 @@
     "opt_typeZendure": "Zendure (MQTT locale o broker proprio)",
     "opt_typeCustom": "Altro – scegli i punti dati",
     "help_device": "Scegli dall'elenco",
-    "text_typeZendure": "• Nell'app Zendure attiva la connessione MQTT locale e indirizzala all'adattatore MQTT di ioBroker (ad es. SolarFlow 2400 AC, 800 Pro, Hyper 2000).<br/>• In alternativa: dispositivo passato a un broker proprio (<a href=\"https://forum.iobroker.net/topic/82263\" target=\"_blank\">il metodo di maxclaudi</a>)? Compare nell'elenco come \"own broker\" – poi imposta il paese nella scheda Esperto.",
+    "text_typeZendure": "• Nell'app Zendure attiva la connessione MQTT locale e indirizzala all'adattatore MQTT di ioBroker (ad es. SolarFlow 2400 AC, 800 Pro, Hyper 2000). La regolazione funziona poi in locale, senza cloud.<br/>• In alternativa: dispositivo passato a un broker proprio (<a href=\"https://forum.iobroker.net/topic/82263\" target=\"_blank\">il metodo di maxclaudi</a>)? Compare nell'elenco come \"own broker\" – poi imposta il paese nella scheda Esperto.",
     "text_typeCustom": "Per qualsiasi altra batteria la cui potenza si possa impostare in ioBroker. Servono lo stato di carica e un setpoint (+ carica / − scarica) oppure un punto dati ciascuno per la potenza di carica e di scarica.",
     "help_ip": "Consigliato, ad es. 192.168.1.50",
     "header_dataPoints": "Punti dati",
