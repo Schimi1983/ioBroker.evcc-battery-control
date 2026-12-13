@@ -262,7 +262,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.7.0 (2026-12-13)
 
 - (Schimi1983) Zendure with newer firmware (own web page at the IP address): energy counters `energyFromGrid` / `energyToHome` per device, errors reported by the device and device restarts in the log.
 
@@ -284,11 +284,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 
 - (Schimi1983) New device type "Regulates itself (only observe)" for a house battery with its own control (e.g. Fronius GEN24 with BYD controlled by evcc): the other batteries charge only when it is full and discharge only when it is empty, with hysteresis, and never move energy between the batteries. It is not part of the evcc battery of the adapter, so nothing is counted twice ([#2](https://github.com/Schimi1983/ioBroker.evcc-battery-control/issues/2)).
 - (Schimi1983) New state `control.externalStop`: an external watchdog can stop all batteries until the state is reset.
-
-### 0.5.4 (2026-12-10)
-
-- (Schimi1983) Fixed: Fronius GEN24 template ignored the SunSpec scale factors - with the raw modbus values (e.g. `ChaState` 790 = 7.9 %, `InWRte` 10000 = 100 %) the state of charge and the setpoints were wrong by a factor of 100. The `…_SF` registers are now applied unless a factor is already entered in the modbus adapter.
-- (Schimi1983) Battery names in object ids now only use letters, digits, `_` and `-` (umlauts and other special characters are replaced, e.g. `Küche` → `Kueche`), so the ids stay valid in future ioBroker versions. Batteries that already exist keep their ids, so scripts and history keep working.
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 

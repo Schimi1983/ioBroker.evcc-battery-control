@@ -20,6 +20,11 @@
 ### 0.0.1 (2026-12-01)
 
 - (Schimi1983) initial release
+## 0.5.4 (2026-12-10)
+
+- (Schimi1983) Fixed: Fronius GEN24 template ignored the SunSpec scale factors - with the raw modbus values (e.g. `ChaState` 790 = 7.9 %, `InWRte` 10000 = 100 %) the state of charge and the setpoints were wrong by a factor of 100. The `…_SF` registers are now applied unless a factor is already entered in the modbus adapter.
+- (Schimi1983) Battery names in object ids now only use letters, digits, `_` and `-` (umlauts and other special characters are replaced, e.g. `Küche` → `Kueche`), so the ids stay valid in future ioBroker versions. Batteries that already exist keep their ids, so scripts and history keep working.
+
 ## 0.5.3 (2026-12-08)
 
 - (Schimi1983) Oscillation warning: swings that the house load explains (e.g. an induction hob pulsing) no longer count - it warned in the field while the control was only following the load.

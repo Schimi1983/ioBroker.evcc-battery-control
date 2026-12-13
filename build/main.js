@@ -952,6 +952,44 @@ function zendureInfoStates(name) {
       type: "number",
       role: "value.temperature",
       unit: "\xB0C"
+    },
+    {
+      id: `${b}.energyFromGrid`,
+      name: {
+        en: "Energy charged from the grid (counter of the device, newer firmware with IP address)",
+        de: "Aus dem Netz geladene Energie (Z\xE4hler des Ger\xE4ts, neuere Firmware mit IP-Adresse)",
+        ru: "\u042D\u043D\u0435\u0440\u0433\u0438\u044F, \u0437\u0430\u0440\u044F\u0436\u0435\u043D\u043D\u0430\u044F \u0438\u0437 \u0441\u0435\u0442\u0438 (\u0441\u0447\u0451\u0442\u0447\u0438\u043A \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430, \u043D\u043E\u0432\u0430\u044F \u043F\u0440\u043E\u0448\u0438\u0432\u043A\u0430 \u0441 IP-\u0430\u0434\u0440\u0435\u0441\u043E\u043C)",
+        pt: "Energia carregada da rede (contador do dispositivo, firmware recente com endere\xE7o IP)",
+        nl: "Uit het net geladen energie (teller van het apparaat, nieuwere firmware met IP-adres)",
+        fr: "\xC9nergie charg\xE9e depuis le r\xE9seau (compteur de l'appareil, firmware r\xE9cent avec adresse IP)",
+        it: "Energia caricata dalla rete (contatore del dispositivo, firmware recente con indirizzo IP)",
+        es: "Energ\xEDa cargada de la red (contador del dispositivo, firmware reciente con direcci\xF3n IP)",
+        pl: "Energia pobrana z sieci (licznik urz\u0105dzenia, nowsze oprogramowanie z adresem IP)",
+        uk: "\u0415\u043D\u0435\u0440\u0433\u0456\u044F, \u0437\u0430\u0440\u044F\u0434\u0436\u0435\u043D\u0430 \u0437 \u043C\u0435\u0440\u0435\u0436\u0456 (\u043B\u0456\u0447\u0438\u043B\u044C\u043D\u0438\u043A \u043F\u0440\u0438\u0441\u0442\u0440\u043E\u044E, \u043D\u043E\u0432\u0456\u0448\u0430 \u043F\u0440\u043E\u0448\u0438\u0432\u043A\u0430 \u0437 IP-\u0430\u0434\u0440\u0435\u0441\u043E\u044E)",
+        "zh-cn": "\u4ECE\u7535\u7F51\u5145\u5165\u7684\u7535\u91CF\uFF08\u8BBE\u5907\u8BA1\u6570\u5668\uFF0C\u9700\u8F83\u65B0\u56FA\u4EF6\u548C IP \u5730\u5740\uFF09"
+      },
+      type: "number",
+      role: "value.energy.consumed",
+      unit: "kWh"
+    },
+    {
+      id: `${b}.energyToHome`,
+      name: {
+        en: "Energy delivered to the house (counter of the device, newer firmware with IP address)",
+        de: "Ans Haus abgegebene Energie (Z\xE4hler des Ger\xE4ts, neuere Firmware mit IP-Adresse)",
+        ru: "\u042D\u043D\u0435\u0440\u0433\u0438\u044F, \u043E\u0442\u0434\u0430\u043D\u043D\u0430\u044F \u0432 \u0434\u043E\u043C (\u0441\u0447\u0451\u0442\u0447\u0438\u043A \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430, \u043D\u043E\u0432\u0430\u044F \u043F\u0440\u043E\u0448\u0438\u0432\u043A\u0430 \u0441 IP-\u0430\u0434\u0440\u0435\u0441\u043E\u043C)",
+        pt: "Energia fornecida \xE0 casa (contador do dispositivo, firmware recente com endere\xE7o IP)",
+        nl: "Aan het huis geleverde energie (teller van het apparaat, nieuwere firmware met IP-adres)",
+        fr: "\xC9nergie fournie \xE0 la maison (compteur de l'appareil, firmware r\xE9cent avec adresse IP)",
+        it: "Energia fornita alla casa (contatore del dispositivo, firmware recente con indirizzo IP)",
+        es: "Energ\xEDa entregada a la casa (contador del dispositivo, firmware reciente con direcci\xF3n IP)",
+        pl: "Energia oddana do domu (licznik urz\u0105dzenia, nowsze oprogramowanie z adresem IP)",
+        uk: "\u0415\u043D\u0435\u0440\u0433\u0456\u044F, \u0432\u0456\u0434\u0434\u0430\u043D\u0430 \u0432 \u0431\u0443\u0434\u0438\u043D\u043E\u043A (\u043B\u0456\u0447\u0438\u043B\u044C\u043D\u0438\u043A \u043F\u0440\u0438\u0441\u0442\u0440\u043E\u044E, \u043D\u043E\u0432\u0456\u0448\u0430 \u043F\u0440\u043E\u0448\u0438\u0432\u043A\u0430 \u0437 IP-\u0430\u0434\u0440\u0435\u0441\u043E\u044E)",
+        "zh-cn": "\u5411\u5BB6\u5EAD\u8F93\u51FA\u7684\u7535\u91CF\uFF08\u8BBE\u5907\u8BA1\u6570\u5668\uFF0C\u9700\u8F83\u65B0\u56FA\u4EF6\u548C IP \u5730\u5740\uFF09"
+      },
+      type: "number",
+      role: "value.energy.produced",
+      unit: "kWh"
     }
   ];
 }

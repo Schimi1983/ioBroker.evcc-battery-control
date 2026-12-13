@@ -32,7 +32,10 @@ __export(zendureMqtt_exports, {
   FLASH_THRESHOLD_W: () => FLASH_THRESHOLD_W,
   ZendureMqttDriver: () => ZendureMqttDriver,
   packsFromDiscovery: () => packsFromDiscovery,
-  parseRestReport: () => parseRestReport
+  parseErrors: () => parseErrors,
+  parseLedger: () => parseLedger,
+  parseRestReport: () => parseRestReport,
+  parseUptime: () => parseUptime
 });
 module.exports = __toCommonJS(zendureMqtt_exports);
 var import_capacity = require("../capacity");
@@ -53,6 +56,30 @@ function parseRestReport(body) {
     chargeMaxLimitW: w > 0 ? w : NaN,
     smartMode: sm === 1 || sm === "1" || sm === true ? true : sm === 0 || sm === "0" || sm === false ? false : void 0
   };
+}
+function parseLedger(body) {
+  const j = JSON.parse(body);
+  const kwh = (name) => {
+    const ch = Array.isArray(j.channels) ? j.channels.find((c) => (c == null ? void 0 : c.name) === name) : void 0;
+    const ms = Number(ch == null ? void 0 : ch.valueMs);
+    return Number.isFinite(ms) && ms >= 0 ? ms / 36e8 : NaN;
+  };
+  return { fromGridKwh: kwh("gridInput"), toHomeKwh: kwh("outputHome") };
+}
+function parseErrors(body) {
+  const j = JSON.parse(body);
+  const list = Array.isArray(j.data) ? j.data : [];
+  const count = Math.max(Number(j.errorCount) || 0, list.length);
+  if (count === 0) {
+    return "";
+  }
+  const text = JSON.stringify(list);
+  return `${count} (${text.length > 200 ? `${text.substring(0, 200)}\u2026` : text})`;
+}
+function parseUptime(body) {
+  const j = JSON.parse(body);
+  const s = Number(j.uptimeS);
+  return Number.isFinite(s) && s >= 0 ? s : NaN;
 }
 function buildIds(b, d) {
   const ha = `${b.split(".").slice(0, 2).join(".")}.homeassistant.number.${d}`;
@@ -149,6 +176,11 @@ class ZendureMqttDriver {
   /** Charge limit set in the app [W] from the REST interface; Infinity = unknown or not queried. */
   appChargeW = Infinity;
   appErrorReported = false;
+  /** Local RPC interface (firmware with web page): not before this time again (after a 404), 0 = try. */
+  rpcRetryAt = 0;
+  energyFromGridKwh = NaN;
+  energyToHomeKwh = NaN;
+  lastUptimeS = NaN;
   calibratingReported = false;
   /** Failure detection: since when a power other than 0 W is set (0 = at 0 W). */
   activeSince = 0;
@@ -209,6 +241,7 @@ class ZendureMqttDriver {
     this.updateFlashSaving();
     this.ensureSmartMode();
     this.readRest();
+    this.readRpc();
   }
   /**
    * @returns true if the device evidently has no smartMode (then every command goes to its flash)
@@ -297,10 +330,10 @@ class ZendureMqttDriver {
   readRest() {
     var _a;
     const ip = (_a = this.cfg.ip) == null ? void 0 : _a.trim();
+    const host = this.host();
     if (!ip) {
       return;
     }
-    const host = ip.includes(":") && !ip.startsWith("[") ? `[${ip}]` : ip;
     const fail = (reason) => {
       if (!this.appErrorReported) {
         this.io.log.warn(
@@ -342,6 +375,98 @@ class ZendureMqttDriver {
     });
     req.on("timeout", () => req.destroy(new Error("timeout")));
     req.on("error", (e) => fail(e.message));
+  }
+  /**
+   * @returns the host part of a URL for the configured IP address, "" without IP
+   */
+  host() {
+    var _a, _b;
+    const ip = (_b = (_a = this.cfg.ip) == null ? void 0 : _a.trim()) != null ? _b : "";
+    return ip.includes(":") && !ip.startsWith("[") ? `[${ip}]` : ip;
+  }
+  /**
+   * Calls a method of the local RPC interface (POST /rpc) - only read methods.
+   *
+   * @param method method name, e.g. "Energy.GetLedger"
+   * @returns status code and response text
+   */
+  rpc(method) {
+    return new Promise((resolve, reject) => {
+      const payload = JSON.stringify({ method });
+      const req = http.request(
+        `http://${this.host()}/rpc`,
+        {
+          method: "POST",
+          timeout: 5e3,
+          headers: { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(payload) }
+        },
+        (res) => {
+          let data = "";
+          res.setEncoding("utf8");
+          res.on("data", (chunk) => data += chunk);
+          res.on("end", () => {
+            var _a;
+            return resolve({ status: (_a = res.statusCode) != null ? _a : 0, body: data });
+          });
+        }
+      );
+      req.on("timeout", () => req.destroy(new Error("timeout")));
+      req.on("error", reject);
+      req.end(payload);
+    });
+  }
+  /**
+   * Reads the local RPC interface that newer firmware offers together with its web page: energy counters, the
+   * error list of the device and its uptime (a restart means the device uses its stored values again).
+   * Read only, every refresh (2 min). Devices without it answer 404 - then it is tried again after 6 h (a
+   * firmware update may add it); other failures are only logged as debug, the control does not need it.
+   */
+  readRpc() {
+    if (!this.host() || Date.now() < this.rpcRetryAt) {
+      return;
+    }
+    void (async () => {
+      try {
+        const ledger = await this.rpc("Energy.GetLedger");
+        if (ledger.status === 404) {
+          this.rpcRetryAt = Date.now() + 6 * 36e5;
+          this.io.log.debug(`rpc_${this.name}`, `${this.name}: no local RPC interface (older firmware).`);
+          return;
+        }
+        if (ledger.status !== 200) {
+          throw new Error(`HTTP ${ledger.status}`);
+        }
+        const e = parseLedger(ledger.body);
+        this.energyFromGridKwh = e.fromGridKwh;
+        this.energyToHomeKwh = e.toHomeKwh;
+        const errors = await this.rpc("Device.GetError");
+        if (errors.status === 200) {
+          const text = parseErrors(errors.body);
+          this.io.log.warn(
+            `deviceError_${this.name}`,
+            text ? `${this.name}: the device reports errors: ${text}` : "",
+            `${this.name}: the device reports no errors any more.`
+          );
+        }
+        const sys = await this.rpc("Sys.GetStatus");
+        if (sys.status === 200) {
+          const up = parseUptime(sys.body);
+          if (Number.isFinite(up) && Number.isFinite(this.lastUptimeS) && up < this.lastUptimeS) {
+            this.io.log.info(
+              `${this.name}: the device restarted (running for ${Math.round(up / 60)} min) - it uses its stored settings until the next command.`
+            );
+          }
+          if (Number.isFinite(up)) {
+            this.lastUptimeS = up;
+          }
+        }
+      } catch (err) {
+        this.io.log.debug(
+          `rpc_${this.name}`,
+          `${this.name}: local RPC interface not readable: ${err instanceof Error ? err.message : String(err)}`
+        );
+      }
+    })();
   }
   /**
    * Switches smartMode on again if the device reports it off via REST, even when MQTT still shows ON.
@@ -588,6 +713,8 @@ class ZendureMqttDriver {
       cellSpreadV: minCells.length && maxCells.length ? Math.round((Math.max(...maxCells) - Math.min(...minCells)) * 1e3) / 1e3 : NaN,
       packTempMinC: temps.length ? Math.min(...temps) : NaN,
       packTempMaxC: temps.length ? Math.max(...temps) : NaN,
+      energyFromGridKwh: this.energyFromGridKwh,
+      energyToHomeKwh: this.energyToHomeKwh,
       packs
     };
   }
@@ -763,6 +890,9 @@ class ZendureMqttDriver {
   FLASH_THRESHOLD_W,
   ZendureMqttDriver,
   packsFromDiscovery,
-  parseRestReport
+  parseErrors,
+  parseLedger,
+  parseRestReport,
+  parseUptime
 });
 //# sourceMappingURL=zendureMqtt.js.map
