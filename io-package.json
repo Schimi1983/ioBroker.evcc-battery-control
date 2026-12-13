@@ -5,16 +5,16 @@
     "news": {
       "0.7.0": {
         "en": "Zendure with newer firmware (own web page at the IP address): energy counters `energyFromGrid` / `energyToHome` per device, errors reported by the device and device restarts in the log.",
-        "de": "Zendure mit neuer Firmware (eigene Webseite unter der IP-Adresse): Energiezähler `EnergyFromGrid`/`EnergyToHome` pro Gerät, Fehler und Geräteneustarts im Log.",
-        "ru": "Zendure с более новой прошивкой (собственная веб-страница по IP-адресу): счетчики энергии `EnergyFromGrid`/`EnergyToHome` на каждом устройстве, ошибки, о которых сообщает устройство, и устройство перезапускается в журнале.",
-        "pt": "Zendure com firmware mais novo (página própria no endereço IP): a energia contabiliza `EnergyFromGrid`/`EnergyToHome` por dispositivo, reporta erros e reinicia no log.",
-        "nl": "Gebruik nieuwere firmware (eigen webpagina op het IP-adres): energietellers `EnergyFromGrid`/`EnergyToHome` per apparaat, fouten die door het apparaat worden gemeld en het apparaat wordt opnieuw opgestart in het logboek.",
-        "fr": "Zendure avec un firmware plus récent (page web sur l'adresse IP) : compteurs d'énergie « EnergyFromGrid`/« EnergyToHome » par appareil, erreurs signalées et redémarrages dans le journal.",
-        "it": "Zendure con firmware più recente (pagina web propria all'indirizzo IP): contatori di energia `EnergyFromGrid`/`EnergyToHome` per dispositivo, errori e riavvii nel log.",
-        "es": "Zendure con un firmware más reciente (página web propia en la dirección IP): contadores de energía «EnergyFromGrid»/«EnergyToHome» por dispositivo, errores que notifica el dispositivo y reinicios en el registro.",
-        "pl": "Zendre z nowszym oprogramowaniem (własna strona internetowa pod adresem IP): liczniki energii `EnergyFromGrid`/`EnergyToHome` na urządzenie, błędy zgłaszane przez urządzenie i ponowne uruchomienie urządzenia w dzienniku.",
-        "uk": "Zdure з новішою прошивкою (власна веб-сторінка за IP-адресою): лічильники енергії `EnergyFromGrid`/`EnergyToHome` на пристрій, помилки, про які повідомляє пристрій, та перезавантаження пристрою в журналі.",
-        "zh-cn": "Zendure 使用了更新的固件（在 IP 地址上有自己的网页）：每台设备的能量计数器 “EnergyFromGrid”/“EnergyToHome”，设备报告的错误和设备在日志中重启。"
+        "de": "Zendure mit neuerer Firmware (eigene Webseite unter der IP-Adresse): Energiezähler `energyFromGrid` / `energyToHome` je Gerät, vom Gerät gemeldete Fehler und Neustarts des Geräts im Log.",
+        "ru": "Zendure с новой прошивкой (своя веб-страница по IP-адресу): счётчики энергии `energyFromGrid` / `energyToHome` для каждого устройства, ошибки устройства и его перезапуски в журнале.",
+        "pt": "Zendure com firmware mais recente (página web própria no endereço IP): contadores de energia `energyFromGrid` / `energyToHome` por dispositivo, erros comunicados pelo dispositivo e reinícios do dispositivo no registo.",
+        "nl": "Zendure met nieuwere firmware (eigen webpagina op het IP-adres): energietellers `energyFromGrid` / `energyToHome` per apparaat, door het apparaat gemelde fouten en herstarts van het apparaat in het logboek.",
+        "fr": "Zendure avec un firmware récent (page web propre à l'adresse IP) : compteurs d'énergie `energyFromGrid` / `energyToHome` par appareil, erreurs signalées par l'appareil et redémarrages de l'appareil dans le journal.",
+        "it": "Zendure con firmware più recente (pagina web propria all'indirizzo IP): contatori di energia `energyFromGrid` / `energyToHome` per dispositivo, errori segnalati dal dispositivo e riavvii del dispositivo nel log.",
+        "es": "Zendure con firmware más reciente (página web propia en la dirección IP): contadores de energía `energyFromGrid` / `energyToHome` por dispositivo, errores notificados por el dispositivo y reinicios del dispositivo en el registro.",
+        "pl": "Zendure z nowszym oprogramowaniem (własna strona pod adresem IP): liczniki energii `energyFromGrid` / `energyToHome` dla każdego urządzenia, błędy zgłaszane przez urządzenie i jego restarty w dzienniku.",
+        "uk": "Zendure з новішою прошивкою (власна вебсторінка за IP-адресою): лічильники енергії `energyFromGrid` / `energyToHome` для кожного пристрою, помилки пристрою та його перезапуски в журналі.",
+        "zh-cn": "较新固件的 Zendure（IP 地址上有自带网页）：每台设备的电量计数器 `energyFromGrid` / `energyToHome`，设备报告的错误和设备重启会写入日志。"
       },
       "0.6.3": {
         "en": "Settings: the Zendure hint shows both ways as a list and links to maxclaudi's forum thread for the own broker.\nFixed: Zendure - if the device switches its mode by itself while standing at 0 W, the adapter takes the mode over instead of resending the old one every 30 s with a warning.\nFixed: a short gap of the evcc suggestion (evcc republishes it on plan updates) no longer causes a fallback to zero feed-in and an unneeded relay switch; the last suggestion applies for up to 60 s.",
