@@ -105,6 +105,9 @@ class BatteryController {
   cellSpreadSince = /* @__PURE__ */ new Map();
   params;
   ids;
+  /** Last valid suggestion and when it was seen (bridges short gaps, see suggestionGraceMs). */
+  lastSuggestion = null;
+  lastSuggestionMs = 0;
   /** @returns all foreign state ids the controller and the drivers read */
   stateIds() {
     const own = [this.ids.grid];
@@ -184,16 +187,23 @@ class BatteryController {
   readSuggestion() {
     const c = this.io.cache;
     const action = c.text(`${this.ids.suggestion}.action`);
+    const now = Date.now();
     if (!action) {
+      if (this.lastSuggestion && now - this.lastSuggestionMs < this.params.suggestionGraceMs) {
+        return this.lastSuggestion;
+      }
+      this.lastSuggestion = null;
       return "evcc delivers no suggestion";
     }
     const grid = c.num(`${this.ids.suggestion}.grid`, NaN);
-    return {
+    this.lastSuggestion = {
       action: (0, import_modeSelector.normalizeAction)(action),
       chargeW: Math.max(0, c.num(`${this.ids.suggestion}.charge`)),
       dischargeW: Math.max(0, c.num(`${this.ids.suggestion}.discharge`)),
       gridW: Number.isFinite(grid) ? grid : null
     };
+    this.lastSuggestionMs = now;
+    return this.lastSuggestion;
   }
   /** @returns the target of this cycle */
   determineTarget() {

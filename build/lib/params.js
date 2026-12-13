@@ -40,6 +40,9 @@ const DEFAULT_PARAMS = {
   edgeReserveW: 300,
   // After an evcc restart the suggestion is empty for several minutes (measured: about 18 min).
   evccMaxAgeMs: 5 * 60 * 1e3,
+  // Seen in the field: on plan updates evcc empties the suggestion for about 15 s (battery mode briefly
+  // "normal"); without this the control fell back to zero feed-in and switched a relay for nothing.
+  suggestionGraceMs: 60 * 1e3,
   surplusFilterS: 30,
   capStepW: 50,
   // The inverter efficiency is flat above about 30 % load, but every active device costs standby power and a

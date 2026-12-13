@@ -482,6 +482,14 @@ class ZendureMqttDriver {
       this.deviatingSince = 0;
       return;
     }
+    const loadW = Math.max(Math.abs(c.num(this.id.homeOut)), Math.abs(c.num(this.id.gridIn)));
+    if (modeIs !== null && modeIs !== this.lastCommandedMode && command === 0 && c.num(charging ? this.id.outputSet : this.id.inputSet, 0) === 0 && loadW <= p.switchZeroW) {
+      this.io.log.info(`${this.name}: device switched to ${modeIs} by itself at 0 W - taken over.`);
+      this.lastCommandedMode = modeIs;
+      this.deviatingSince = 0;
+      this.io.log.warn(`feedback_${this.name}`, "", `${this.name}: feedback matches the command again.`);
+      return;
+    }
     if (!deviates) {
       this.deviatingSince = 0;
       this.io.log.warn(`feedback_${this.name}`, "", `${this.name}: feedback matches the command again.`);
