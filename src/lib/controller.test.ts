@@ -268,3 +268,82 @@ describe('BatteryController (values for evcc with several batteries)', () => {
         expect(p.get('evcc.soc')).to.equal(50);
     });
 });
+
+describe('BatteryController (evcc suggestion)', () => {
+    it('bridges a short gap of the suggestion instead of falling back to zero feed-in', () => {
+        const clock = sinon.useFakeTimers({ now: 1_000_000, toFake: ['Date'] });
+        try {
+            const cache = new StateCache();
+            const published = new Map<string, ioBroker.StateValue>();
+            const set = (id: string, val: ioBroker.StateValue): void => {
+                const t = Date.now();
+                cache.update(id, { val, ts: t, lc: t, ack: true, from: 'test', q: 0 });
+            };
+            const S = 'evcc.site.battery.devices.1.suggestion';
+            set(GRID, 0);
+            set(SOC, 50);
+            set(SET, 0);
+            set('evcc.site.grid.power', 0);
+            set('evcc.site.optimizerAutomatic', 'on');
+            set(`${S}.action`, 'hold');
+            set(`${S}.charge`, 0);
+            set(`${S}.discharge`, 0);
+            const io: ControlIo = {
+                cache,
+                log: { info: () => undefined, debug: () => undefined, warn: () => undefined },
+                write: (id, val) => cache.setLocal(id, val),
+            };
+            const cfg: GenericDeviceConfig = {
+                enabled: true,
+                name: 'test',
+                socId: SOC,
+                setpointMode: 'signed',
+                setpointId: SET,
+                setpointInvert: false,
+                chargeId: '',
+                dischargeId: '',
+                powerId: '',
+                powerInvert: false,
+                maxChargeW: 2400,
+                maxDischargeW: 2400,
+                capacity: 2.88,
+                capacityUnit: 'kWh',
+                minSoc: 10,
+                maxSoc: 100,
+            };
+            const settings: RuntimeSettings = {
+                enabled: true,
+                followOptimizer: true,
+                switchThresholdW: 100,
+                evccMode: 1,
+            };
+            const controller = new BatteryController(
+                [new GenericDriver(cfg, io, DEFAULT_PARAMS)],
+                io,
+                DEFAULT_PARAMS,
+                { gridStateId: GRID, evccBase: 'evcc', evccBatteryIndex: 1, autoTune: true },
+                settings,
+                (id, val) => published.set(id, val),
+            );
+            controller.start();
+            const step = (ms: number): void => {
+                clock.tick(ms);
+                set(GRID, 0);
+                set('evcc.site.grid.power', 0);
+                controller.cycle();
+            };
+            step(2000);
+            expect(published.get('status.mode')).to.equal('hold');
+            // evcc empties the suggestion for a moment (plan update)
+            cache.update(`${S}.action`, null);
+            step(2000);
+            step(13000);
+            expect(published.get('status.mode')).to.equal('hold');
+            // gone for good: zero feed-in
+            step(60000);
+            expect(published.get('status.mode')).to.equal('normal');
+        } finally {
+            clock.restore();
+        }
+    });
+});

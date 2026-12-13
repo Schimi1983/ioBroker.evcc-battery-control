@@ -621,6 +621,23 @@ export class ZendureMqttDriver implements BatteryDriver {
             this.deviatingSince = 0;
             return;
         }
+        // 0 W is the same in both modes. Seen in the field: after both limits went to 0 W the device switched to
+        // "Output mode" by itself and ignored every switch back to "Input mode" at 0 W - the watchdog resent it every
+        // 30 s without end. Take the mode of the device over instead; the next real command switches it properly.
+        const loadW = Math.max(Math.abs(c.num(this.id.homeOut)), Math.abs(c.num(this.id.gridIn)));
+        if (
+            modeIs !== null &&
+            modeIs !== this.lastCommandedMode &&
+            command === 0 &&
+            c.num(charging ? this.id.outputSet : this.id.inputSet, 0) === 0 &&
+            loadW <= p.switchZeroW
+        ) {
+            this.io.log.info(`${this.name}: device switched to ${modeIs} by itself at 0 W - taken over.`);
+            this.lastCommandedMode = modeIs;
+            this.deviatingSince = 0;
+            this.io.log.warn(`feedback_${this.name}`, '', `${this.name}: feedback matches the command again.`);
+            return;
+        }
         if (!deviates) {
             this.deviatingSince = 0;
             this.io.log.warn(`feedback_${this.name}`, '', `${this.name}: feedback matches the command again.`);

@@ -265,6 +265,8 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 ### **WORK IN PROGRESS**
 
 - (Schimi1983) Settings: the Zendure hint shows both ways as a list and links to maxclaudi's forum thread for the own broker.
+- (Schimi1983) Fixed: Zendure - if the device switches its mode by itself while standing at 0 W, the adapter takes the mode over instead of resending the old one every 30 s with a warning.
+- (Schimi1983) Fixed: a short gap of the evcc suggestion (evcc republishes it on plan updates) no longer causes a fallback to zero feed-in and an unneeded relay switch; the last suggestion applies for up to 60 s.
 
 ### 0.6.2 (2026-12-12)
 

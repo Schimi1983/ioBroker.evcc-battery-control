@@ -96,6 +96,10 @@ export class BatteryController {
         suggestion: string;
     };
 
+    /** Last valid suggestion and when it was seen (bridges short gaps, see suggestionGraceMs). */
+    private lastSuggestion: Suggestion | null = null;
+    private lastSuggestionMs = 0;
+
     /**
      * @param drivers the batteries (order = priority at equal SoC)
      * @param io state access and logging
@@ -223,16 +227,24 @@ export class BatteryController {
     private readSuggestion(): Suggestion | string {
         const c = this.io.cache;
         const action = c.text(`${this.ids.suggestion}.action`);
+        const now = Date.now();
         if (!action) {
+            // A short gap (evcc republishes the suggestion on plan updates) keeps the last one.
+            if (this.lastSuggestion && now - this.lastSuggestionMs < this.params.suggestionGraceMs) {
+                return this.lastSuggestion;
+            }
+            this.lastSuggestion = null;
             return 'evcc delivers no suggestion';
         }
         const grid = c.num(`${this.ids.suggestion}.grid`, NaN);
-        return {
+        this.lastSuggestion = {
             action: normalizeAction(action),
             chargeW: Math.max(0, c.num(`${this.ids.suggestion}.charge`)),
             dischargeW: Math.max(0, c.num(`${this.ids.suggestion}.discharge`)),
             gridW: Number.isFinite(grid) ? grid : null,
         };
+        this.lastSuggestionMs = now;
+        return this.lastSuggestion;
     }
 
     /** @returns the target of this cycle */

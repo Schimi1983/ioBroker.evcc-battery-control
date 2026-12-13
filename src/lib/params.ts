@@ -34,6 +34,8 @@ export interface ControlParams {
     edgeReserveW: number;
     /** Without a sign of life from evcc for longer than this, its suggestion counts as outdated (zero feed-in). */
     evccMaxAgeMs: number;
+    /** A suggestion that vanishes for a moment still applies this long (evcc republishes it on plan updates). */
+    suggestionGraceMs: number;
     /** Time constant of the surplus filter for plan following [s]. */
     surplusFilterS: number;
     /** Grid of the charge cap of plan following [W]. */
@@ -82,6 +84,9 @@ export const DEFAULT_PARAMS: ControlParams = {
     edgeReserveW: 300,
     // After an evcc restart the suggestion is empty for several minutes (measured: about 18 min).
     evccMaxAgeMs: 5 * 60 * 1000,
+    // Seen in the field: on plan updates evcc empties the suggestion for about 15 s (battery mode briefly
+    // "normal"); without this the control fell back to zero feed-in and switched a relay for nothing.
+    suggestionGraceMs: 60 * 1000,
     surplusFilterS: 30,
     capStepW: 50,
     // The inverter efficiency is flat above about 30 % load, but every active device costs standby power and a

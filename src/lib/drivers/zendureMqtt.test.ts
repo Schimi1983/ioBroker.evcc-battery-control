@@ -122,6 +122,64 @@ describe('ZendureMqttDriver', () => {
         expect(writes.some(([id]) => id.endsWith('acMode.set'))).to.equal(false);
     });
 
+    it('takes over a mode the device chose by itself at 0 W instead of resending the old one', () => {
+        const warns: string[] = [];
+        (driver as unknown as { io: ControlIo }).io.log.warn = (_key: string, msg: string) => {
+            if (msg) {
+                warns.push(msg);
+            }
+        };
+        // charging, then stopped
+        set(`${B}.select.${D}.acMode`, 'Input mode');
+        set(`${B}.sensor.${D}.outputHomePower`, 0);
+        driver.apply(0, false, 100);
+        driver.apply(500, false, 100);
+        clock.tick(60_000);
+        driver.apply(0, false, 100);
+        // the device switches to output mode on its own while both limits are 0 W
+        set(`${B}.select.${D}.acMode`, 'Output mode');
+        set(`${B}.number.${D}.inputLimit.set`, 0);
+        set(`${B}.number.${D}.outputLimit.set`, 0);
+        set(`${B}.sensor.${D}.gridInputPower`, 0);
+        clock.tick(60_000);
+        driver.apply(0, false, 100);
+        writes = [];
+        for (let i = 0; i < 5; i++) {
+            clock.tick(31_000);
+            driver.apply(0, false, 100);
+            driver.checkFeedback();
+        }
+        expect(warns).to.deep.equal([]);
+        expect(writes.filter(w => w[0].endsWith('acMode.set'))).to.deep.equal([]);
+        // the next real charge command switches the relay properly again
+        writes = [];
+        clock.tick(31_000);
+        driver.apply(800, false, 100);
+        clock.tick(10_000);
+        driver.apply(800, false, 100);
+        expect(writes).to.deep.include([`${B}.select.${D}.acMode.set`, 'Input mode']);
+    });
+
+    it('keeps resending a mode the device does not take while a power is commanded', () => {
+        const warns: string[] = [];
+        (driver as unknown as { io: ControlIo }).io.log.warn = (_key: string, msg: string) => {
+            if (msg) {
+                warns.push(msg);
+            }
+        };
+        set(`${B}.select.${D}.acMode`, 'Input mode');
+        set(`${B}.sensor.${D}.outputHomePower`, 0);
+        driver.apply(0, false, 100);
+        driver.apply(500, false, 100);
+        set(`${B}.select.${D}.acMode`, 'Output mode');
+        for (let i = 0; i < 3; i++) {
+            clock.tick(31_000);
+            driver.apply(500, false, 100);
+            driver.checkFeedback();
+        }
+        expect(warns.length).to.be.greaterThan(0);
+    });
+
     it('treats an unreadable mode as blocked', () => {
         set(`${B}.select.${D}.acMode`, '');
         expect(driver.apply(-500, false, 100)).to.deep.equal({ blocked: true, appliedW: 0 });
