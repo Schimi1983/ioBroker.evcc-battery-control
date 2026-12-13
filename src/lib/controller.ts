@@ -728,6 +728,8 @@ export class BatteryController {
         this.publish(`${b}.cellSpread`, round(info.cellSpreadV, 3));
         this.publish(`${b}.packTempMin`, round(info.packTempMinC, 1));
         this.publish(`${b}.packTempMax`, round(info.packTempMaxC, 1));
+        this.publish(`${b}.energyFromGrid`, round(info.energyFromGridKwh, 3));
+        this.publish(`${b}.energyToHome`, round(info.energyToHomeKwh, 3));
         this.checkCellSpread(d.name, info.cellSpreadV, soc, now);
         for (const p of info.packs) {
             const pb = `${b}.packs.${p.sn}`;

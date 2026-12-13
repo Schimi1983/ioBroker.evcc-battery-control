@@ -46,6 +46,61 @@ export function parseRestReport(body: string): RestReport {
     };
 }
 
+/** Values of the local RPC interface (POST /rpc, firmware with web page) the driver uses. */
+export interface RpcValues {
+    /** Energy charged from the grid [kWh], NaN if missing. */
+    fromGridKwh: number;
+    /** Energy delivered to the house [kWh], NaN if missing. */
+    toHomeKwh: number;
+}
+
+/**
+ * Picks the energy counters from the answer of Energy.GetLedger. The device counts in watt milliseconds
+ * (valueMs), as a string because the numbers get large.
+ *
+ * @param body response text
+ * @returns the counters; throws if the text is no JSON
+ */
+export function parseLedger(body: string): RpcValues {
+    const j = JSON.parse(body) as { channels?: { name?: unknown; valueMs?: unknown }[] };
+    const kwh = (name: string): number => {
+        const ch = Array.isArray(j.channels) ? j.channels.find(c => c?.name === name) : undefined;
+        const ms = Number(ch?.valueMs);
+        return Number.isFinite(ms) && ms >= 0 ? ms / 3.6e9 : NaN;
+    };
+    return { fromGridKwh: kwh('gridInput'), toHomeKwh: kwh('outputHome') };
+}
+
+/**
+ * Picks the error list from the answer of Device.GetError.
+ *
+ * @param body response text
+ * @returns short text of the reported errors, "" if there are none; throws if the text is no JSON
+ */
+export function parseErrors(body: string): string {
+    const j = JSON.parse(body) as { errorCount?: unknown; data?: unknown };
+    const list = Array.isArray(j.data) ? j.data : [];
+    const count = Math.max(Number(j.errorCount) || 0, list.length);
+    if (count === 0) {
+        return '';
+    }
+    // The meaning of the codes is not documented - pass them on unchanged, shortened.
+    const text = JSON.stringify(list);
+    return `${count} (${text.length > 200 ? `${text.substring(0, 200)}…` : text})`;
+}
+
+/**
+ * Picks the uptime from the answer of Sys.GetStatus.
+ *
+ * @param body response text
+ * @returns uptime [s], NaN if missing; throws if the text is no JSON
+ */
+export function parseUptime(body: string): number {
+    const j = JSON.parse(body) as { uptimeS?: unknown };
+    const s = Number(j.uptimeS);
+    return Number.isFinite(s) && s >= 0 ? s : NaN;
+}
+
 /**
  * Builds the state ids of a Zendure device in the local MQTT tree (format of the Zendure app).
  *
@@ -201,6 +256,11 @@ export class ZendureMqttDriver implements BatteryDriver {
     /** Charge limit set in the app [W] from the REST interface; Infinity = unknown or not queried. */
     private appChargeW = Infinity;
     private appErrorReported = false;
+    /** Local RPC interface (firmware with web page): not before this time again (after a 404), 0 = try. */
+    private rpcRetryAt = 0;
+    private energyFromGridKwh = NaN;
+    private energyToHomeKwh = NaN;
+    private lastUptimeS = NaN;
     private calibratingReported = false;
     /** Failure detection: since when a power other than 0 W is set (0 = at 0 W). */
     private activeSince = 0;
@@ -286,6 +346,7 @@ export class ZendureMqttDriver implements BatteryDriver {
         this.updateFlashSaving();
         this.ensureSmartMode();
         this.readRest();
+        this.readRpc();
     }
 
     /**
@@ -382,11 +443,10 @@ export class ZendureMqttDriver implements BatteryDriver {
      */
     private readRest(): void {
         const ip = this.cfg.ip?.trim();
+        const host = this.host();
         if (!ip) {
             return;
         }
-        // IPv6 addresses need brackets in a URL.
-        const host = ip.includes(':') && !ip.startsWith('[') ? `[${ip}]` : ip;
         const fail = (reason: string): void => {
             if (!this.appErrorReported) {
                 this.io.log.warn(
@@ -432,6 +492,100 @@ export class ZendureMqttDriver implements BatteryDriver {
         });
         req.on('timeout', () => req.destroy(new Error('timeout')));
         req.on('error', e => fail(e.message));
+    }
+
+    /**
+     * @returns the host part of a URL for the configured IP address, "" without IP
+     */
+    private host(): string {
+        const ip = this.cfg.ip?.trim() ?? '';
+        // IPv6 addresses need brackets in a URL.
+        return ip.includes(':') && !ip.startsWith('[') ? `[${ip}]` : ip;
+    }
+
+    /**
+     * Calls a method of the local RPC interface (POST /rpc) - only read methods.
+     *
+     * @param method method name, e.g. "Energy.GetLedger"
+     * @returns status code and response text
+     */
+    private rpc(method: string): Promise<{ status: number; body: string }> {
+        return new Promise((resolve, reject) => {
+            const payload = JSON.stringify({ method });
+            const req = http.request(
+                `http://${this.host()}/rpc`,
+                {
+                    method: 'POST',
+                    timeout: 5000,
+                    headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) },
+                },
+                res => {
+                    let data = '';
+                    res.setEncoding('utf8');
+                    res.on('data', chunk => (data += chunk));
+                    res.on('end', () => resolve({ status: res.statusCode ?? 0, body: data }));
+                },
+            );
+            req.on('timeout', () => req.destroy(new Error('timeout')));
+            req.on('error', reject);
+            req.end(payload);
+        });
+    }
+
+    /**
+     * Reads the local RPC interface that newer firmware offers together with its web page: energy counters, the
+     * error list of the device and its uptime (a restart means the device uses its stored values again).
+     * Read only, every refresh (2 min). Devices without it answer 404 - then it is tried again after 6 h (a
+     * firmware update may add it); other failures are only logged as debug, the control does not need it.
+     */
+    private readRpc(): void {
+        if (!this.host() || Date.now() < this.rpcRetryAt) {
+            return;
+        }
+        void (async () => {
+            try {
+                const ledger = await this.rpc('Energy.GetLedger');
+                if (ledger.status === 404) {
+                    this.rpcRetryAt = Date.now() + 6 * 3600_000;
+                    this.io.log.debug(`rpc_${this.name}`, `${this.name}: no local RPC interface (older firmware).`);
+                    return;
+                }
+                if (ledger.status !== 200) {
+                    throw new Error(`HTTP ${ledger.status}`);
+                }
+                const e = parseLedger(ledger.body);
+                this.energyFromGridKwh = e.fromGridKwh;
+                this.energyToHomeKwh = e.toHomeKwh;
+
+                const errors = await this.rpc('Device.GetError');
+                if (errors.status === 200) {
+                    const text = parseErrors(errors.body);
+                    this.io.log.warn(
+                        `deviceError_${this.name}`,
+                        text ? `${this.name}: the device reports errors: ${text}` : '',
+                        `${this.name}: the device reports no errors any more.`,
+                    );
+                }
+
+                const sys = await this.rpc('Sys.GetStatus');
+                if (sys.status === 200) {
+                    const up = parseUptime(sys.body);
+                    if (Number.isFinite(up) && Number.isFinite(this.lastUptimeS) && up < this.lastUptimeS) {
+                        this.io.log.info(
+                            `${this.name}: the device restarted (running for ${Math.round(up / 60)} min) - it uses its stored settings until the next command.`,
+                        );
+                    }
+                    if (Number.isFinite(up)) {
+                        this.lastUptimeS = up;
+                    }
+                }
+            } catch (err) {
+                this.io.log.debug(
+                    `rpc_${this.name}`,
+                    `${this.name}: local RPC interface not readable: ${err instanceof Error ? err.message : String(err)}`,
+                );
+            }
+        })();
     }
 
     /**
@@ -752,6 +906,8 @@ export class ZendureMqttDriver implements BatteryDriver {
                     : NaN,
             packTempMinC: temps.length ? Math.min(...temps) : NaN,
             packTempMaxC: temps.length ? Math.max(...temps) : NaN,
+            energyFromGridKwh: this.energyFromGridKwh,
+            energyToHomeKwh: this.energyToHomeKwh,
             packs,
         };
     }

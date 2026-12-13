@@ -61,11 +61,11 @@ One entry per battery – create it with **+**:
 
 #### Zendure
 
-- **IP address** (recommended): the adapter then respects a charge power you lowered in the Zendure app (the device does not report it via MQTT) and checks directly at the device that smartMode stays on. If the log reports HTTP 404, the device has no local interface – leave the field empty.
+- **IP address** (recommended): the adapter then respects a charge power you lowered in the Zendure app (the device does not report it via MQTT) and checks directly at the device that smartMode stays on. With newer firmware (the device then shows its own web page at this address) the adapter also reads the energy counters and reports errors and restarts of the device in the log. If the log reports HTTP 404, the device has no local interface – leave the field empty.
 - If your device is missing from the list, enter it by hand as `<MQTT folder>.<serial number>`, e.g. `mqtt.0.Zendure.ABC123`.
 - **smartMode** is switched on by the adapter itself: the device keeps the frequent changes in its working memory and does not wear out its flash memory.
 - **Devices without smartMode** (older models, e.g. Hyper 2000 or ACE 1500) write every command to their flash. The adapter recognises this and then sends commands at most every 20 s and only for changes of 30 W or more – the control is slower, a warning in the log tells you.
-- **What you additionally see** under `devices.<name>`: model and firmware, battery state and remaining time as reported by the device, coldest/warmest battery pack and the difference of the cell voltages. Under `devices.<name>.packs.<serial>` there are the values of each battery pack. These values are for information only; the control does not use them.
+- **What you additionally see** under `devices.<name>`: model and firmware, battery state and remaining time as reported by the device, coldest/warmest battery pack and the difference of the cell voltages. With newer firmware and an IP address also `energyFromGrid` (kWh charged from the grid) and `energyToHome` (kWh delivered to the house) – counted by the device itself, e.g. for statistics or the efficiency. Under `devices.<name>.packs.<serial>` there are the values of each battery pack. These values are for information only; the control does not use them.
 
 #### Own data points
 
@@ -262,6 +262,10 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) Zendure with newer firmware (own web page at the IP address): energy counters `energyFromGrid` / `energyToHome` per device, errors reported by the device and device restarts in the log.
+
 ### 0.6.3 (2026-12-13)
 
 - (Schimi1983) Settings: the Zendure hint shows both ways as a list and links to maxclaudi's forum thread for the own broker.

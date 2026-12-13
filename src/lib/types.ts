@@ -125,5 +125,9 @@ export interface DeviceInfo {
     /** Coldest / warmest pack [°C], NaN = unknown. */
     packTempMinC: number;
     packTempMaxC: number;
+    /** Energy charged from the grid since the counting began, from the device's local interface [kWh], NaN = unknown. */
+    energyFromGridKwh: number;
+    /** Energy delivered to the house since the counting began, from the device's local interface [kWh], NaN = unknown. */
+    energyToHomeKwh: number;
     packs: PackInfo[];
 }

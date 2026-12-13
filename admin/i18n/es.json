@@ -27,7 +27,7 @@
     "col_capacityUnit": "Unidad",
     "tip_capacity": "Capacidad útil del dispositivo completo (todos los paquetes de baterías) según la app o la ficha técnica, p. ej. 8,04 kWh. Se admiten coma y punto. Se comunica a evcc.",
     "col_ip": "Dirección IP (opcional) ⓘ",
-    "tip_ip": "Recomendado: respeta un límite de carga fijado en la app de Zendure y comprueba que el smartMode siga activado (solo para dispositivos con la interfaz local de Zendure zenSDK; si el registro indica HTTP 404, déjelo vacío)",
+    "tip_ip": "Recomendado: respeta un límite de carga fijado en la app de Zendure y comprueba que el smartMode siga activado (solo para dispositivos con la interfaz local de Zendure zenSDK; si el registro indica HTTP 404, déjelo vacío) Con firmware más reciente, también contadores de energía y errores y reinicios del dispositivo.",
     "col_maxChargeW": "Carga máx. (W) ⓘ",
     "col_maxDischargeW": "Descarga máx. (W) ⓘ",
     "col_socId": "Estado de carga",

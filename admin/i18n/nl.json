@@ -27,7 +27,7 @@
     "col_capacityUnit": "Eenheid",
     "tip_capacity": "Bruikbare capaciteit van het hele apparaat (alle accupacks) volgens de app of het datablad, bijv. 8,04 kWh. Komma en punt zijn beide goed. Wordt aan evcc doorgegeven.",
     "col_ip": "IP-adres (optioneel) ⓘ",
-    "tip_ip": "Aanbevolen: respecteert een laadgrens uit de Zendure-app en controleert of smartMode aan blijft (alleen voor apparaten met de lokale Zendure-interface zenSDK - meldt het log HTTP 404, laat het dan leeg)",
+    "tip_ip": "Aanbevolen: respecteert een laadgrens uit de Zendure-app en controleert of smartMode aan blijft (alleen voor apparaten met de lokale Zendure-interface zenSDK - meldt het log HTTP 404, laat het dan leeg) Met nieuwere firmware ook energietellers en fouten en herstarts van het apparaat.",
     "col_maxChargeW": "Max. laden (W) ⓘ",
     "col_maxDischargeW": "Max. ontladen (W) ⓘ",
     "col_socId": "Laadtoestand",

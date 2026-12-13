@@ -2,7 +2,14 @@ import { expect } from 'chai';
 import * as sinon from 'sinon';
 import { DEFAULT_PARAMS } from '../params';
 import { type ControlIo, StateCache } from '../stateCache';
-import { packsFromDiscovery, parseRestReport, ZendureMqttDriver } from './zendureMqtt';
+import {
+    packsFromDiscovery,
+    parseErrors,
+    parseLedger,
+    parseRestReport,
+    parseUptime,
+    ZendureMqttDriver,
+} from './zendureMqtt';
 
 const B = 'mqtt.0.Zendure';
 const D = 'SN123';
@@ -257,5 +264,44 @@ describe('parseRestReport', () => {
 
     it('throws on a broken answer', () => {
         expect(() => parseRestReport('<html>')).to.throw();
+    });
+});
+
+describe('local RPC interface', () => {
+    // shortened answers of a SolarFlow 2400 AC (firmware with web page, December 2026)
+    const ledger = JSON.stringify({
+        ready: true,
+        channels: [
+            { index: 0, type: 3, name: 'outputHome', valueMs: '64055130105', wattMinutes: '1067585' },
+            { index: 1, type: 9, name: 'gridInput', valueMs: '86020824942', wattMinutes: '1433680' },
+            { index: 2, type: 2, name: 'packDischarge', valueMs: '64055083105', wattMinutes: '1067584' },
+        ],
+        code: 200,
+    });
+
+    it('converts the energy counters from watt milliseconds to kWh', () => {
+        const e = parseLedger(ledger);
+        expect(e.fromGridKwh).to.be.closeTo(23.895, 0.001);
+        expect(e.toHomeKwh).to.be.closeTo(17.793, 0.001);
+    });
+
+    it('leaves missing counters open', () => {
+        const e = parseLedger('{"channels":[]}');
+        expect(e.fromGridKwh).to.be.NaN;
+        expect(e.toHomeKwh).to.be.NaN;
+    });
+
+    it('reports errors only when the device lists some', () => {
+        expect(parseErrors('{"errorCount":0,"data":[]}')).to.equal('');
+        expect(parseErrors('{"errorCount":1,"data":[{"code":17}]}')).to.equal('1 ([{"code":17}])');
+    });
+
+    it('reads the uptime', () => {
+        expect(parseUptime('{"uptimeS":258622,"code":200}')).to.equal(258622);
+        expect(parseUptime('{}')).to.be.NaN;
+    });
+
+    it('throws on a broken answer', () => {
+        expect(() => parseLedger('<html>')).to.throw();
     });
 });
