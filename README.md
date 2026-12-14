@@ -262,7 +262,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.7.1 (2026-12-14)
 
 - (Schimi1983) README: evcc template uses the current mode name `holddischarge` (evcc renamed `hold` in 0.320.0) and explains the indentation of `batterymodes`.
 - (Schimi1983) Fixed: SunSpec values (e.g. Fronius state of charge) that the modbus adapter already scales with a formula were scaled a second time (9.2 % became 0 %).
@@ -285,11 +285,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 ### 0.6.1 (2026-12-10)
 
 - (Schimi1983) Settings of a battery that regulates itself: own switch "Take this battery into account" instead of "Control this battery", and the hint about the self test now names the correct tab ("Expert").
-
-### 0.6.0 (2026-12-10)
-
-- (Schimi1983) New device type "Regulates itself (only observe)" for a house battery with its own control (e.g. Fronius GEN24 with BYD controlled by evcc): the other batteries charge only when it is full and discharge only when it is empty, with hysteresis, and never move energy between the batteries. It is not part of the evcc battery of the adapter, so nothing is counted twice ([#2](https://github.com/Schimi1983/ioBroker.evcc-battery-control/issues/2)).
-- (Schimi1983) New state `control.externalStop`: an external watchdog can stop all batteries until the state is reset.
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 

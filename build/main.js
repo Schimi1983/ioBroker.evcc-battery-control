@@ -2272,13 +2272,15 @@ class BatteryControl extends utils.Adapter {
    * @returns the factor the device's adapter applies per state (modbus: native.factor), only where it is not 1
    */
   async stateFactors(device) {
-    var _a;
     const objs = await this.getForeignObjectsAsync(`${device}.*`, "state");
     const out = {};
     for (const [id, o] of Object.entries(objs)) {
-      const f = Number((_a = o == null ? void 0 : o.native) == null ? void 0 : _a.factor);
+      const native = o == null ? void 0 : o.native;
+      const f = Number(native == null ? void 0 : native.factor);
       if (Number.isFinite(f) && f !== 0 && f !== 1) {
         out[id] = f;
+      } else if (typeof (native == null ? void 0 : native.formula) === "string" && native.formula.trim() !== "") {
+        out[id] = NaN;
       }
     }
     return out;

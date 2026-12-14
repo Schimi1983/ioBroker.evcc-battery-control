@@ -275,8 +275,9 @@ class ZendureMqttDriver {
         return NaN;
       }
     };
-    const l = max(this.id.haCharge);
-    const e = max(this.id.haDischarge);
+    const appE = this.io.cache.num(this.id.inverterMax, NaN);
+    const l = Number.isNaN(max(this.id.haCharge)) ? Number.isFinite(this.appChargeW) && this.appChargeW > 0 ? this.appChargeW : NaN : max(this.id.haCharge);
+    const e = Number.isNaN(max(this.id.haDischarge)) ? appE > 0 ? appE : NaN : max(this.id.haDischarge);
     const cfgL = this.cfg.maxChargeW > 0 ? this.cfg.maxChargeW : void 0;
     const cfgE = this.cfg.maxDischargeW > 0 ? this.cfg.maxDischargeW : void 0;
     const newL = Math.min(Number.isNaN(l) ? cfgL != null ? cfgL : DEFAULT_MAX_W : l, cfgL != null ? cfgL : Infinity);
@@ -284,7 +285,7 @@ class ZendureMqttDriver {
     const missing = Number.isNaN(l) && cfgL === void 0 || Number.isNaN(e) && cfgE === void 0;
     this.io.log.warn(
       `hw_${this.name}`,
-      missing ? `${this.name}: device description (homeassistant/\u2026_inputLimit/_outputLimit) not found - assuming ${DEFAULT_MAX_W} W. Enter the maximum power in the settings if your device differs.` : ""
+      missing ? `${this.name}: maximum power unknown (no device description and no limit from the app) - assuming ${DEFAULT_MAX_W} W. Enter the maximum power in the settings if your device differs.` : ""
     );
     if (newL !== this.hwChargeW || newE !== this.hwDischargeW || !this.hwReported) {
       this.hwChargeW = newL;
@@ -365,6 +366,7 @@ class ZendureMqttDriver {
           if (w !== this.appChargeW) {
             this.io.log.info(`${this.name}: charge limit set in the app ${w} W.`);
             this.appChargeW = w;
+            this.readHardware();
           }
           this.io.log.warn(`rest_${this.name}`, "", `${this.name}: charge limit of the app readable again.`);
           this.appErrorReported = false;
