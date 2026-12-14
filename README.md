@@ -218,12 +218,12 @@ meters:
     batterymode:
       source: mqtt
       topic: evcc-battery-control/0/control/evccMode
-    batterymodes: [normal, hold, charge, holdcharge, discharge]
+    batterymodes: [normal, holddischarge, charge, holdcharge, discharge]
 ```
 
 A [battery that regulates itself](#battery-that-regulates-itself) is not part of this battery: evcc reads it itself (e.g. a Fronius GEN24 with BYD as its own meter), so nothing is counted twice and evcc keeps controlling it as before.
 
-The topics depend on the settings of your MQTT adapter. `batterymodes` tells evcc which modes the battery offers (needed for an MQTT battery mode, see the [evcc documentation](https://docs.evcc.io/en/user-defined-devices)). Remove `discharge` if your device must not feed into the grid.
+The topics depend on the settings of your MQTT adapter. `batterymodes` tells evcc which modes the battery offers (needed for an MQTT battery mode, see the [evcc documentation](https://docs.evcc.io/en/user-defined-devices)). Remove `discharge` if your device must not feed into the grid. `batterymodes` must have the same indentation as `batterymode` (not below it) - otherwise evcc reports "invalid keys: batterymodes". Older evcc versions do not know `batterymodes` at all: then update evcc.
 
 Further values for evcc: `evcc.maxChargePower`, `evcc.maxDischargePower`, `evcc.minSoc`, `evcc.maxSoc`, `evcc.pvPower`.
 
@@ -264,6 +264,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 -->
 ### **WORK IN PROGRESS**
 
+- (Schimi1983) README: evcc template uses the current mode name `holddischarge` (evcc renamed `hold` in 0.320.0) and explains the indentation of `batterymodes`.
 - (Schimi1983) Fixed: SunSpec values (e.g. Fronius state of charge) that the modbus adapter already scales with a formula were scaled a second time (9.2 % became 0 %).
 - (Schimi1983) Fixed: Zendure devices without the device description (MQTT discovery) were capped at 2400 W - the limits set in the app (inverseMaxPower, charge limit via IP address) are used as maximum power now.
 
