@@ -2414,9 +2414,14 @@ class BatteryControl extends utils.Adapter {
         const objs = await this.getForeignObjectsAsync(`${device}.*`, 'state');
         const out: Record<string, number> = {};
         for (const [id, o] of Object.entries(objs)) {
-            const f = Number((o?.native as { factor?: unknown } | undefined)?.factor);
+            const native = o?.native as { factor?: unknown; formula?: unknown } | undefined;
+            const f = Number(native?.factor);
             if (Number.isFinite(f) && f !== 0 && f !== 1) {
                 out[id] = f;
+            } else if (typeof native?.formula === 'string' && native.formula.trim() !== '') {
+                // A formula (e.g. "x * Math.pow(10, sf['40365'])") already scales the value - scaling it again
+                // turned 9.2 % into 0.092 % in the field.
+                out[id] = NaN;
             }
         }
         return out;

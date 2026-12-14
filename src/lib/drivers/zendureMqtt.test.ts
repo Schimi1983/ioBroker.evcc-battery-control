@@ -72,6 +72,16 @@ describe('ZendureMqttDriver', () => {
         expect(driver.status().canDischargeW).to.equal(2400);
     });
 
+    it('takes the limits of the app as maximum power when the device description is missing', () => {
+        cache.update(`mqtt.0.homeassistant.number.${D}_inputLimit.config`, null);
+        cache.update(`mqtt.0.homeassistant.number.${D}_outputLimit.config`, null);
+        set(`${B}.number.${D}.inverseMaxPower`, 3000);
+        driver.refresh();
+        expect(driver.hwDischargeW).to.equal(3000);
+        // charge limit unknown without the local interface: fallback
+        expect(driver.hwChargeW).to.equal(2400);
+    });
+
     it('sets the discharge limit in output mode', () => {
         const r = driver.apply(-800, false, 100);
         expect(r).to.deep.equal({ blocked: false, appliedW: -800 });

@@ -155,7 +155,8 @@ export function sunSpecScale(
  * @param preset preset id
  * @param device base id chosen on the settings page
  * @param values states of the device's adapter instance (all ids below it the preset needs)
- * @param factors factor the device's adapter applies per state id (modbus: native.factor), missing = 1
+ * @param factors factor the device's adapter applies per state id (modbus: native.factor; NaN = scaled by a
+ *   formula), missing = 1
  * @returns settings, or an error key text for the log
  */
 export function resolvePreset(

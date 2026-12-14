@@ -96,6 +96,9 @@ describe('presets', () => {
             [`${f}.40356_InWRte`]: 0.01,
         });
         expect(scaled.settings).to.include({ socScale: 1, setpointScale: 1 });
+        // A formula in the modbus adapter (marked NaN) scales as well - no second scaling (field: 9.2 % -> 0 %).
+        const formula = resolvePreset('fronius-modbus', f, v, { [`${f}.40351_ChaState`]: NaN });
+        expect(formula.settings).to.include({ socScale: 1 });
     });
 
     it('reports missing Fronius registers by name', () => {

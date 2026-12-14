@@ -385,8 +385,16 @@ export class ZendureMqttDriver implements BatteryDriver {
                 return NaN;
             }
         };
-        const l = max(this.id.haCharge);
-        const e = max(this.id.haDischarge);
+        // Without the device description (MQTT discovery not kept by the broker) the limits set in the app are the
+        // best known values: inverseMaxPower via MQTT, chargeMaxLimit via the local interface. They never exceed
+        // the hardware. Field: a 3000 Mix AC+ was capped at the fallback of 2400 W.
+        const appE = this.io.cache.num(this.id.inverterMax, NaN);
+        const l = Number.isNaN(max(this.id.haCharge))
+            ? Number.isFinite(this.appChargeW) && this.appChargeW > 0
+                ? this.appChargeW
+                : NaN
+            : max(this.id.haCharge);
+        const e = Number.isNaN(max(this.id.haDischarge)) ? (appE > 0 ? appE : NaN) : max(this.id.haDischarge);
         const cfgL = this.cfg.maxChargeW > 0 ? this.cfg.maxChargeW : undefined;
         const cfgE = this.cfg.maxDischargeW > 0 ? this.cfg.maxDischargeW : undefined;
         const newL = Math.min(Number.isNaN(l) ? (cfgL ?? DEFAULT_MAX_W) : l, cfgL ?? Infinity);
@@ -395,7 +403,7 @@ export class ZendureMqttDriver implements BatteryDriver {
         this.io.log.warn(
             `hw_${this.name}`,
             missing
-                ? `${this.name}: device description (homeassistant/…_inputLimit/_outputLimit) not found - assuming ${DEFAULT_MAX_W} W. Enter the maximum power in the settings if your device differs.`
+                ? `${this.name}: maximum power unknown (no device description and no limit from the app) - assuming ${DEFAULT_MAX_W} W. Enter the maximum power in the settings if your device differs.`
                 : '',
         );
         if (newL !== this.hwChargeW || newE !== this.hwDischargeW || !this.hwReported) {
@@ -482,6 +490,8 @@ export class ZendureMqttDriver implements BatteryDriver {
                     if (w !== this.appChargeW) {
                         this.io.log.info(`${this.name}: charge limit set in the app ${w} W.`);
                         this.appChargeW = w;
+                        // without the device description this limit is the maximum charge power
+                        this.readHardware();
                     }
                     this.io.log.warn(`rest_${this.name}`, '', `${this.name}: charge limit of the app readable again.`);
                     this.appErrorReported = false;
