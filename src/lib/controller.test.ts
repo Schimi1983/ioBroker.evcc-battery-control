@@ -363,3 +363,108 @@ describe('BatteryController (evcc suggestion)', () => {
         }
     });
 });
+
+describe('BatteryController (automatic tuning)', () => {
+    /**
+     * Starts a controller with one generic battery and a stored self test result.
+     *
+     * @param meter measured restlessness [W] and report interval [s] of the grid meter (NaN = older self test)
+     * @param opts options
+     * @param opts.minPowerW smallest power of the battery
+     * @param opts.autoTune automatic tuning on
+     * @returns the published states and the cycle times handed to the timer
+     */
+    function start(
+        meter: [number, number],
+        opts: { minPowerW?: number; autoTune?: boolean } = {},
+    ): { published: Map<string, ioBroker.StateValue>; timer: number[] } {
+        const cache = new StateCache();
+        const published = new Map<string, ioBroker.StateValue>();
+        const timer: number[] = [];
+        const t = Date.now();
+        cache.update(SOC, { val: 50, ts: t, lc: t, ack: true, from: 'test', q: 0 });
+        const io: ControlIo = {
+            cache,
+            log: { info: () => undefined, debug: () => undefined, warn: () => undefined },
+            write: (id, val) => cache.setLocal(id, val),
+        };
+        const cfg: GenericDeviceConfig = {
+            enabled: true,
+            name: 'test',
+            socId: SOC,
+            setpointMode: 'signed',
+            setpointId: SET,
+            setpointInvert: false,
+            chargeId: '',
+            dischargeId: '',
+            powerId: '',
+            powerInvert: false,
+            maxChargeW: 2400,
+            maxDischargeW: 2400,
+            capacity: 2.88,
+            capacityUnit: 'kWh',
+            minSoc: 10,
+            maxSoc: 100,
+        };
+        const driver = new GenericDriver(cfg, io, DEFAULT_PARAMS);
+        if (opts.minPowerW !== undefined) {
+            Object.defineProperty(driver, 'minPowerW', { value: opts.minPowerW });
+        }
+        const controller = new BatteryController(
+            [driver],
+            io,
+            DEFAULT_PARAMS,
+            {
+                gridStateId: GRID,
+                evccBase: '',
+                evccBatteryIndex: 1,
+                autoTune: opts.autoTune ?? true,
+                onIntervalChange: ms => timer.push(ms),
+            },
+            { enabled: true, followOptimizer: true, switchThresholdW: 100, evccMode: 1 },
+            (id, val) => published.set(id, val),
+        );
+        controller.setSelfTestResult('test', {
+            deadTimeS: 3,
+            responseTimeS: 5,
+            settleTimeS: 6,
+            gainPct: 100,
+            stepW: 400,
+            minChargeW: NaN,
+            minDischargeW: NaN,
+            meterNoiseW: meter[0],
+            meterIntervalS: meter[1],
+        });
+        controller.start();
+        return { published, timer };
+    }
+
+    it('takes deadband and cycle from the grid meter', () => {
+        const { published, timer } = start([25, 1]);
+        expect(published.get('status.deadband')).to.equal(25);
+        expect(published.get('status.interval')).to.equal(1);
+        expect(timer).to.deep.equal([1000]);
+        expect(String(published.get('status.tuning'))).to.match(/^automatic: .*deadband 25 W.*cycle 1 s/);
+    });
+
+    it('keeps at least 15 W and half the smallest battery power, at most 50 W', () => {
+        expect(start([5, 2]).published.get('status.deadband')).to.equal(15);
+        expect(start([5, 2], { minPowerW: 60 }).published.get('status.deadband')).to.equal(30);
+        expect(start([90, 2]).published.get('status.deadband')).to.equal(50);
+    });
+
+    it('limits the cycle to 1 to 5 s', () => {
+        expect(start([10, 0.3]).published.get('status.interval')).to.equal(1);
+        expect(start([10, 12]).published.get('status.interval')).to.equal(5);
+    });
+
+    it('uses the settings without measured meter values or with automatic tuning off', () => {
+        const old = start([NaN, NaN]);
+        expect(old.published.get('status.deadband')).to.equal(DEFAULT_PARAMS.deadbandW);
+        expect(old.published.get('status.interval')).to.equal(DEFAULT_PARAMS.intervalMs / 1000);
+        expect(old.timer).to.deep.equal([]);
+        const off = start([25, 1], { autoTune: false });
+        expect(off.published.get('status.deadband')).to.equal(DEFAULT_PARAMS.deadbandW);
+        expect(String(off.published.get('status.tuning'))).to.match(/^settings: .*switched off/);
+    });
+});

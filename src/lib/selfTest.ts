@@ -14,6 +14,10 @@ export interface SelfTestResult {
     minChargeW: number;
     /** Smallest discharge power the device delivers [W], NaN if not measured. */
     minDischargeW: number;
+    /** Restlessness of the grid meter in a quiet house: typical half spread of its values [W], NaN = unknown. */
+    meterNoiseW: number;
+    /** Typical time between two values of the grid meter [s], NaN = unknown. */
+    meterIntervalS: number;
 }
 
 /** Tuning of the self test. */
@@ -122,6 +126,10 @@ export class SelfTest {
     private minIdx = 0;
     /** Smallest power found per direction [W]. */
     private readonly minFound: Record<string, number> = { 1: NaN, '-1': NaN };
+    /** Half the spread of the meter per quiet phase [W]. */
+    private readonly noiseSamples: number[] = [];
+    /** Time between two meter values, from the quiet phases [ms]. */
+    private readonly gapSamples: number[] = [];
     /** Short text for the status state. */
     public statusText = 'starting';
 
@@ -270,6 +278,7 @@ export class SelfTest {
                 this.statusText = `${label} step ${this.rep + 1}/${this.params.repeats}: waiting for a quiet house`;
                 if (recent.length >= 2 && spread <= limit) {
                     this.baseline = median(recent.map(v => v.w));
+                    this.noteMeter(recent);
                     this.toPhase('step', now);
                     this.commandAt = 0;
                     this.lastCommandChange = now;
@@ -365,6 +374,23 @@ export class SelfTest {
     }
 
     /**
+     * Notes how restless the meter is and how often it reports, from the values of a quiet phase.
+     *
+     * @param recent meter values of the quiet phase
+     */
+    private noteMeter(recent: { t: number; w: number }[]): void {
+        // Half the spread: the meter swings this far to both sides of its middle.
+        const w = recent.map(v => v.w);
+        this.noiseSamples.push((Math.max(...w) - Math.min(...w)) / 2);
+        for (let i = 1; i < recent.length; i++) {
+            const gap = (recent[i]?.t ?? 0) - (recent[i - 1]?.t ?? 0);
+            if (gap > 0) {
+                this.gapSamples.push(gap);
+            }
+        }
+    }
+
+    /**
      * Goes on with the next direction after all steps (and the minimum power search) of one direction.
      *
      * @param now current time
@@ -416,6 +442,8 @@ export class SelfTest {
             stepW: this.stepW,
             minChargeW: this.minFound['1'] ?? NaN,
             minDischargeW: this.minFound['-1'] ?? NaN,
+            meterNoiseW: this.noiseSamples.length ? Math.round(median(this.noiseSamples)) : NaN,
+            meterIntervalS: this.gapSamples.length ? Math.round(median(this.gapSamples) / 100) / 10 : NaN,
         };
     }
 }

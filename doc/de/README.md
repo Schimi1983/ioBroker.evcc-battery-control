@@ -113,6 +113,7 @@ Alle Werte stehen im Objektbaum unter `evcc-battery-control.0`:
 | `devices.<Name>.*` | Leistung, Ladestand, Zustand und Grenzen je Akku |
 | `devices.<Name>.test.start` / `.stop` | Einmessen dieses Akkus starten / abbrechen (auch per Knopf in den Einstellungen, siehe [Einmessen](#einmessen)) |
 | `status.tuning` | woher die Reglereinstellung kommt (Einmessen oder Einstellungen) |
+| `status.ki` / `status.deadband` / `status.interval` | verwendeter Integralfaktor, Totband (W) und Regeltakt (s) |
 | `info.heartbeat` / `info.failsafe` | Zeit des letzten Regeltakts (etwa alle 10 s, solange der Adapter regelt) und die MQTT-Nachrichten, die alle Akkus auf 0 W setzen – für einen [externen Watchdog](#externer-watchdog-optional) |
 | `devices.<Name>.capacity` | Kapazität aus den Einstellungen (kWh) |
 
@@ -161,7 +162,7 @@ Jeder Akku reagiert unterschiedlich schnell – ein lokal angebundenes Gerät in
 1. Einen ruhigen Moment wählen: nicht kochen, waschen oder das Auto laden. Hält evcc den Akku in einem festen Modus (z. B. hold), `control.followOptimizer` für den Test aus- und danach wieder einschalten.
 2. Im Eintrag des Akkus (Reiter „Akkus“) **Jetzt einmessen** drücken – oder `devices.<Name>.test.start` setzen. Die Regelung muss an sein. Mehrere Akkus kannst du gleich hintereinander starten: Sie werden der Reihe nach eingemessen (`test.state` der wartenden zeigt „waiting“).
 3. Der Akku lädt und entlädt ein paarmal mit kleiner Leistung (bis 400 W, höchstens die Hälfte dessen, was er kann); die anderen Akkus behalten ihre Leistung. Zendure-Geräte bekommen danach noch sehr kleine Leistungen (10, 20, 30 W …), um zu ermitteln, ab welcher Leistung sie wirklich laden und entladen. Das dauert etwa 5–15 Minuten. `devices.<Name>.test.state` zeigt den Fortschritt.
-4. Die Ergebnisse stehen unter `devices.<Name>.test.*`. Sind **alle** Akkus eingemessen, nutzt die Regelung sie automatisch (`status.tuning`). Den Ordner nicht löschen: ohne die Ergebnisse nimmt die Regelung wieder den Wert aus den Einstellungen.
+4. Die Ergebnisse stehen unter `devices.<Name>.test.*`. Sind **alle** Akkus eingemessen, nutzt die Regelung sie automatisch (`status.tuning`, siehe unten). Den Ordner nicht löschen: ohne die Ergebnisse nimmt die Regelung wieder die Werte aus den Einstellungen.
 
 | Ergebnis | Bedeutung |
 |---|---|
@@ -169,7 +170,17 @@ Jeder Akku reagiert unterschiedlich schnell – ein lokal angebundenes Gerät in
 | `responseTime` | Sekunden, bis der Zähler etwa zwei Drittel zeigt – damit wird die Regelung eingestellt |
 | `settleTime` | Sekunden bis 90 % |
 | `gain` | wie viel der befohlenen Leistung am Zähler ankommt (etwa 100 % ist richtig; deutlich weniger: Grenzen, Einheit oder Vorzeichen prüfen) |
+| `meterNoise` | wie weit der Netzzähler bei ruhigem Haus nach beiden Seiten schwankt (W) |
+| `meterInterval` | Sekunden zwischen zwei Werten des Netzzählers |
 | `minCharge`, `minDischarge` | nur Zendure: kleinste Leistung, mit der das Gerät wirklich lädt / entlädt. Die Regelung hält zur Sicherheit eine Stufe Abstand (z. B. 40 W bei gemessenen 30 W) – manche Geräte steigen beim Herunterregeln genau beim gemessenen Wert aus. Kleinere Leistungen werden als 0 oder als dieser Mindestwert gesendet. Ohne Messung gelten 50 W (der Wert, den die Firmware angibt). |
+
+Mit „Automatisch abstimmen“ (standardmäßig an) stellt der Adapter die Regelung aus diesen Ergebnissen ein:
+
+- **Integralfaktor (KI)** passend zum langsamsten Akku, damit die Regelung nicht schwingt.
+- **Totband**: der größte Wert aus 15 W, `meterNoise` und der halben kleinsten Leistung der Akkus (Zendure: die von der Regelung verwendete Mindestleistung, ohne Messung 50 W), höchstens 50 W. Kleinere Abweichungen werden ignoriert – sonst würde die Regelung der Unruhe des Zählers hinterherlaufen oder einen Akku ständig zwischen 0 W und seiner Mindestleistung hin- und herschalten.
+- **Regeltakt**: `meterInterval`, mindestens 1 s und höchstens 5 s. Ein schnellerer Takt sähe nur denselben Zählerwert noch einmal.
+
+`status.tuning` zeigt die verwendeten Werte und woher jeder kommt. Ergebnisse eines Einmessens mit Version 0.8.0 oder älter enthalten noch keine Zählerwerte: Dann bleiben Totband und Takt bis zum nächsten Einmessen bei den Einstellungen.
 
 Der Test bricht von selbst ab, wenn mehrmals ein Verbraucher dazwischenfunkt, der Netzzähler nicht plausibel ist, evcc einen festen Modus verlangt oder die Regelung ausgeschaltet wird. `devices.<Name>.test.stop` bricht ihn von Hand ab. Nach einem Firmware-Update oder einem neuen Netzzähler wiederholen.
 
@@ -193,7 +204,7 @@ Gegenüber evcc erscheinen alle Akkus als **ein** Akku (`evcc-battery-control.0.
 
 ## Experten-Einstellungen
 
-Normalerweise nichts ändern: Nach dem Einmessen stellt sich die Regelung selbst ein („Automatisch abstimmen“, standardmäßig an). Die Standardwerte (KP 0,3, KI 0,1, Totband 15 W, Takt 2 s) sind mit Zendure-Geräten und einem Shelly 3EM erprobt; dort vergehen 5–6 s vom Befehl, bis der Zähler ihn zeigt.
+Normalerweise nichts ändern: Nach dem Einmessen stellt sich die Regelung selbst ein („Automatisch abstimmen“, standardmäßig an: KI, Totband und Takt, siehe [Einmessen](#einmessen); KP bleibt bei der Einstellung). Die Standardwerte (KP 0,3, KI 0,1, Totband 15 W, Takt 2 s) sind mit Zendure-Geräten und einem Shelly 3EM erprobt; dort vergehen 5–6 s vom Befehl, bis der Zähler ihn zeigt.
 
 ### Zendure am eigenen MQTT-Broker (experimentell)
 

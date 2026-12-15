@@ -29,6 +29,10 @@ var import_observed = require("./observed");
 var import_piController = require("./piController");
 var import_selfTest = require("./selfTest");
 var import_types = require("./types");
+const AUTO_DEADBAND_MIN_W = 15;
+const AUTO_DEADBAND_MAX_W = 50;
+const AUTO_INTERVAL_MIN_MS = 1e3;
+const AUTO_INTERVAL_MAX_MS = 5e3;
 const REFRESH_MS = 12e4;
 class BatteryController {
   /**
@@ -56,7 +60,10 @@ class BatteryController {
     this.params = { ...params };
     this.configuredKi = params.ki;
     this.configuredTransitionMs = params.transitionMaxMs;
+    this.configuredDeadbandW = params.deadbandW;
+    this.configuredIntervalMs = params.intervalMs;
     this.autoTune = sources.autoTune;
+    this.onIntervalChange = sources.onIntervalChange;
     this.gridSign = sources.gridInvert ? -1 : 1;
     this.pi = new import_piController.PiController(this.params, 0, 0);
     this.distributor = new import_distributor.Distributor(this.params);
@@ -92,13 +99,17 @@ class BatteryController {
   /** Running self test (one device at a time). */
   test = null;
   /** Device a self test was requested for (started in the next cycle, after the checks). */
-  testRequest = "";
+  /** Requested self tests, run one after the other (the meter cannot tell two stepping devices apart). */
+  testQueue = [];
   /** Self test results per device name. */
   results = /* @__PURE__ */ new Map();
   /** KI from the settings, used without (complete) self test results. */
   configuredKi;
   configuredTransitionMs;
+  configuredDeadbandW;
+  configuredIntervalMs;
   autoTune;
+  onIntervalChange;
   /** +1, or −1 for a grid meter with swapped sign. */
   gridSign;
   /** Since when the cell spread of a device is too large (in the middle range of the SoC). */
@@ -108,6 +119,10 @@ class BatteryController {
   /** Last valid suggestion and when it was seen (bridges short gaps, see suggestionGraceMs). */
   lastSuggestion = null;
   lastSuggestionMs = 0;
+  /** @returns the cycle time in use (settings or automatic tuning) [ms] */
+  get intervalMs() {
+    return this.params.intervalMs;
+  }
   /** @returns all foreign state ids the controller and the drivers read */
   stateIds() {
     const own = [this.ids.grid];
@@ -248,7 +263,10 @@ class BatteryController {
           this.test.run.abort("control was switched off");
           this.finishSelfTest();
         }
-        this.testRequest = "";
+        for (const name of this.testQueue) {
+          this.publish(`devices.${name}.test.state`, "aborted: control was switched off");
+        }
+        this.testQueue = [];
         const external = this.settings.enabled;
         if (!this.wasDisabled) {
           this.wasDisabled = true;
@@ -285,8 +303,9 @@ class BatteryController {
       const ref = refSt && now - refSt.ts < this.params.gridRefMaxAgeMs ? this.io.cache.num(this.ids.gridRef, NaN) : NaN;
       const fault = this.watchdog.check(grid, this.lastAppliedW, ref, now);
       this.reportGridFault(fault.key, fault.msg);
-      if (this.testRequest) {
-        this.startSelfTest(this.testRequest, status, target, fault.key);
+      const next = this.test ? void 0 : this.testQueue.shift();
+      if (next) {
+        this.startSelfTest(next, status, target, fault.key);
       }
       if (this.test && (fault.key || target.mode !== "normal" || target.minChargeW > 0 || target.minDischargeW > 0)) {
         this.test.run.abort(
@@ -715,19 +734,35 @@ class BatteryController {
       this.publish(`${b}.power`, Number.isFinite(r.powerW) ? Math.round(r.powerW) : null);
     }
   }
+  /** @returns true while the control runs (switched on and not stopped by an external watchdog) */
+  get enabled() {
+    return this.settings.enabled && this.settings.externalStop !== true;
+  }
   /**
-   * Requests a self test of a device; it starts with the next cycle if the conditions are met.
+   * @param name device name (object tree)
+   * @returns true if the controller controls a device of this name
+   */
+  hasDevice(name) {
+    return this.drivers.some((d) => d.name === name);
+  }
+  /**
+   * Requests a self test of a device. It starts with the next cycle if the conditions are met; while another
+   * test runs or waits, it is queued and runs afterwards.
    *
    * @param name device name
    */
   requestSelfTest(name) {
     var _a, _b;
-    if (this.test) {
-      this.io.log.warn("selftest", `Self test of ${(_b = (_a = this.drivers[this.test.idx]) == null ? void 0 : _a.name) != null ? _b : "?"} is still running.`);
+    const running = this.test ? (_b = (_a = this.drivers[this.test.idx]) == null ? void 0 : _a.name) != null ? _b : "" : "";
+    if (running === name || this.testQueue.includes(name)) {
       return;
     }
-    this.testRequest = name;
-    this.publish(`devices.${name}.test.state`, "requested");
+    this.testQueue.push(name);
+    const before = running || (this.testQueue.length > 1 ? this.testQueue[this.testQueue.length - 2] : "");
+    this.publish(
+      `devices.${name}.test.state`,
+      before ? `waiting: runs after the self test of ${before}` : "requested"
+    );
   }
   /**
    * Stops a running self test.
@@ -739,8 +774,8 @@ class BatteryController {
     if (this.test && ((_a = this.drivers[this.test.idx]) == null ? void 0 : _a.name) === name) {
       this.test.run.abort("stopped by the user");
       this.finishSelfTest();
-    } else if (this.testRequest === name) {
-      this.testRequest = "";
+    } else if (this.testQueue.includes(name)) {
+      this.testQueue = this.testQueue.filter((n) => n !== name);
       this.publish(`devices.${name}.test.state`, "aborted: stopped by the user");
     }
   }
@@ -753,7 +788,7 @@ class BatteryController {
   setSelfTestResult(name, r) {
     var _a, _b;
     this.results.set(name, r);
-    (_b = (_a = this.drivers.find((d) => d.name === name)) == null ? void 0 : _a.setMinPower) == null ? void 0 : _b.call(_a, r.minChargeW, r.minDischargeW);
+    (_b = (_a = this.drivers.find((d) => d.name === name)) == null ? void 0 : _a.setMinPower) == null ? void 0 : _b.call(_a, (0, import_selfTest.minPowerWithMargin)(r.minChargeW), (0, import_selfTest.minPowerWithMargin)(r.minDischargeW));
   }
   /**
    * Feeds a new grid meter value to a running self test (event driven for exact timing).
@@ -775,7 +810,6 @@ class BatteryController {
    */
   startSelfTest(name, status, target, faultKey) {
     var _a;
-    this.testRequest = "";
     const idx = this.drivers.findIndex((d2) => d2.name === name);
     const s = status[idx];
     const refuse = (why) => {
@@ -859,7 +893,7 @@ class BatteryController {
     const old = this.results.get(d.name);
     const minC = Number.isFinite(r == null ? void 0 : r.minChargeW) ? (_a = r == null ? void 0 : r.minChargeW) != null ? _a : NaN : (_b = old == null ? void 0 : old.minChargeW) != null ? _b : NaN;
     const minD = Number.isFinite(r == null ? void 0 : r.minDischargeW) ? (_c = r == null ? void 0 : r.minDischargeW) != null ? _c : NaN : (_d = old == null ? void 0 : old.minDischargeW) != null ? _d : NaN;
-    (_e = d.setMinPower) == null ? void 0 : _e.call(d, minC, minD);
+    (_e = d.setMinPower) == null ? void 0 : _e.call(d, (0, import_selfTest.minPowerWithMargin)(minC), (0, import_selfTest.minPowerWithMargin)(minD));
     if (r) {
       r.minChargeW = minC;
       r.minDischargeW = minD;
@@ -869,6 +903,8 @@ class BatteryController {
       this.publish(`${b}.settleTime`, r.settleTimeS);
       this.publish(`${b}.gain`, r.gainPct);
       this.publish(`${b}.stepPower`, r.stepW);
+      this.publish(`${b}.meterNoise`, Number.isFinite(r.meterNoiseW) ? r.meterNoiseW : null);
+      this.publish(`${b}.meterInterval`, Number.isFinite(r.meterIntervalS) ? r.meterIntervalS : null);
       if (d.probesMinPower) {
         this.publish(`${b}.minCharge`, Number.isFinite(minC) ? minC : null);
         this.publish(`${b}.minDischarge`, Number.isFinite(minD) ? minD : null);
@@ -878,9 +914,9 @@ class BatteryController {
         `${b}.state`,
         `finished: response ${r.responseTimeS} s, dead time ${r.deadTimeS} s, gain ${r.gainPct} %`
       );
-      const mins = d.probesMinPower ? `, smallest power: charging ${Number.isFinite(minC) ? `${minC} W` : "not measured"}, discharging ${Number.isFinite(minD) ? `${minD} W` : "not measured"}` : "";
+      const mins = d.probesMinPower ? `, smallest power: charging ${Number.isFinite(minC) ? `${minC} W` : "not measured"}, discharging ${Number.isFinite(minD) ? `${minD} W` : "not measured"} (the control keeps one step above)` : "";
       this.io.log.info(
-        `Self test of ${d.name} finished: dead time ${r.deadTimeS} s, response (63 %) ${r.responseTimeS} s, 90 % after ${r.settleTimeS} s, gain ${r.gainPct} %${mins}.`
+        `Self test of ${d.name} finished: dead time ${r.deadTimeS} s, response (63 %) ${r.responseTimeS} s, 90 % after ${r.settleTimeS} s, gain ${r.gainPct} %${mins}, grid meter: restlessness ${Number.isFinite(r.meterNoiseW) ? `${r.meterNoiseW} W` : "unknown"}, a value every ${Number.isFinite(r.meterIntervalS) ? `${r.meterIntervalS} s` : "? s"}.`
       );
       if (r.gainPct < 80 || r.gainPct > 120) {
         this.io.log.warn(
@@ -899,34 +935,67 @@ class BatteryController {
     this.lastStatusKey = "";
   }
   /**
-   * Sets KI from the slowest measured response time of all devices (only if every device was measured), so
-   * a slow device doesn't make the control oscillate. Without (complete) results the configured KI applies.
+   * Tunes the control from the self test results (only if every device was measured), otherwise the settings apply:
+   * - KI from the slowest response time, so a slow device doesn't make the control oscillate.
+   * - Deadband: the largest of 15 W, the restlessness of the grid meter and half the smallest power of the
+   *   batteries - below that the control would only chase noise or switch a device between 0 W and its minimum.
+   * - Cycle: one value of the grid meter per cycle (1 to 5 s); a faster cycle would only see old values again.
    *
    * @param log log a change
    */
   applyTuning(log) {
+    var _a;
     const known = this.drivers.map((d) => this.results.get(d.name));
     const complete = this.autoTune && known.every((r) => r && r.responseTimeS > 0);
-    const slowest = complete ? Math.max(...known.map((r) => {
-      var _a;
-      return (_a = r == null ? void 0 : r.responseTimeS) != null ? _a : 0;
-    })) : NaN;
-    const settle = complete ? Math.max(...known.map((r) => {
-      var _a;
-      return (_a = r == null ? void 0 : r.settleTimeS) != null ? _a : 0;
-    })) : NaN;
+    const results = complete ? known.filter((r) => !!r) : [];
+    const slowest = complete ? Math.max(...results.map((r) => r.responseTimeS)) : NaN;
+    const settle = complete ? Math.max(...results.map((r) => r.settleTimeS)) : NaN;
     const ki = complete ? (0, import_selfTest.kiForResponseTime)(slowest) : this.configuredKi;
-    const before = this.params.ki;
+    const before = { ki: this.params.ki, deadbandW: this.params.deadbandW, intervalMs: this.params.intervalMs };
     this.params.ki = Number.isFinite(ki) ? ki : this.configuredKi;
     this.params.transitionMaxMs = complete ? Math.max(this.configuredTransitionMs, Math.round(settle * 2e3)) : this.configuredTransitionMs;
+    const measured = (v) => v.filter((x) => x > 0);
+    const noise = measured(results.map((r) => r.meterNoiseW));
+    const gaps = measured(results.map((r) => r.meterIntervalS));
+    const noiseW = noise.length ? Math.max(...noise) : NaN;
+    const smallestW = Math.min(...this.drivers.map((d) => {
+      var _a2;
+      return Math.max(0, (_a2 = d.minPowerW) != null ? _a2 : 0);
+    }));
+    const halfMinW = complete && smallestW > 0 ? Math.round(smallestW / 2) : NaN;
+    const autoDeadband = complete && (noise.length > 0 || halfMinW > 0);
+    this.params.deadbandW = autoDeadband ? Math.min(
+      AUTO_DEADBAND_MAX_W,
+      Math.max(AUTO_DEADBAND_MIN_W, Number.isFinite(noiseW) ? noiseW : 0, halfMinW > 0 ? halfMinW : 0)
+    ) : this.configuredDeadbandW;
+    const gapMs = gaps.length ? Math.round(Math.max(...gaps) * 1e3) : NaN;
+    this.params.intervalMs = Number.isFinite(gapMs) ? Math.min(AUTO_INTERVAL_MAX_MS, Math.max(AUTO_INTERVAL_MIN_MS, gapMs)) : this.configuredIntervalMs;
     this.pi.setRange(this.maxChargeTotal, this.maxDischargeTotal);
     this.publish("status.ki", this.params.ki);
-    this.publish(
-      "status.tuning",
-      complete ? `automatic: KI ${this.params.ki} from the slowest response time ${slowest} s` : this.autoTune ? `settings: KI ${this.params.ki} (run the self test of every battery for automatic tuning)` : `settings: KI ${this.params.ki} (automatic tuning switched off)`
-    );
-    if (log && before !== this.params.ki) {
-      this.io.log.info(`Control tuning: KI ${before} -> ${this.params.ki}.`);
+    this.publish("status.deadband", this.params.deadbandW);
+    this.publish("status.interval", this.params.intervalMs / 1e3);
+    let text;
+    if (complete) {
+      const db = autoDeadband ? `deadband ${this.params.deadbandW} W (meter restlessness ${Number.isFinite(noiseW) ? `${noiseW} W` : "unknown"}, half the smallest battery power ${halfMinW > 0 ? `${halfMinW} W` : "none"}, at least ${AUTO_DEADBAND_MIN_W} W)` : `deadband ${this.params.deadbandW} W from the settings (repeat the self test to measure it)`;
+      const cyc = Number.isFinite(gapMs) ? `cycle ${this.params.intervalMs / 1e3} s (the meter sends a value every ${gapMs / 1e3} s, 1-5 s)` : `cycle ${this.params.intervalMs / 1e3} s from the settings (repeat the self test to measure it)`;
+      text = `automatic: KI ${this.params.ki} from the slowest response time ${slowest} s, ${db}, ${cyc}`;
+    } else {
+      const set = `KI ${this.params.ki}, deadband ${this.params.deadbandW} W, cycle ${this.params.intervalMs / 1e3} s`;
+      text = this.autoTune ? `settings: ${set} (run the self test of every battery for automatic tuning)` : `settings: ${set} (automatic tuning switched off)`;
+    }
+    this.publish("status.tuning", text);
+    if (log) {
+      const changes = [
+        before.ki !== this.params.ki ? `KI ${before.ki} -> ${this.params.ki}` : "",
+        before.deadbandW !== this.params.deadbandW ? `deadband ${before.deadbandW} W -> ${this.params.deadbandW} W` : "",
+        before.intervalMs !== this.params.intervalMs ? `cycle ${before.intervalMs / 1e3} s -> ${this.params.intervalMs / 1e3} s` : ""
+      ].filter(Boolean);
+      if (changes.length) {
+        this.io.log.info(`Control tuning: ${changes.join(", ")}.`);
+      }
+    }
+    if (before.intervalMs !== this.params.intervalMs) {
+      (_a = this.onIntervalChange) == null ? void 0 : _a.call(this, this.params.intervalMs);
     }
   }
   /** Sets all batteries to 0 W (the devices have no dead man's switch). */

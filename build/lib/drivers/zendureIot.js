@@ -585,6 +585,8 @@ class ZendureIotBridge {
 }
 class ZendureIotDriver extends import_zendureMqtt.ZendureMqttDriver {
   bridge;
+  /** Smallest step the device is sent (minimum or power step, whichever is larger) [W]. */
+  coarsestW;
   /**
    * @param cfg device configuration (mqttBase "<instance>.<productKey>", deviceId)
    * @param io state access and logging
@@ -612,6 +614,11 @@ class ZendureIotDriver extends import_zendureMqtt.ZendureMqttDriver {
     holder.bridge = bridge;
     super({ ...cfg, mqttBase: bridge.virtualBase }, routed, params);
     this.bridge = bridge;
+    this.coarsestW = Math.max(steps.minW, steps.chargeStepW, steps.dischargeStepW);
+  }
+  /** @inheritdoc */
+  get minPowerW() {
+    return this.coarsestW;
   }
   /** Powers go out in fixed steps here (see roundCharge/roundDischarge), a search of a few watts makes no sense. */
   get probesMinPower() {

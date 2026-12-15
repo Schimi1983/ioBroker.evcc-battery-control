@@ -124,6 +124,7 @@ All values are in the object tree under `evcc-battery-control.0`:
 | `devices.<name>.*` | power, charge level, status and limits per battery |
 | `devices.<name>.test.start` / `.stop` | start / stop the self test of this battery (also via the button in the settings, see [Self test](#self-test)) |
 | `status.tuning` | where the control settings come from (self test or settings) |
+| `status.ki` / `status.deadband` / `status.interval` | integral factor, dead band (W) and control cycle (s) in use |
 | `info.heartbeat` / `info.failsafe` | time of the last control cycle (about every 10 s while the adapter controls) and the MQTT messages that set all batteries to 0 W – for an [external watchdog](#external-watchdog-optional) |
 | `devices.<name>.capacity` | capacity from the settings (kWh) |
 
@@ -172,7 +173,7 @@ Every battery reacts with a different delay - a local device within seconds, a b
 1. Choose a quiet moment: no cooking, washing or car charging. If evcc keeps the battery in a fixed mode (e.g. hold), switch `control.followOptimizer` off for the test and on again afterwards.
 2. Press **Start self test** in the entry of the battery (tab "Batteries") – or set `devices.<name>.test.start`. The control must be on. You can start several batteries right away: they are measured one after the other (`test.state` of the waiting ones shows "waiting").
 3. The battery charges and discharges a few times with a small power (up to 400 W, at most half of what it can do); the other batteries keep their power. Zendure devices then also get very small powers (10, 20, 30 W …) to find out from which power on they really charge and discharge. This takes about 5–15 minutes. `devices.<name>.test.state` shows the progress.
-4. The results are in `devices.<name>.test.*`. Once **all** batteries are measured, the control uses them automatically (`status.tuning`). Do not delete this folder: without the results the control falls back to the value from the settings.
+4. The results are in `devices.<name>.test.*`. Once **all** batteries are measured, the control uses them automatically (`status.tuning`, see below). Do not delete this folder: without the results the control falls back to the values from the settings.
 
 | Result | Meaning |
 |---|---|
@@ -180,7 +181,17 @@ Every battery reacts with a different delay - a local device within seconds, a b
 | `responseTime` | seconds until the meter shows about two thirds - the control is tuned with this value |
 | `settleTime` | seconds until 90 % |
 | `gain` | how much of the commanded power arrives at the meter (about 100 % is right; much less: check limits, units or sign) |
+| `meterNoise` | how far the grid meter swings to both sides while the house is quiet (W) |
+| `meterInterval` | seconds between two values of the grid meter |
 | `minCharge`, `minDischarge` | Zendure only: smallest power the device really charges / discharges with. The control keeps one step above it for safety (e.g. 40 W at a measured 30 W) – some devices stop at the measured value when the power is lowered. Smaller powers are sent as 0 or as that minimum. Without a measurement 50 W apply (the value the firmware states). |
+
+With "Tune automatically" (on by default) the adapter sets up the control from these results:
+
+- **Integral factor (KI)** to suit the slowest battery, so the control does not oscillate.
+- **Dead band**: the largest of 15 W, `meterNoise` and half the smallest power of the batteries (Zendure: the minimum used by the control, without measurement 50 W), at most 50 W. Smaller deviations are ignored – otherwise the control would chase the restlessness of the meter or switch a battery between 0 W and its minimum all the time.
+- **Control cycle**: `meterInterval`, at least 1 s and at most 5 s. A faster cycle would only see the same meter value again.
+
+`status.tuning` shows the values in use and where each comes from. Results of a self test from version 0.8.0 or older have no meter values yet: then dead band and cycle stay at the settings until the next self test.
 
 The test stops on its own if a consumer switches on several times, the grid meter is not plausible, evcc requests a fixed mode or the control is switched off. `devices.<name>.test.stop` stops it by hand. Repeat it after a firmware update or when you change the grid meter.
 
@@ -230,7 +241,7 @@ Further values for evcc: `evcc.maxChargePower`, `evcc.maxDischargePower`, `evcc.
 
 ## Expert settings
 
-Usually nothing to change: after the self test the control tunes itself ("Tune automatically", on by default). The defaults (KP 0.3, KI 0.1, dead band 15 W, cycle 2 s) were tested with Zendure devices and a Shelly 3EM, where it takes 5–6 s from a command until the meter shows it.
+Usually nothing to change: after the self test the control tunes itself ("Tune automatically", on by default: KI, dead band and cycle, see [Self test](#self-test); KP stays at the setting). The defaults (KP 0.3, KI 0.1, dead band 15 W, cycle 2 s) were tested with Zendure devices and a Shelly 3EM, where it takes 5–6 s from a command until the meter shows it.
 
 ### Zendure on an own MQTT broker (experimental)
 
@@ -268,6 +279,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 - (Schimi1983) Settings: button "Start self test" in every battery entry, so the self test no longer needs the object tree. Clearer help for the IP address of Zendure devices.
 - (Schimi1983) Fixed: a second self test requested while one was running (or within the same cycle) was dropped. Self tests are queued now and run one after the other.
 - (Schimi1983) Zendure: the control keeps one step above the smallest power measured by the self test (e.g. 40 W at 30 W) - a SolarFlow 3000 Mix starts discharging at 30 W from 0 W, but stops at 30 W when the power is lowered from above.
+- (Schimi1983) The self test also measures how restless the grid meter is and how often it reports. With "Tune automatically" the dead band (15–50 W, also at least half the smallest battery power) and the control cycle (1–5 s) follow these values; `status.tuning`, `status.deadband` and `status.interval` show what is used.
 - (Schimi1983) German manual brought up to date (battery that regulates itself, Zendure energy counters, self test, evcc hints).
 
 ### 0.8.0 (2026-12-15)

@@ -356,6 +356,44 @@ const STATUS_STATES: OwnState[] = [
         role: 'text',
     },
     {
+        id: 'status.deadband',
+        name: {
+            en: 'Deadband in use',
+            de: 'Verwendetes Totband',
+            ru: 'Используемая мёртвая зона',
+            pt: 'Banda morta em uso',
+            nl: 'Gebruikte dode band',
+            fr: 'Zone morte utilisée',
+            it: 'Banda morta in uso',
+            es: 'Banda muerta en uso',
+            pl: 'Używana strefa martwa',
+            uk: 'Використовувана мертва зона',
+            'zh-cn': '当前使用的死区',
+        },
+        type: 'number',
+        role: 'value.power',
+        unit: 'W',
+    },
+    {
+        id: 'status.interval',
+        name: {
+            en: 'Control cycle in use',
+            de: 'Verwendeter Regeltakt',
+            ru: 'Используемый такт регулирования',
+            pt: 'Ciclo de controlo em uso',
+            nl: 'Gebruikte regelcyclus',
+            fr: 'Cycle de régulation utilisé',
+            it: 'Ciclo di regolazione in uso',
+            es: 'Ciclo de control en uso',
+            pl: 'Używany takt regulacji',
+            uk: 'Використовуваний такт регулювання',
+            'zh-cn': '当前使用的控制周期',
+        },
+        type: 'number',
+        role: 'value.interval',
+        unit: 's',
+    },
+    {
         id: 'status.gridSensor',
         name: {
             en: 'Plausibility of the grid sensor',
@@ -767,6 +805,44 @@ function deviceStates(name: string): OwnState[] {
             type: 'number',
             role: 'value.power',
             unit: 'W',
+        },
+        {
+            id: `${t}.meterNoise`,
+            name: {
+                en: 'Restlessness of the grid meter in a quiet house',
+                de: 'Unruhe des Netzzählers bei ruhigem Haus',
+                ru: 'Колебания сетевого счётчика в спокойном доме',
+                pt: 'Oscilação do contador da rede com a casa calma',
+                nl: 'Onrust van de netmeter bij een rustig huis',
+                fr: 'Agitation du compteur réseau quand la maison est calme',
+                it: 'Oscillazione del contatore di rete con casa tranquilla',
+                es: 'Inquietud del contador de red con la casa tranquila',
+                pl: 'Wahania licznika sieci przy spokojnym domu',
+                uk: 'Коливання мережевого лічильника у спокійному домі',
+                'zh-cn': '家中安静时电网电表的波动',
+            },
+            type: 'number',
+            role: 'value.power',
+            unit: 'W',
+        },
+        {
+            id: `${t}.meterInterval`,
+            name: {
+                en: 'Time between two values of the grid meter',
+                de: 'Abstand zwischen zwei Werten des Netzzählers',
+                ru: 'Интервал между двумя значениями сетевого счётчика',
+                pt: 'Intervalo entre dois valores do contador da rede',
+                nl: 'Tijd tussen twee waarden van de netmeter',
+                fr: 'Intervalle entre deux valeurs du compteur réseau',
+                it: 'Intervallo tra due valori del contatore di rete',
+                es: 'Intervalo entre dos valores del contador de red',
+                pl: 'Odstęp między dwiema wartościami licznika sieci',
+                uk: 'Інтервал між двома значеннями мережевого лічильника',
+                'zh-cn': '电网电表两次数值之间的间隔',
+            },
+            type: 'number',
+            role: 'value.interval',
+            unit: 's',
         },
         {
             id: `${t}.lastRun`,
@@ -1455,6 +1531,7 @@ class BatteryControl extends utils.Adapter {
                 evccBase: cfg.useEvcc ? (cfg.evccBase || '').trim().replace(/\.$/, '') : '',
                 evccBatteryIndex: Number(cfg.evccBatteryIndex) > 0 ? Number(cfg.evccBatteryIndex) : 1,
                 autoTune: cfg.autoTune !== false,
+                onIntervalChange: ms => this.startCycleTimer(ms),
             },
             this.settings,
             (id, val) => this.publish(id, val),
@@ -1480,14 +1557,30 @@ class BatteryControl extends utils.Adapter {
             );
         }
 
-        this.log.info(
-            `Starting with ${drivers.length} batter${drivers.length === 1 ? 'y' : 'ies'} (${drivers.map(d => d.name).join(', ')})${observed.length ? `, observing ${observed.map(o => o.cfg.name).join(', ')}` : ''}, cycle ${params.intervalMs / 1000} s${cfg.useEvcc ? `, evcc at ${cfg.evccBase}` : ''}.`,
-        );
         this.controller.start();
+        this.log.info(
+            `Starting with ${drivers.length} batter${drivers.length === 1 ? 'y' : 'ies'} (${drivers.map(d => d.name).join(', ')})${observed.length ? `, observing ${observed.map(o => o.cfg.name).join(', ')}` : ''}, cycle ${this.controller.intervalMs / 1000} s${cfg.useEvcc ? `, evcc at ${cfg.evccBase}` : ''}.`,
+        );
+        this.startCycleTimer(this.controller.intervalMs);
+    }
+
+    /**
+     * (Re)starts the control cycle; the automatic tuning may change its time after a self test.
+     *
+     * @param ms cycle time
+     */
+    private startCycleTimer(ms: number): void {
+        if (!this.controller) {
+            // Still starting: the timer is created with the tuned time after controller.start().
+            return;
+        }
+        if (this.cycleTimer) {
+            this.clearInterval(this.cycleTimer);
+        }
         this.cycleTimer = this.setInterval(() => {
             this.controller?.cycle();
             this.heartbeat();
-        }, params.intervalMs);
+        }, ms);
     }
 
     /**
@@ -2108,6 +2201,9 @@ class BatteryControl extends utils.Adapter {
                 // Missing (older self test, other device types): NaN = default minimum.
                 minChargeW: await num('minCharge'),
                 minDischargeW: await num('minDischarge'),
+                // Missing (older self test): 0 or NaN = unknown, the settings apply.
+                meterNoiseW: await num('meterNoise'),
+                meterIntervalS: await num('meterInterval'),
             });
         }
     }

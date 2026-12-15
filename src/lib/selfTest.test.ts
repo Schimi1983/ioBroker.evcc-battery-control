@@ -11,11 +11,12 @@ import { kiForResponseTime, median, minPowerWithMargin, SelfTest } from './selfT
  * @param opts.disturbAt time a 1500 W consumer switches on for 20 s [ms after start]
  * @param opts.meterMs meter interval
  * @param opts.minW smallest charge / discharge power the device delivers; set = search the minimum
+ * @param opts.noiseW the meter alternates by ± this value around the true power
  * @returns the finished test
  */
 function simulate(
     deadMs: number,
-    opts: { gain?: number; disturbAt?: number; meterMs?: number; minW?: [number, number] } = {},
+    opts: { gain?: number; disturbAt?: number; meterMs?: number; minW?: [number, number]; noiseW?: number } = {},
 ): SelfTest {
     const gain = opts.gain ?? 1;
     const meterMs = opts.meterMs ?? 3000;
@@ -38,13 +39,15 @@ function simulate(
     };
     let applied = false;
     let nextMeter = t0;
+    let flip = 1;
     for (let t = t0; t < t0 + 20 * 60000 && !test.isDone; t += 1000) {
         if (t >= nextMeter) {
             nextMeter = t + meterMs;
             const battery = delayed(t);
             const extra =
                 opts.disturbAt !== undefined && t - t0 >= opts.disturbAt && t - t0 < opts.disturbAt + 20000 ? 1500 : 0;
-            test.onGrid(Math.round(250 + battery * gain + extra), t);
+            flip = -flip;
+            test.onGrid(Math.round(250 + battery * gain + extra + flip * (opts.noiseW ?? 0)), t);
         }
         if ((t - t0) % 2000 === 0) {
             const cmd = test.cycle(t, applied, delayed(t));
@@ -67,6 +70,15 @@ describe('SelfTest', () => {
         expect(r!.responseTimeS).to.be.within(5, 9);
         expect(r!.gainPct).to.be.within(95, 105);
         expect(r!.stepW).to.equal(400);
+    });
+
+    it('measures how restless the grid meter is and how often it reports', () => {
+        const r = simulate(5500, { noiseW: 12, meterMs: 2000 }).result();
+        expect(r!.meterNoiseW).to.equal(12);
+        expect(r!.meterIntervalS).to.equal(2);
+        const quiet = simulate(5500).result();
+        expect(quiet!.meterNoiseW).to.equal(0);
+        expect(quiet!.meterIntervalS).to.equal(3);
     });
 
     it('sees a slow device as slow', () => {

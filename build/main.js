@@ -315,6 +315,44 @@ const STATUS_STATES = [
     role: "text"
   },
   {
+    id: "status.deadband",
+    name: {
+      en: "Deadband in use",
+      de: "Verwendetes Totband",
+      ru: "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0435\u043C\u0430\u044F \u043C\u0451\u0440\u0442\u0432\u0430\u044F \u0437\u043E\u043D\u0430",
+      pt: "Banda morta em uso",
+      nl: "Gebruikte dode band",
+      fr: "Zone morte utilis\xE9e",
+      it: "Banda morta in uso",
+      es: "Banda muerta en uso",
+      pl: "U\u017Cywana strefa martwa",
+      uk: "\u0412\u0438\u043A\u043E\u0440\u0438\u0441\u0442\u043E\u0432\u0443\u0432\u0430\u043D\u0430 \u043C\u0435\u0440\u0442\u0432\u0430 \u0437\u043E\u043D\u0430",
+      "zh-cn": "\u5F53\u524D\u4F7F\u7528\u7684\u6B7B\u533A"
+    },
+    type: "number",
+    role: "value.power",
+    unit: "W"
+  },
+  {
+    id: "status.interval",
+    name: {
+      en: "Control cycle in use",
+      de: "Verwendeter Regeltakt",
+      ru: "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0435\u043C\u044B\u0439 \u0442\u0430\u043A\u0442 \u0440\u0435\u0433\u0443\u043B\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u044F",
+      pt: "Ciclo de controlo em uso",
+      nl: "Gebruikte regelcyclus",
+      fr: "Cycle de r\xE9gulation utilis\xE9",
+      it: "Ciclo di regolazione in uso",
+      es: "Ciclo de control en uso",
+      pl: "U\u017Cywany takt regulacji",
+      uk: "\u0412\u0438\u043A\u043E\u0440\u0438\u0441\u0442\u043E\u0432\u0443\u0432\u0430\u043D\u0438\u0439 \u0442\u0430\u043A\u0442 \u0440\u0435\u0433\u0443\u043B\u044E\u0432\u0430\u043D\u043D\u044F",
+      "zh-cn": "\u5F53\u524D\u4F7F\u7528\u7684\u63A7\u5236\u5468\u671F"
+    },
+    type: "number",
+    role: "value.interval",
+    unit: "s"
+  },
+  {
     id: "status.gridSensor",
     name: {
       en: "Plausibility of the grid sensor",
@@ -710,6 +748,44 @@ function deviceStates(name) {
       type: "number",
       role: "value.power",
       unit: "W"
+    },
+    {
+      id: `${t}.meterNoise`,
+      name: {
+        en: "Restlessness of the grid meter in a quiet house",
+        de: "Unruhe des Netzz\xE4hlers bei ruhigem Haus",
+        ru: "\u041A\u043E\u043B\u0435\u0431\u0430\u043D\u0438\u044F \u0441\u0435\u0442\u0435\u0432\u043E\u0433\u043E \u0441\u0447\u0451\u0442\u0447\u0438\u043A\u0430 \u0432 \u0441\u043F\u043E\u043A\u043E\u0439\u043D\u043E\u043C \u0434\u043E\u043C\u0435",
+        pt: "Oscila\xE7\xE3o do contador da rede com a casa calma",
+        nl: "Onrust van de netmeter bij een rustig huis",
+        fr: "Agitation du compteur r\xE9seau quand la maison est calme",
+        it: "Oscillazione del contatore di rete con casa tranquilla",
+        es: "Inquietud del contador de red con la casa tranquila",
+        pl: "Wahania licznika sieci przy spokojnym domu",
+        uk: "\u041A\u043E\u043B\u0438\u0432\u0430\u043D\u043D\u044F \u043C\u0435\u0440\u0435\u0436\u0435\u0432\u043E\u0433\u043E \u043B\u0456\u0447\u0438\u043B\u044C\u043D\u0438\u043A\u0430 \u0443 \u0441\u043F\u043E\u043A\u0456\u0439\u043D\u043E\u043C\u0443 \u0434\u043E\u043C\u0456",
+        "zh-cn": "\u5BB6\u4E2D\u5B89\u9759\u65F6\u7535\u7F51\u7535\u8868\u7684\u6CE2\u52A8"
+      },
+      type: "number",
+      role: "value.power",
+      unit: "W"
+    },
+    {
+      id: `${t}.meterInterval`,
+      name: {
+        en: "Time between two values of the grid meter",
+        de: "Abstand zwischen zwei Werten des Netzz\xE4hlers",
+        ru: "\u0418\u043D\u0442\u0435\u0440\u0432\u0430\u043B \u043C\u0435\u0436\u0434\u0443 \u0434\u0432\u0443\u043C\u044F \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u044F\u043C\u0438 \u0441\u0435\u0442\u0435\u0432\u043E\u0433\u043E \u0441\u0447\u0451\u0442\u0447\u0438\u043A\u0430",
+        pt: "Intervalo entre dois valores do contador da rede",
+        nl: "Tijd tussen twee waarden van de netmeter",
+        fr: "Intervalle entre deux valeurs du compteur r\xE9seau",
+        it: "Intervallo tra due valori del contatore di rete",
+        es: "Intervalo entre dos valores del contador de red",
+        pl: "Odst\u0119p mi\u0119dzy dwiema warto\u015Bciami licznika sieci",
+        uk: "\u0406\u043D\u0442\u0435\u0440\u0432\u0430\u043B \u043C\u0456\u0436 \u0434\u0432\u043E\u043C\u0430 \u0437\u043D\u0430\u0447\u0435\u043D\u043D\u044F\u043C\u0438 \u043C\u0435\u0440\u0435\u0436\u0435\u0432\u043E\u0433\u043E \u043B\u0456\u0447\u0438\u043B\u044C\u043D\u0438\u043A\u0430",
+        "zh-cn": "\u7535\u7F51\u7535\u8868\u4E24\u6B21\u6570\u503C\u4E4B\u95F4\u7684\u95F4\u9694"
+      },
+      type: "number",
+      role: "value.interval",
+      unit: "s"
     },
     {
       id: `${t}.lastRun`,
@@ -1218,6 +1294,8 @@ class BatteryControl extends utils.Adapter {
   cycleTimer;
   packTimer;
   zendureDrivers = [];
+  /** Name in the settings -> name in the object tree (special characters replaced, made unique). */
+  deviceNames = /* @__PURE__ */ new Map();
   /** Time last written to info.heartbeat [ms]. */
   heartbeatMs = 0;
   ownValues = /* @__PURE__ */ new Map();
@@ -1367,7 +1445,8 @@ class BatteryControl extends utils.Adapter {
         gridInvert: cfg.gridInvert === true,
         evccBase: cfg.useEvcc ? (cfg.evccBase || "").trim().replace(/\.$/, "") : "",
         evccBatteryIndex: Number(cfg.evccBatteryIndex) > 0 ? Number(cfg.evccBatteryIndex) : 1,
-        autoTune: cfg.autoTune !== false
+        autoTune: cfg.autoTune !== false,
+        onIntervalChange: (ms) => this.startCycleTimer(ms)
       },
       this.settings,
       (id, val) => this.publish(id, val),
@@ -1391,15 +1470,29 @@ class BatteryControl extends utils.Adapter {
         3e4
       );
     }
-    this.log.info(
-      `Starting with ${drivers.length} batter${drivers.length === 1 ? "y" : "ies"} (${drivers.map((d) => d.name).join(", ")})${observed.length ? `, observing ${observed.map((o) => o.cfg.name).join(", ")}` : ""}, cycle ${params.intervalMs / 1e3} s${cfg.useEvcc ? `, evcc at ${cfg.evccBase}` : ""}.`
-    );
     this.controller.start();
+    this.log.info(
+      `Starting with ${drivers.length} batter${drivers.length === 1 ? "y" : "ies"} (${drivers.map((d) => d.name).join(", ")})${observed.length ? `, observing ${observed.map((o) => o.cfg.name).join(", ")}` : ""}, cycle ${this.controller.intervalMs / 1e3} s${cfg.useEvcc ? `, evcc at ${cfg.evccBase}` : ""}.`
+    );
+    this.startCycleTimer(this.controller.intervalMs);
+  }
+  /**
+   * (Re)starts the control cycle; the automatic tuning may change its time after a self test.
+   *
+   * @param ms cycle time
+   */
+  startCycleTimer(ms) {
+    if (!this.controller) {
+      return;
+    }
+    if (this.cycleTimer) {
+      this.clearInterval(this.cycleTimer);
+    }
     this.cycleTimer = this.setInterval(() => {
       var _a;
       (_a = this.controller) == null ? void 0 : _a.cycle();
       this.heartbeat();
-    }, params.intervalMs);
+    }, ms);
   }
   /**
    * Publishes in info.failsafe what an external watchdog must send to set every battery to 0 W when
@@ -1527,7 +1620,9 @@ class BatteryControl extends utils.Adapter {
    * @returns a name usable as object id, unique within this instance
    */
   uniqueName(raw, keep, used) {
-    return (0, import_objectNames.chooseDeviceIdName)(raw, this.FORBIDDEN_CHARS, keep, used);
+    const name = (0, import_objectNames.chooseDeviceIdName)(raw, this.FORBIDDEN_CHARS, keep, used);
+    this.deviceNames.set(raw.trim(), name);
+    return name;
   }
   /**
    * @returns id parts of the batteries that already exist in the object tree (devices.<name>)
@@ -1942,6 +2037,25 @@ class BatteryControl extends utils.Adapter {
     }
   }
   /**
+   * "Self test" button of a battery entry in the settings: requests the self test of the saved battery.
+   *
+   * @param msg jsonData of the button ({ name })
+   * @returns result text for the settings page
+   */
+  selfTestFromSettings(msg) {
+    const n = msg == null ? void 0 : msg.name;
+    const raw = typeof n === "string" ? n.trim() : "";
+    const name = this.deviceNames.get(raw);
+    if (!this.controller || !name || !this.controller.hasDevice(name)) {
+      return { result: "result_selfTestUnknown", args: [] };
+    }
+    if (!this.controller.enabled) {
+      return { result: "result_selfTestControlOff", args: [] };
+    }
+    this.controller.requestSelfTest(name);
+    return { result: "result_selfTestRequested", args: [name] };
+  }
+  /**
    * Reads the stored self test results, so the tuning is known right after a restart.
    *
    * @param names device names
@@ -1966,7 +2080,10 @@ class BatteryControl extends utils.Adapter {
         stepW: await num("stepPower"),
         // Missing (older self test, other device types): NaN = default minimum.
         minChargeW: await num("minCharge"),
-        minDischargeW: await num("minDischarge")
+        minDischargeW: await num("minDischarge"),
+        // Missing (older self test): 0 or NaN = unknown, the settings apply.
+        meterNoiseW: await num("meterNoise"),
+        meterIntervalS: await num("meterInterval")
       });
     }
   }
@@ -2221,6 +2338,9 @@ class BatteryControl extends utils.Adapter {
           result = type === "zendure" ? await this.zendureDevices() : type === "custom" || type === "observe" ? [] : (0, import_presets.presetChoices)(type, await this.findForeignObjectIds((0, import_presets.presetPattern)(type)));
           break;
         }
+        case "selfTest":
+          result = this.selfTestFromSettings(obj.message);
+          break;
         case "testCharge":
         case "testDischarge":
           result = await this.directionTest(

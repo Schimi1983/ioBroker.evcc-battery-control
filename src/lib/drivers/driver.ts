@@ -89,6 +89,9 @@ export interface BatteryDriver {
 
     /** True if the self test should search the smallest power of this device (see setMinPower). */
     readonly probesMinPower?: boolean;
+
+    /** Smallest power other than 0 the device is sent, the larger of both directions [W]; missing = no minimum. */
+    readonly minPowerW?: number;
 }
 
 /**

@@ -321,6 +321,11 @@ export class ZendureMqttDriver implements BatteryDriver {
     }
 
     /** @inheritdoc */
+    public get minPowerW(): number {
+        return Math.max(this.minChargeW, this.minDischargeW);
+    }
+
+    /** @inheritdoc */
     public setMinPower(chargeW: number, dischargeW: number): void {
         const ok = (w: number): number => (w >= 1 && w <= 500 ? Math.round(w) : this.minW);
         this.minChargeW = ok(chargeW);

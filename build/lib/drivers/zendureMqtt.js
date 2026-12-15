@@ -214,6 +214,10 @@ class ZendureMqttDriver {
     return true;
   }
   /** @inheritdoc */
+  get minPowerW() {
+    return Math.max(this.minChargeW, this.minDischargeW);
+  }
+  /** @inheritdoc */
   setMinPower(chargeW, dischargeW) {
     const ok = (w) => w >= 1 && w <= 500 ? Math.round(w) : this.minW;
     this.minChargeW = ok(chargeW);

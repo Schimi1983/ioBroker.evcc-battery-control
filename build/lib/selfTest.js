@@ -21,7 +21,8 @@ __export(selfTest_exports, {
   DEFAULT_SELF_TEST: () => DEFAULT_SELF_TEST,
   SelfTest: () => SelfTest,
   kiForResponseTime: () => kiForResponseTime,
-  median: () => median
+  median: () => median,
+  minPowerWithMargin: () => minPowerWithMargin
 });
 module.exports = __toCommonJS(selfTest_exports);
 const DEFAULT_SELF_TEST = {
@@ -94,6 +95,10 @@ class SelfTest {
   minIdx = 0;
   /** Smallest power found per direction [W]. */
   minFound = { 1: NaN, "-1": NaN };
+  /** Half the spread of the meter per quiet phase [W]. */
+  noiseSamples = [];
+  /** Time between two meter values, from the quiet phases [ms]. */
+  gapSamples = [];
   /** Short text for the status state. */
   statusText = "starting";
   /** @returns true when the test is over */
@@ -196,6 +201,7 @@ class SelfTest {
         this.statusText = `${label} step ${this.rep + 1}/${this.params.repeats}: waiting for a quiet house`;
         if (recent.length >= 2 && spread <= limit) {
           this.baseline = median(recent.map((v) => v.w));
+          this.noteMeter(recent);
           this.toPhase("step", now);
           this.commandAt = 0;
           this.lastCommandChange = now;
@@ -279,6 +285,22 @@ class SelfTest {
     }
   }
   /**
+   * Notes how restless the meter is and how often it reports, from the values of a quiet phase.
+   *
+   * @param recent meter values of the quiet phase
+   */
+  noteMeter(recent) {
+    var _a, _b, _c, _d;
+    const w = recent.map((v) => v.w);
+    this.noiseSamples.push((Math.max(...w) - Math.min(...w)) / 2);
+    for (let i = 1; i < recent.length; i++) {
+      const gap = ((_b = (_a = recent[i]) == null ? void 0 : _a.t) != null ? _b : 0) - ((_d = (_c = recent[i - 1]) == null ? void 0 : _c.t) != null ? _d : 0);
+      if (gap > 0) {
+        this.gapSamples.push(gap);
+      }
+    }
+  }
+  /**
    * Goes on with the next direction after all steps (and the minimum power search) of one direction.
    *
    * @param now current time
@@ -328,9 +350,18 @@ class SelfTest {
       gainPct: Math.round(median(all.map((x) => x.gain)) * 100),
       stepW: this.stepW,
       minChargeW: (_c = this.minFound["1"]) != null ? _c : NaN,
-      minDischargeW: (_d = this.minFound["-1"]) != null ? _d : NaN
+      minDischargeW: (_d = this.minFound["-1"]) != null ? _d : NaN,
+      meterNoiseW: this.noiseSamples.length ? Math.round(median(this.noiseSamples)) : NaN,
+      meterIntervalS: this.gapSamples.length ? Math.round(median(this.gapSamples) / 100) / 10 : NaN
     };
   }
+}
+function minPowerWithMargin(measuredW, ladder = DEFAULT_SELF_TEST.minLadderW) {
+  var _a;
+  if (!(measuredW > 0)) {
+    return NaN;
+  }
+  return (_a = ladder.find((w) => w > measuredW)) != null ? _a : measuredW;
 }
 function median(values) {
   var _a, _b, _c;
@@ -349,6 +380,7 @@ function kiForResponseTime(responseTimeS) {
   DEFAULT_SELF_TEST,
   SelfTest,
   kiForResponseTime,
-  median
+  median,
+  minPowerWithMargin
 });
 //# sourceMappingURL=selfTest.js.map
