@@ -421,6 +421,22 @@ export class SelfTest {
 }
 
 /**
+ * Minimum power the control uses: one step of the search ladder above the measured value. Some devices start at a
+ * power from 0 W but stop at the same power when it is lowered from above (SolarFlow 3000 Mix: starts discharging
+ * at 30 W, stops at 30 W when coming from 40 W) - the margin keeps them running while the control goes down.
+ *
+ * @param measuredW smallest power found by the self test [W], NaN = not measured
+ * @param ladder search ladder
+ * @returns minimum power to use [W], NaN = not measured
+ */
+export function minPowerWithMargin(measuredW: number, ladder: number[] = DEFAULT_SELF_TEST.minLadderW): number {
+    if (!(measuredW > 0)) {
+        return NaN;
+    }
+    return ladder.find(w => w > measuredW) ?? measuredW;
+}
+
+/**
  * @param values numbers (not empty)
  * @returns the median
  */

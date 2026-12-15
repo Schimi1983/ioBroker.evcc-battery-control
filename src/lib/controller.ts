@@ -6,7 +6,7 @@ import { normalizeAction, selectTarget } from './modeSelector';
 import { Coordinator } from './observed';
 import type { ControlParams } from './params';
 import { PiController } from './piController';
-import { SelfTest, type SelfTestResult, kiForResponseTime } from './selfTest';
+import { SelfTest, type SelfTestResult, kiForResponseTime, minPowerWithMargin } from './selfTest';
 import type { ControlIo } from './stateCache';
 import { BatteryMode, type DeviceStatus, type Suggestion, type Target, type TargetSource } from './types';
 
@@ -907,7 +907,9 @@ export class BatteryController {
      */
     public setSelfTestResult(name: string, r: SelfTestResult): void {
         this.results.set(name, r);
-        this.drivers.find(d => d.name === name)?.setMinPower?.(r.minChargeW, r.minDischargeW);
+        this.drivers
+            .find(d => d.name === name)
+            ?.setMinPower?.(minPowerWithMargin(r.minChargeW), minPowerWithMargin(r.minDischargeW));
     }
 
     /**
@@ -1016,7 +1018,7 @@ export class BatteryController {
         const old = this.results.get(d.name);
         const minC = Number.isFinite(r?.minChargeW) ? (r?.minChargeW ?? NaN) : (old?.minChargeW ?? NaN);
         const minD = Number.isFinite(r?.minDischargeW) ? (r?.minDischargeW ?? NaN) : (old?.minDischargeW ?? NaN);
-        d.setMinPower?.(minC, minD);
+        d.setMinPower?.(minPowerWithMargin(minC), minPowerWithMargin(minD));
         if (r) {
             r.minChargeW = minC;
             r.minDischargeW = minD;
@@ -1036,7 +1038,7 @@ export class BatteryController {
                 `finished: response ${r.responseTimeS} s, dead time ${r.deadTimeS} s, gain ${r.gainPct} %`,
             );
             const mins = d.probesMinPower
-                ? `, smallest power: charging ${Number.isFinite(minC) ? `${minC} W` : 'not measured'}, discharging ${Number.isFinite(minD) ? `${minD} W` : 'not measured'}`
+                ? `, smallest power: charging ${Number.isFinite(minC) ? `${minC} W` : 'not measured'}, discharging ${Number.isFinite(minD) ? `${minD} W` : 'not measured'} (the control keeps one step above)`
                 : '';
             this.io.log.info(
                 `Self test of ${d.name} finished: dead time ${r.deadTimeS} s, response (63 %) ${r.responseTimeS} s, 90 % after ${r.settleTimeS} s, gain ${r.gainPct} %${mins}.`,

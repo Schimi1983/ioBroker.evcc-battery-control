@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { kiForResponseTime, median, SelfTest } from './selfTest';
+import { kiForResponseTime, median, minPowerWithMargin, SelfTest } from './selfTest';
 
 /**
  * Runs a self test against a simulated device: the meter shows the commanded power after deadMs, reports every
@@ -141,6 +141,16 @@ describe('kiForResponseTime', () => {
         expect(kiForResponseTime(27.5)).to.equal(0.02);
         expect(kiForResponseTime(60)).to.equal(0.02);
         expect(kiForResponseTime(1)).to.equal(0.2);
+    });
+});
+
+describe('minPowerWithMargin', () => {
+    it('keeps one step of the search above the measured value', () => {
+        expect(minPowerWithMargin(30)).to.equal(40);
+        expect(minPowerWithMargin(10)).to.equal(20);
+        expect(minPowerWithMargin(60)).to.equal(80);
+        expect(minPowerWithMargin(100)).to.equal(100);
+        expect(minPowerWithMargin(NaN)).to.be.NaN;
     });
 });
 

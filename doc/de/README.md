@@ -169,7 +169,7 @@ Jeder Akku reagiert unterschiedlich schnell – ein lokal angebundenes Gerät in
 | `responseTime` | Sekunden, bis der Zähler etwa zwei Drittel zeigt – damit wird die Regelung eingestellt |
 | `settleTime` | Sekunden bis 90 % |
 | `gain` | wie viel der befohlenen Leistung am Zähler ankommt (etwa 100 % ist richtig; deutlich weniger: Grenzen, Einheit oder Vorzeichen prüfen) |
-| `minCharge`, `minDischarge` | nur Zendure: kleinste Leistung, mit der das Gerät wirklich lädt / entlädt. Kleinere Leistungen werden als 0 oder als dieser Wert gesendet. Ohne Messung gelten 50 W (der Wert, den die Firmware angibt). |
+| `minCharge`, `minDischarge` | nur Zendure: kleinste Leistung, mit der das Gerät wirklich lädt / entlädt. Die Regelung hält zur Sicherheit eine Stufe Abstand (z. B. 40 W bei gemessenen 30 W) – manche Geräte steigen beim Herunterregeln genau beim gemessenen Wert aus. Kleinere Leistungen werden als 0 oder als dieser Mindestwert gesendet. Ohne Messung gelten 50 W (der Wert, den die Firmware angibt). |
 
 Der Test bricht von selbst ab, wenn mehrmals ein Verbraucher dazwischenfunkt, der Netzzähler nicht plausibel ist, evcc einen festen Modus verlangt oder die Regelung ausgeschaltet wird. `devices.<Name>.test.stop` bricht ihn von Hand ab. Nach einem Firmware-Update oder einem neuen Netzzähler wiederholen.
 

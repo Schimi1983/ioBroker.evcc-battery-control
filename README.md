@@ -180,7 +180,7 @@ Every battery reacts with a different delay - a local device within seconds, a b
 | `responseTime` | seconds until the meter shows about two thirds - the control is tuned with this value |
 | `settleTime` | seconds until 90 % |
 | `gain` | how much of the commanded power arrives at the meter (about 100 % is right; much less: check limits, units or sign) |
-| `minCharge`, `minDischarge` | Zendure only: smallest power the device really charges / discharges with. Smaller powers are sent as 0 or as this value. Without a measurement 50 W apply (the value the firmware states). |
+| `minCharge`, `minDischarge` | Zendure only: smallest power the device really charges / discharges with. The control keeps one step above it for safety (e.g. 40 W at a measured 30 W) – some devices stop at the measured value when the power is lowered. Smaller powers are sent as 0 or as that minimum. Without a measurement 50 W apply (the value the firmware states). |
 
 The test stops on its own if a consumer switches on several times, the grid meter is not plausible, evcc requests a fixed mode or the control is switched off. `devices.<name>.test.stop` stops it by hand. Repeat it after a firmware update or when you change the grid meter.
 
@@ -267,6 +267,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 
 - (Schimi1983) Settings: button "Start self test" in every battery entry, so the self test no longer needs the object tree. Clearer help for the IP address of Zendure devices.
 - (Schimi1983) Fixed: a second self test requested while one was running (or within the same cycle) was dropped. Self tests are queued now and run one after the other.
+- (Schimi1983) Zendure: the control keeps one step above the smallest power measured by the self test (e.g. 40 W at 30 W) - a SolarFlow 3000 Mix starts discharging at 30 W from 0 W, but stops at 30 W when the power is lowered from above.
 - (Schimi1983) German manual brought up to date (battery that regulates itself, Zendure energy counters, self test, evcc hints).
 
 ### 0.8.0 (2026-12-15)
