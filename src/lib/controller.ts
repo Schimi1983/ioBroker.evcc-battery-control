@@ -77,7 +77,8 @@ export class BatteryController {
     /** Running self test (one device at a time). */
     private test: { idx: number; run: SelfTest; applied: boolean } | null = null;
     /** Device a self test was requested for (started in the next cycle, after the checks). */
-    private testRequest = '';
+    /** Requested self tests, run one after the other (the meter cannot tell two stepping devices apart). */
+    private testQueue: string[] = [];
     /** Self test results per device name. */
     private readonly results = new Map<string, SelfTestResult>();
     /** KI from the settings, used without (complete) self test results. */
@@ -296,7 +297,10 @@ export class BatteryController {
                     this.test.run.abort('control was switched off');
                     this.finishSelfTest();
                 }
-                this.testRequest = '';
+                for (const name of this.testQueue) {
+                    this.publish(`devices.${name}.test.state`, 'aborted: control was switched off');
+                }
+                this.testQueue = [];
                 const external = this.settings.enabled;
                 if (!this.wasDisabled) {
                     this.wasDisabled = true;
@@ -343,8 +347,9 @@ export class BatteryController {
                 refSt && now - refSt.ts < this.params.gridRefMaxAgeMs ? this.io.cache.num(this.ids.gridRef, NaN) : NaN;
             const fault = this.watchdog.check(grid, this.lastAppliedW, ref, now);
             this.reportGridFault(fault.key, fault.msg);
-            if (this.testRequest) {
-                this.startSelfTest(this.testRequest, status, target, fault.key);
+            const next = this.test ? undefined : this.testQueue.shift();
+            if (next) {
+                this.startSelfTest(next, status, target, fault.key);
             }
             if (
                 this.test &&
@@ -861,17 +866,22 @@ export class BatteryController {
     }
 
     /**
-     * Requests a self test of a device; it starts with the next cycle if the conditions are met.
+     * Requests a self test of a device. It starts with the next cycle if the conditions are met; while another
+     * test runs or waits, it is queued and runs afterwards.
      *
      * @param name device name
      */
     public requestSelfTest(name: string): void {
-        if (this.test) {
-            this.io.log.warn('selftest', `Self test of ${this.drivers[this.test.idx]?.name ?? '?'} is still running.`);
+        const running = this.test ? (this.drivers[this.test.idx]?.name ?? '') : '';
+        if (running === name || this.testQueue.includes(name)) {
             return;
         }
-        this.testRequest = name;
-        this.publish(`devices.${name}.test.state`, 'requested');
+        this.testQueue.push(name);
+        const before = running || (this.testQueue.length > 1 ? this.testQueue[this.testQueue.length - 2] : '');
+        this.publish(
+            `devices.${name}.test.state`,
+            before ? `waiting: runs after the self test of ${before}` : 'requested',
+        );
     }
 
     /**
@@ -883,8 +893,8 @@ export class BatteryController {
         if (this.test && this.drivers[this.test.idx]?.name === name) {
             this.test.run.abort('stopped by the user');
             this.finishSelfTest();
-        } else if (this.testRequest === name) {
-            this.testRequest = '';
+        } else if (this.testQueue.includes(name)) {
+            this.testQueue = this.testQueue.filter(n => n !== name);
             this.publish(`devices.${name}.test.state`, 'aborted: stopped by the user');
         }
     }
@@ -919,7 +929,6 @@ export class BatteryController {
      * @param faultKey grid sensor fault ("" = plausible)
      */
     private startSelfTest(name: string, status: DeviceStatus[], target: Target, faultKey: string): void {
-        this.testRequest = '';
         const idx = this.drivers.findIndex(d => d.name === name);
         const s = status[idx];
         const refuse = (why: string): void => {

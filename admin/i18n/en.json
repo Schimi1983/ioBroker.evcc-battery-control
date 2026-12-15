@@ -201,7 +201,7 @@
     "label_observeEnabled": "Take this battery into account",
     "help_observeEnabled": "Untick = the other batteries ignore this battery and are controlled as without it – the entry stays saved.",
     "header_selfTest": "Self test",
-    "text_selfTest": "Measures how fast this battery reacts at the grid meter (for Zendure also the smallest power it really delivers); the control then tunes itself. Do it once after the setup, one battery after the other, at a quiet moment (no cooking, washing or car charging). Save first; the control must be on. Takes about 5–15 minutes; the progress is shown in devices.[name].test.state.",
+    "text_selfTest": "Measures how fast this battery reacts at the grid meter (for Zendure also the smallest power it really delivers); the control then tunes itself. Do it once after the setup, at a quiet moment (no cooking, washing or car charging). Save first; the control must be on. Takes about 5–15 minutes; the progress is shown in devices.[name].test.state. Several batteries can be started at once; they are measured one after the other.",
     "button_selfTest": "Start self test",
     "tooltip_selfTest": "Starts the self test of this saved battery at the next control cycle",
     "result_selfTestRequested": "Self test requested. Progress and result: devices.%s.test.state (objects). If it does not start, the reason is shown there and in the log.",

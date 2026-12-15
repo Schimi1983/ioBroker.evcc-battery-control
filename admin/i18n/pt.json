@@ -201,7 +201,7 @@
     "label_observeEnabled": "Ter em conta esta bateria",
     "help_observeEnabled": "Desmarcar = as outras baterias deixam de ter em conta esta bateria e são controladas como sem ela – a entrada fica guardada.",
     "header_selfTest": "Autoteste",
-    "text_selfTest": "Mede a rapidez com que esta bateria reage no contador da rede (no Zendure também a menor potência que realmente fornece); depois o controlo ajusta-se sozinho. Faça-o uma vez após a configuração, uma bateria de cada vez, num momento calmo (sem cozinhar, lavar ou carregar o carro). Guarde primeiro; o controlo tem de estar ligado. Demora cerca de 5–15 minutos; o progresso aparece em devices.[nome].test.state.",
+    "text_selfTest": "Mede a rapidez com que esta bateria reage no contador da rede (no Zendure também a menor potência que realmente fornece); depois o controlo ajusta-se sozinho. Faça-o uma vez após a configuração, num momento calmo (sem cozinhar, lavar ou carregar o carro). Guarde primeiro; o controlo tem de estar ligado. Demora cerca de 5–15 minutos; o progresso aparece em devices.[nome].test.state. Pode iniciar várias baterias de seguida; são medidas uma após a outra.",
     "button_selfTest": "Iniciar autoteste",
     "tooltip_selfTest": "Inicia o autoteste desta bateria guardada no próximo ciclo de controlo",
     "result_selfTestRequested": "Autoteste pedido. Progresso e resultado: devices.%s.test.state (objetos). Se não arrancar, o motivo aparece aí e no registo.",

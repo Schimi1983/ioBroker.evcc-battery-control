@@ -201,7 +201,7 @@
     "label_observeEnabled": "Considera questa batteria",
     "help_observeEnabled": "Togliere la spunta = le altre batterie non tengono più conto di questa batteria e vengono regolate come senza di essa – la voce resta salvata.",
     "header_selfTest": "Autotest",
-    "text_selfTest": "Misura quanto velocemente questa batteria reagisce al contatore di rete (per Zendure anche la potenza minima che eroga davvero); poi la regolazione si imposta da sola. Eseguilo una volta dopo la configurazione, una batteria alla volta, in un momento tranquillo (niente cucina, lavatrice o ricarica dell’auto). Prima salva; la regolazione deve essere attiva. Dura circa 5–15 minuti; l’avanzamento è in devices.[nome].test.state.",
+    "text_selfTest": "Misura quanto velocemente questa batteria reagisce al contatore di rete (per Zendure anche la potenza minima che eroga davvero); poi la regolazione si imposta da sola. Eseguilo una volta dopo la configurazione, in un momento tranquillo (niente cucina, lavatrice o ricarica dell’auto). Prima salva; la regolazione deve essere attiva. Dura circa 5–15 minuti; l’avanzamento è in devices.[nome].test.state. Puoi avviare più batterie di seguito; vengono misurate una dopo l’altra.",
     "button_selfTest": "Avvia autotest",
     "tooltip_selfTest": "Avvia l'autotest di questa batteria salvata al prossimo ciclo di regolazione",
     "result_selfTestRequested": "Autotest richiesto. Avanzamento e risultato: devices.%s.test.state (oggetti). Se non parte, il motivo è indicato lì e nel log.",

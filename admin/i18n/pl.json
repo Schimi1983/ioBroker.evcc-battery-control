@@ -201,7 +201,7 @@
     "label_observeEnabled": "Uwzględniaj ten akumulator",
     "help_observeEnabled": "Odznaczenie = pozostałe akumulatory przestają uwzględniać ten akumulator i są sterowane jak bez niego – wpis pozostaje zapisany.",
     "header_selfTest": "Autotest",
-    "text_selfTest": "Mierzy, jak szybko ten akumulator reaguje na liczniku sieci (w Zendure także najmniejszą moc, którą naprawdę realizuje); potem regulacja ustawia się sama. Wykonaj raz po konfiguracji, akumulator po akumulatorze, w spokojnym momencie (bez gotowania, prania i ładowania auta). Najpierw zapisz; regulacja musi być włączona. Trwa ok. 5–15 minut; postęp pokazuje devices.[nazwa].test.state.",
+    "text_selfTest": "Mierzy, jak szybko ten akumulator reaguje na liczniku sieci (w Zendure także najmniejszą moc, którą naprawdę realizuje); potem regulacja ustawia się sama. Wykonaj raz po konfiguracji, w spokojnym momencie (bez gotowania, prania i ładowania auta). Najpierw zapisz; regulacja musi być włączona. Trwa ok. 5–15 minut; postęp pokazuje devices.[nazwa].test.state. Możesz od razu uruchomić kilka akumulatorów; są mierzone po kolei.",
     "button_selfTest": "Uruchom autotest",
     "tooltip_selfTest": "Uruchamia autotest tego zapisanego akumulatora w następnym cyklu regulacji",
     "result_selfTestRequested": "Autotest zlecony. Postęp i wynik: devices.%s.test.state (obiekty). Jeśli się nie uruchomi, powód jest tam i w logu.",

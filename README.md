@@ -170,7 +170,7 @@ done
 Every battery reacts with a different delay - a local device within seconds, a battery controlled via a cloud much slower. The self test measures this, and the adapter then sets up the control to suit the **slowest** battery, so it does not oscillate.
 
 1. Choose a quiet moment: no cooking, washing or car charging. If evcc keeps the battery in a fixed mode (e.g. hold), switch `control.followOptimizer` off for the test and on again afterwards.
-2. Press **Start self test** in the entry of the battery (tab "Batteries") – or set `devices.<name>.test.start`. One battery after another; the control must be on.
+2. Press **Start self test** in the entry of the battery (tab "Batteries") – or set `devices.<name>.test.start`. The control must be on. You can start several batteries right away: they are measured one after the other (`test.state` of the waiting ones shows "waiting").
 3. The battery charges and discharges a few times with a small power (up to 400 W, at most half of what it can do); the other batteries keep their power. Zendure devices then also get very small powers (10, 20, 30 W …) to find out from which power on they really charge and discharge. This takes about 5–15 minutes. `devices.<name>.test.state` shows the progress.
 4. The results are in `devices.<name>.test.*`. Once **all** batteries are measured, the control uses them automatically (`status.tuning`). Do not delete this folder: without the results the control falls back to the value from the settings.
 
@@ -266,6 +266,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 ### **WORK IN PROGRESS**
 
 - (Schimi1983) Settings: button "Start self test" in every battery entry, so the self test no longer needs the object tree. Clearer help for the IP address of Zendure devices.
+- (Schimi1983) Fixed: a second self test requested while one was running (or within the same cycle) was dropped. Self tests are queued now and run one after the other.
 - (Schimi1983) German manual brought up to date (battery that regulates itself, Zendure energy counters, self test, evcc hints).
 
 ### 0.8.0 (2026-12-15)

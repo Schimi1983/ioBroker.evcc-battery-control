@@ -201,7 +201,7 @@
     "label_observeEnabled": "Deze batterij meenemen",
     "help_observeEnabled": "Vinkje weg = de andere batterijen houden geen rekening meer met deze batterij en worden geregeld alsof ze er niet is – de invoer blijft bewaard.",
     "header_selfTest": "Zelftest",
-    "text_selfTest": "Meet hoe snel deze accu op de netmeter reageert (bij Zendure ook het kleinste vermogen dat hij echt levert); daarna stelt de regeling zichzelf in. Eén keer na de installatie uitvoeren, accu na accu, op een rustig moment (niet koken, wassen of de auto laden). Eerst opslaan; de regeling moet aan staan. Duurt ongeveer 5–15 minuten; de voortgang staat in devices.[naam].test.state.",
+    "text_selfTest": "Meet hoe snel deze accu op de netmeter reageert (bij Zendure ook het kleinste vermogen dat hij echt levert); daarna stelt de regeling zichzelf in. Eén keer na de installatie uitvoeren, op een rustig moment (niet koken, wassen of de auto laden). Eerst opslaan; de regeling moet aan staan. Duurt ongeveer 5–15 minuten; de voortgang staat in devices.[naam].test.state. Je kunt meerdere accu’s direct na elkaar starten; ze worden na elkaar gemeten.",
     "button_selfTest": "Zelftest starten",
     "tooltip_selfTest": "Start de zelftest van deze opgeslagen accu bij de volgende regelcyclus",
     "result_selfTestRequested": "Zelftest aangevraagd. Voortgang en resultaat: devices.%s.test.state (objecten). Start hij niet, dan staat de reden daar en in het log.",

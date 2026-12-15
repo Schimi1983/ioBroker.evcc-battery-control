@@ -159,7 +159,7 @@ done
 Jeder Akku reagiert unterschiedlich schnell – ein lokal angebundenes Gerät in Sekunden, ein über die Cloud gesteuerter Akku viel langsamer. Das Einmessen misst das, und der Adapter stellt die Regelung danach passend zum **langsamsten** Akku ein, damit sie nicht schwingt.
 
 1. Einen ruhigen Moment wählen: nicht kochen, waschen oder das Auto laden. Hält evcc den Akku in einem festen Modus (z. B. hold), `control.followOptimizer` für den Test aus- und danach wieder einschalten.
-2. Im Eintrag des Akkus (Reiter „Akkus“) **Jetzt einmessen** drücken – oder `devices.<Name>.test.start` setzen. Ein Akku nach dem anderen; die Regelung muss an sein.
+2. Im Eintrag des Akkus (Reiter „Akkus“) **Jetzt einmessen** drücken – oder `devices.<Name>.test.start` setzen. Die Regelung muss an sein. Mehrere Akkus kannst du gleich hintereinander starten: Sie werden der Reihe nach eingemessen (`test.state` der wartenden zeigt „waiting“).
 3. Der Akku lädt und entlädt ein paarmal mit kleiner Leistung (bis 400 W, höchstens die Hälfte dessen, was er kann); die anderen Akkus behalten ihre Leistung. Zendure-Geräte bekommen danach noch sehr kleine Leistungen (10, 20, 30 W …), um zu ermitteln, ab welcher Leistung sie wirklich laden und entladen. Das dauert etwa 5–15 Minuten. `devices.<Name>.test.state` zeigt den Fortschritt.
 4. Die Ergebnisse stehen unter `devices.<Name>.test.*`. Sind **alle** Akkus eingemessen, nutzt die Regelung sie automatisch (`status.tuning`). Den Ordner nicht löschen: ohne die Ergebnisse nimmt die Regelung wieder den Wert aus den Einstellungen.
 

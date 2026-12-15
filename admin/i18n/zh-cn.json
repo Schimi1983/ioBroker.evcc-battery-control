@@ -201,7 +201,7 @@
     "label_observeEnabled": "考虑此电池",
     "help_observeEnabled": "取消勾选 = 其他电池不再考虑此电池，按没有它的情况控制 – 条目仍会保存。",
     "header_selfTest": "自检",
-    "text_selfTest": "测量该电池在电网电表上的响应速度（Zendure 还会测量其实际能执行的最小功率），之后控制会自动调整。设置完成后执行一次，逐个电池进行，选在安静的时段（不做饭、不洗衣、不给汽车充电）。请先保存；控制必须处于开启状态。约需 5–15 分钟；进度显示在 devices.[名称].test.state。",
+    "text_selfTest": "测量该电池在电网电表上的响应速度（Zendure 还会测量其实际能执行的最小功率），之后控制会自动调整。设置完成后执行一次，选在安静的时段（不做饭、不洗衣、不给汽车充电）。请先保存；控制必须处于开启状态。约需 5–15 分钟；进度显示在 devices.[名称].test.state。可以连续启动多个电池，它们会依次进行测量。",
     "button_selfTest": "开始自检",
     "tooltip_selfTest": "在下一个控制周期开始对该已保存电池进行自检",
     "result_selfTestRequested": "已请求自检。进度和结果：devices.%s.test.state（对象）。如未启动，原因会显示在那里和日志中。",

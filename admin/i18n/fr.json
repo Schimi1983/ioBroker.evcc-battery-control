@@ -201,7 +201,7 @@
     "label_observeEnabled": "Prendre en compte cette batterie",
     "help_observeEnabled": "Décocher = les autres batteries ne tiennent plus compte de cette batterie et sont pilotées comme sans elle – l'entrée reste enregistrée.",
     "header_selfTest": "Autotest",
-    "text_selfTest": "Mesure la vitesse de réaction de cette batterie au compteur réseau (pour Zendure aussi la plus petite puissance qu'elle fournit vraiment) ; la régulation se règle ensuite toute seule. À faire une fois après la configuration, une batterie après l'autre, à un moment calme (pas de cuisine, de lessive ni de recharge de voiture). Enregistrez d'abord ; la régulation doit être activée. Dure environ 5 à 15 minutes ; la progression s'affiche dans devices.[nom].test.state.",
+    "text_selfTest": "Mesure la vitesse de réaction de cette batterie au compteur réseau (pour Zendure aussi la plus petite puissance qu'elle fournit vraiment) ; la régulation se règle ensuite toute seule. À faire une fois après la configuration, à un moment calme (pas de cuisine, de lessive ni de recharge de voiture). Enregistrez d'abord ; la régulation doit être activée. Dure environ 5 à 15 minutes ; la progression s'affiche dans devices.[nom].test.state. Vous pouvez lancer plusieurs batteries d'affilée ; elles sont mesurées l'une après l'autre.",
     "button_selfTest": "Lancer l'autotest",
     "tooltip_selfTest": "Lance l'autotest de cette batterie enregistrée au prochain cycle de régulation",
     "result_selfTestRequested": "Autotest demandé. Progression et résultat : devices.%s.test.state (objets). S'il ne démarre pas, la raison s'y trouve ainsi que dans le journal.",

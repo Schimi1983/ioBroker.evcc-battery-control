@@ -170,6 +170,22 @@ describe('BatteryController (closed loop)', () => {
         expect(Math.abs(seen[seen.length - 1] ?? NaN)).to.be.at.most(30);
     });
 
+    it('queues a second self test instead of dropping it', () => {
+        run(60);
+        controller.requestSelfTest('test');
+        run(4);
+        // a second click on the same battery changes nothing
+        controller.requestSelfTest('test');
+        expect(String(published.get('devices.test.test.state'))).to.not.match(/^waiting/);
+        controller.requestSelfTest('other');
+        expect(published.get('devices.other.test.state')).to.equal('waiting: runs after the self test of test');
+        // stopping a waiting test removes it from the queue
+        controller.abortSelfTest('other');
+        expect(published.get('devices.other.test.state')).to.equal('aborted: stopped by the user');
+        run(10 * 60);
+        expect(String(published.get('devices.test.test.state'))).to.match(/^finished/);
+    });
+
     it('publishes the capacity from the settings', () => {
         run(4);
         expect(published.get('devices.test.capacity')).to.equal(2.88);
