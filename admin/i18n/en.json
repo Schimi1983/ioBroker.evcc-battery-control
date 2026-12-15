@@ -27,7 +27,7 @@
     "col_capacityUnit": "Unit",
     "tip_capacity": "Usable capacity of the whole device (all battery packs) as shown in the app or data sheet, e.g. 8.04 kWh. Comma and point are both fine. Reported to evcc.",
     "col_ip": "IP address (optional) ⓘ",
-    "tip_ip": "Recommended: respects a charge limit set in the Zendure app and checks that smartMode stays on (only for devices with Zendure's local interface zenSDK - if the log reports HTTP 404, leave it empty) With newer firmware also energy counters and errors and restarts of the device.",
+    "tip_ip": "Recommended: the adapter then respects a charge limit set in the Zendure app and checks that smartMode stays on. With newer firmware (the device shows its own web page at this address) it also reads the energy counters and reports errors and restarts of the device. If the log reports HTTP 404, the device has no local interface – leave the field empty.",
     "col_maxChargeW": "Max. charge (W) ⓘ",
     "col_maxDischargeW": "Max. discharge (W) ⓘ",
     "col_socId": "State of charge",
@@ -101,7 +101,7 @@
     "err_name": "Please enter a display name (each name only once)",
     "err_device": "Please choose the device (each device only once)",
     "label_minPowerW": "Smallest power (W)",
-    "help_minPowerW": "Smaller powers are sent as 0 or as this value. Many devices only control reliably from 50 W on.",
+    "help_minPowerW": "Only for devices on an own broker: smaller powers are sent as 0 or as this value. Many devices only control reliably from 50 W on.",
     "label_chargeStepW": "Charge steps (W)",
     "help_chargeStepW": "Only for devices on an own broker: the charge power is rounded down to this step (ace 1500: 100)",
     "label_dischargeStepW": "Discharge steps (W)",
@@ -199,5 +199,12 @@
     "col_observePowerId": "Measured power ⓘ",
     "tip_observePowerId": "Strongly recommended: only with it the adapter sees whether this battery charges or discharges right now, so your other batteries never charge from it or discharge into it. Without it only the state of charge decides.",
     "label_observeEnabled": "Take this battery into account",
-    "help_observeEnabled": "Untick = the other batteries ignore this battery and are controlled as without it – the entry stays saved."
+    "help_observeEnabled": "Untick = the other batteries ignore this battery and are controlled as without it – the entry stays saved.",
+    "header_selfTest": "Self test",
+    "text_selfTest": "Measures how fast this battery reacts at the grid meter (for Zendure also the smallest power it really delivers); the control then tunes itself. Do it once after the setup, one battery after the other, at a quiet moment (no cooking, washing or car charging). Save first; the control must be on. Takes about 5–15 minutes; the progress is shown in devices.[name].test.state.",
+    "button_selfTest": "Start self test",
+    "tooltip_selfTest": "Starts the self test of this saved battery at the next control cycle",
+    "result_selfTestRequested": "Self test requested. Progress and result: devices.%s.test.state (objects). If it does not start, the reason is shown there and in the log.",
+    "result_selfTestUnknown": "The adapter does not know this battery yet: save the settings first and wait until the instance has restarted.",
+    "result_selfTestControlOff": "The control is switched off (control.enabled) or stopped by a watchdog - switch it on first."
 }

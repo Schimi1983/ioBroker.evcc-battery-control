@@ -27,7 +27,7 @@
     "col_capacityUnit": "Unidade",
     "tip_capacity": "Capacidade útil do dispositivo completo (todos os módulos de bateria) segundo a app ou a ficha técnica, p. ex. 8,04 kWh. Vírgula e ponto são aceites. É comunicada ao evcc.",
     "col_ip": "Endereço IP (opcional) ⓘ",
-    "tip_ip": "Recomendado: respeita um limite de carga definido na app Zendure e verifica se o smartMode continua ligado (só para dispositivos com a interface local Zendure zenSDK - se o registo indicar HTTP 404, deixe vazio) Com firmware mais recente, também contadores de energia e erros e reinícios do dispositivo.",
+    "tip_ip": "Recomendado: o adaptador respeita um limite de carga definido na app Zendure e verifica se o smartMode se mantém ligado. Com firmware mais recente (o dispositivo mostra uma página web própria neste endereço) lê também os contadores de energia e comunica erros e reinícios do dispositivo. Se o registo indicar HTTP 404, o dispositivo não tem interface local – deixe o campo vazio.",
     "col_maxChargeW": "Carga máx. (W) ⓘ",
     "col_maxDischargeW": "Descarga máx. (W) ⓘ",
     "col_socId": "Estado de carga",
@@ -101,7 +101,7 @@
     "err_name": "Introduza um nome a mostrar (cada nome só uma vez)",
     "err_device": "Escolha o dispositivo (cada dispositivo só uma vez)",
     "label_minPowerW": "Potência mínima (W)",
-    "help_minPowerW": "Potências menores são enviadas como 0 ou como este valor. Muitos dispositivos só regulam de forma fiável a partir de 50 W.",
+    "help_minPowerW": "Apenas para dispositivos num broker próprio: potências menores são enviadas como 0 ou como este valor. Muitos dispositivos só regulam de forma fiável a partir de 50 W.",
     "label_chargeStepW": "Passos de carga (W)",
     "help_chargeStepW": "Apenas para dispositivos num broker próprio: a potência de carga é arredondada para baixo a este passo (ace 1500: 100)",
     "label_dischargeStepW": "Passos de descarga (W)",
@@ -199,5 +199,12 @@
     "col_observePowerId": "Potência medida ⓘ",
     "tip_observePowerId": "Muito recomendado: só assim o adaptador vê se esta bateria está a carregar ou a descarregar, para que as outras baterias nunca carreguem a partir dela nem descarreguem para ela. Sem isto, só o estado de carga decide.",
     "label_observeEnabled": "Ter em conta esta bateria",
-    "help_observeEnabled": "Desmarcar = as outras baterias deixam de ter em conta esta bateria e são controladas como sem ela – a entrada fica guardada."
+    "help_observeEnabled": "Desmarcar = as outras baterias deixam de ter em conta esta bateria e são controladas como sem ela – a entrada fica guardada.",
+    "header_selfTest": "Autoteste",
+    "text_selfTest": "Mede a rapidez com que esta bateria reage no contador da rede (no Zendure também a menor potência que realmente fornece); depois o controlo ajusta-se sozinho. Faça-o uma vez após a configuração, uma bateria de cada vez, num momento calmo (sem cozinhar, lavar ou carregar o carro). Guarde primeiro; o controlo tem de estar ligado. Demora cerca de 5–15 minutos; o progresso aparece em devices.[nome].test.state.",
+    "button_selfTest": "Iniciar autoteste",
+    "tooltip_selfTest": "Inicia o autoteste desta bateria guardada no próximo ciclo de controlo",
+    "result_selfTestRequested": "Autoteste pedido. Progresso e resultado: devices.%s.test.state (objetos). Se não arrancar, o motivo aparece aí e no registo.",
+    "result_selfTestUnknown": "O adaptador ainda não conhece esta bateria: guarde primeiro e espere que a instância reinicie.",
+    "result_selfTestControlOff": "O controlo está desligado (control.enabled) ou parado por um watchdog – ligue-o primeiro."
 }

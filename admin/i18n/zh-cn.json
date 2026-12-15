@@ -27,7 +27,7 @@
     "col_capacityUnit": "单位",
     "tip_capacity": "整台设备（所有电池包）的可用容量，以应用或数据表为准，例如 8.04 kWh。逗号和点均可。会报告给 evcc。",
     "col_ip": "IP 地址（可选） ⓘ",
-    "tip_ip": "推荐：遵守 Zendure 应用中设置的充电上限，并检查 smartMode 是否保持开启（仅适用于带 Zendure 本地接口 zenSDK 的设备——若日志显示 HTTP 404，请留空）较新固件还提供电量计数器以及设备的错误和重启信息。",
+    "tip_ip": "建议填写：适配器会遵循在 Zendure 应用中设置的充电上限，并检查 smartMode 是否保持开启。较新固件（设备在此地址提供自己的网页）还会读取电量计数，并报告设备的错误和重启。如果日志显示 HTTP 404，说明设备没有本地接口——请留空。",
     "col_maxChargeW": "最大充电 (W) ⓘ",
     "col_maxDischargeW": "最大放电 (W) ⓘ",
     "col_socId": "荷电状态",
@@ -101,7 +101,7 @@
     "err_name": "请输入显示名称（每个名称只能使用一次）",
     "err_device": "请选择设备（每个设备只能选择一次）",
     "label_minPowerW": "最小功率 (W)",
-    "help_minPowerW": "较小的功率将以 0 或此值发送。许多设备从 50 W 起才能可靠调节。",
+    "help_minPowerW": "仅适用于连接自有代理的设备：较小的功率将以 0 或此值发送。许多设备从 50 W 起才能可靠调节。",
     "label_chargeStepW": "充电步长 (W)",
     "help_chargeStepW": "仅适用于连接自有代理的设备：充电功率向下取整到此步长（ace 1500：100）",
     "label_dischargeStepW": "放电步长 (W)",
@@ -199,5 +199,12 @@
     "col_observePowerId": "测量功率 ⓘ",
     "tip_observePowerId": "强烈建议：只有这样适配器才能看到该电池当前是在充电还是放电，从而使其他电池绝不从它充电或向它放电。没有该值时只按荷电状态决定。",
     "label_observeEnabled": "考虑此电池",
-    "help_observeEnabled": "取消勾选 = 其他电池不再考虑此电池，按没有它的情况控制 – 条目仍会保存。"
+    "help_observeEnabled": "取消勾选 = 其他电池不再考虑此电池，按没有它的情况控制 – 条目仍会保存。",
+    "header_selfTest": "自检",
+    "text_selfTest": "测量该电池在电网电表上的响应速度（Zendure 还会测量其实际能执行的最小功率），之后控制会自动调整。设置完成后执行一次，逐个电池进行，选在安静的时段（不做饭、不洗衣、不给汽车充电）。请先保存；控制必须处于开启状态。约需 5–15 分钟；进度显示在 devices.[名称].test.state。",
+    "button_selfTest": "开始自检",
+    "tooltip_selfTest": "在下一个控制周期开始对该已保存电池进行自检",
+    "result_selfTestRequested": "已请求自检。进度和结果：devices.%s.test.state（对象）。如未启动，原因会显示在那里和日志中。",
+    "result_selfTestUnknown": "适配器尚不认识此电池：请先保存，并等待实例重启。",
+    "result_selfTestControlOff": "控制已关闭（control.enabled）或被看门狗停止——请先开启。"
 }

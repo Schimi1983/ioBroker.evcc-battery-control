@@ -27,7 +27,7 @@
     "col_capacityUnit": "Eenheid",
     "tip_capacity": "Bruikbare capaciteit van het hele apparaat (alle accupacks) volgens de app of het datablad, bijv. 8,04 kWh. Komma en punt zijn beide goed. Wordt aan evcc doorgegeven.",
     "col_ip": "IP-adres (optioneel) ⓘ",
-    "tip_ip": "Aanbevolen: respecteert een laadgrens uit de Zendure-app en controleert of smartMode aan blijft (alleen voor apparaten met de lokale Zendure-interface zenSDK - meldt het log HTTP 404, laat het dan leeg) Met nieuwere firmware ook energietellers en fouten en herstarts van het apparaat.",
+    "tip_ip": "Aanbevolen: de adapter houdt dan rekening met een laadgrens uit de Zendure-app en controleert of smartMode aan blijft. Met nieuwere firmware (het apparaat toont op dit adres een eigen webpagina) leest hij ook de energietellers en meldt hij fouten en herstarts van het apparaat. Meldt het log HTTP 404, dan heeft het apparaat geen lokale interface – veld leeg laten.",
     "col_maxChargeW": "Max. laden (W) ⓘ",
     "col_maxDischargeW": "Max. ontladen (W) ⓘ",
     "col_socId": "Laadtoestand",
@@ -101,7 +101,7 @@
     "err_name": "Vul een weergavenaam in (elke naam maar één keer)",
     "err_device": "Kies het apparaat (elk apparaat maar één keer)",
     "label_minPowerW": "Kleinste vermogen (W)",
-    "help_minPowerW": "Kleinere vermogens worden als 0 of als deze waarde verzonden. Veel apparaten regelen pas vanaf 50 W betrouwbaar.",
+    "help_minPowerW": "Alleen voor apparaten op een eigen broker: kleinere vermogens worden als 0 of als deze waarde verzonden. Veel apparaten regelen pas vanaf 50 W betrouwbaar.",
     "label_chargeStepW": "Laadstappen (W)",
     "help_chargeStepW": "Alleen voor apparaten op een eigen broker: het laadvermogen wordt naar beneden afgerond op deze stap (ace 1500: 100)",
     "label_dischargeStepW": "Ontlaadstappen (W)",
@@ -199,5 +199,12 @@
     "col_observePowerId": "Gemeten vermogen ⓘ",
     "tip_observePowerId": "Sterk aanbevolen: alleen hiermee ziet de adapter of deze batterij nu laadt of ontlaadt, zodat je andere batterijen nooit uit haar laden of in haar ontladen. Zonder deze waarde beslist alleen de laadtoestand.",
     "label_observeEnabled": "Deze batterij meenemen",
-    "help_observeEnabled": "Vinkje weg = de andere batterijen houden geen rekening meer met deze batterij en worden geregeld alsof ze er niet is – de invoer blijft bewaard."
+    "help_observeEnabled": "Vinkje weg = de andere batterijen houden geen rekening meer met deze batterij en worden geregeld alsof ze er niet is – de invoer blijft bewaard.",
+    "header_selfTest": "Zelftest",
+    "text_selfTest": "Meet hoe snel deze accu op de netmeter reageert (bij Zendure ook het kleinste vermogen dat hij echt levert); daarna stelt de regeling zichzelf in. Eén keer na de installatie uitvoeren, accu na accu, op een rustig moment (niet koken, wassen of de auto laden). Eerst opslaan; de regeling moet aan staan. Duurt ongeveer 5–15 minuten; de voortgang staat in devices.[naam].test.state.",
+    "button_selfTest": "Zelftest starten",
+    "tooltip_selfTest": "Start de zelftest van deze opgeslagen accu bij de volgende regelcyclus",
+    "result_selfTestRequested": "Zelftest aangevraagd. Voortgang en resultaat: devices.%s.test.state (objecten). Start hij niet, dan staat de reden daar en in het log.",
+    "result_selfTestUnknown": "De adapter kent deze accu nog niet: eerst opslaan en wachten tot de instantie opnieuw is gestart.",
+    "result_selfTestControlOff": "De regeling is uitgeschakeld (control.enabled) of door een watchdog gestopt – eerst inschakelen."
 }

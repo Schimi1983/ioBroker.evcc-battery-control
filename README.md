@@ -50,7 +50,7 @@ One entry per battery – create it with **+**:
    | Victron GX via adapter **victron-gx** | the device from the list; ESS mode 3 (external control), "Modbus control" on in victron-gx; single-phase systems |
    | Fronius GEN24 via the **modbus** adapter | the device from the list; storage control enabled, Fronius GEN24 template of the modbus adapter, `StorCtl_Mod` = 3; evcc must not control this battery. The SunSpec scale factors (`…_SF` registers) are applied automatically if they are polled, so no factor needs to be entered in the modbus adapter |
    | Other – choose data points yourself | the data points, see [Own data points](#own-data-points) |
-   | Regulates itself (only observe) | a battery that its own inverter already controls, e.g. Fronius GEN24 with BYD controlled by evcc; see [Battery that regulates itself](#battery-that-regulates-itself) |
+   | Regulates itself - only observe | a battery that its own inverter already controls, e.g. Fronius GEN24 with BYD controlled by evcc; see [Battery that regulates itself](#battery-that-regulates-itself) |
 
    With a device from a list, data points, sign and units are filled in for you. The adapter templates are marked *untested* until a user with the device has confirmed them.
 3. **Power and capacity:** maximum charge/discharge power (Zendure: 0 = what the device can do), **capacity** (usable, e.g. `8.04` kWh – comma or point), and for all except Zendure **min./max. charge** in %.
@@ -105,7 +105,7 @@ Tick **Use evcc** and choose evcc and its battery from the lists. What evcc need
 
 ### 4. Save
 
-The log shows which batteries were found and what the control does. Then measure each battery once (see [Self test](#self-test)).
+The log shows which batteries were found and what the control does. Then measure each battery once: button **Start self test** in its entry (see [Self test](#self-test)).
 
 ## Everyday use
 
@@ -122,7 +122,7 @@ All values are in the object tree under `evcc-battery-control.0`:
 | `status.grid` | grid power the control works with (+ import / − export) |
 | `status.gridSensor` | `OK` or why the grid meter is not trusted right now |
 | `devices.<name>.*` | power, charge level, status and limits per battery |
-| `devices.<name>.test.start` | measure this battery (see [Self test](#self-test)) |
+| `devices.<name>.test.start` / `.stop` | start / stop the self test of this battery (also via the button in the settings, see [Self test](#self-test)) |
 | `status.tuning` | where the control settings come from (self test or settings) |
 | `info.heartbeat` / `info.failsafe` | time of the last control cycle (about every 10 s while the adapter controls) and the MQTT messages that set all batteries to 0 W – for an [external watchdog](#external-watchdog-optional) |
 | `devices.<name>.capacity` | capacity from the settings (kWh) |
@@ -170,7 +170,7 @@ done
 Every battery reacts with a different delay - a local device within seconds, a battery controlled via a cloud much slower. The self test measures this, and the adapter then sets up the control to suit the **slowest** battery, so it does not oscillate.
 
 1. Choose a quiet moment: no cooking, washing or car charging. If evcc keeps the battery in a fixed mode (e.g. hold), switch `control.followOptimizer` off for the test and on again afterwards.
-2. Press `devices.<name>.test.start` (one battery after another).
+2. Press **Start self test** in the entry of the battery (tab "Batteries") – or set `devices.<name>.test.start`. One battery after another; the control must be on.
 3. The battery charges and discharges a few times with a small power (up to 400 W, at most half of what it can do); the other batteries keep their power. Zendure devices then also get very small powers (10, 20, 30 W …) to find out from which power on they really charge and discharge. This takes about 5–15 minutes. `devices.<name>.test.state` shows the progress.
 4. The results are in `devices.<name>.test.*`. Once **all** batteries are measured, the control uses them automatically (`status.tuning`). Do not delete this folder: without the results the control falls back to the value from the settings.
 
@@ -263,6 +263,11 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) Settings: button "Start self test" in every battery entry, so the self test no longer needs the object tree. Clearer help for the IP address of Zendure devices.
+- (Schimi1983) German manual brought up to date (battery that regulates itself, Zendure energy counters, self test, evcc hints).
+
 ### 0.8.0 (2026-12-15)
 
 - (Schimi1983) Zendure via the app's MQTT connection: powers below the smallest power the device delivers are sent as 0 or as that power, whichever is nearer. Below it some devices simply stay at 0 W (measured: SolarFlow 3000 Mix charges from 30 W and discharges from 40 W, SolarFlow 2400 AC does 10 W).

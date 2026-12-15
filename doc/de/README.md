@@ -39,6 +39,7 @@ Je Akku ein Eintrag – mit **+** anlegen:
    | Victron GX über Adapter **victron-gx** | das Gerät aus der Liste; ESS-Modus 3 (externe Steuerung), „Modbus-Steuerung“ in victron-gx an; einphasige Anlagen |
    | Fronius GEN24 über den **modbus**-Adapter | das Gerät aus der Liste; Speichersteuerung freigeschaltet, Vorlage Fronius GEN24 des modbus-Adapters, `StorCtl_Mod` = 3; evcc darf diesen Akku nicht steuern. Die SunSpec-Skalierungsfaktoren (Register `…_SF`) werden automatisch berücksichtigt, wenn sie abgefragt werden; im modbus-Adapter muss kein Faktor eingetragen werden |
    | Andere – Datenpunkte selbst wählen | die Datenpunkte, siehe [Eigene Datenpunkte](#eigene-datenpunkte) |
+   | Regelt sich selbst – nur beobachten | ein Hausakku, den sein eigener Wechselrichter schon regelt, z. B. Fronius GEN24 mit BYD, von evcc gesteuert; siehe [Akku, der sich selbst regelt](#akku-der-sich-selbst-regelt) |
 
    Bei einem Gerät aus einer Liste werden Datenpunkte, Vorzeichen und Einheiten automatisch eingetragen. Die Vorlagen für andere Adapter sind als *ungetestet* markiert, bis jemand mit dem Gerät sie bestätigt hat.
 3. **Leistung und Kapazität:** höchste Lade-/Entladeleistung (Zendure: 0 = was das Gerät kann), **Kapazität** (nutzbar, z. B. `8,04` kWh – Komma oder Punkt) und außer bei Zendure **Min./Max. Ladestand** in %.
@@ -49,11 +50,11 @@ Je Akku ein Eintrag – mit **+** anlegen:
 
 #### Zendure
 
-- **IP-Adresse** (empfohlen): Dann beachtet der Adapter eine in der Zendure-App gesenkte Ladeleistung (das Gerät meldet sie nicht per MQTT) und prüft direkt am Gerät, ob smartMode an bleibt. Meldet das Log HTTP 404, hat das Gerät keine lokale Schnittstelle – Feld leer lassen.
+- **IP-Adresse** (empfohlen): Dann beachtet der Adapter eine in der Zendure-App gesenkte Ladeleistung (das Gerät meldet sie nicht per MQTT) und prüft direkt am Gerät, ob smartMode an bleibt. Mit neuerer Firmware (das Gerät zeigt unter dieser Adresse eine eigene Webseite) liest der Adapter zusätzlich die Energiezähler und meldet Fehler und Neustarts des Geräts im Log. Meldet das Log HTTP 404, hat das Gerät keine lokale Schnittstelle – Feld leer lassen.
 - Fehlt dein Gerät in der Liste, trägst du es von Hand als `<MQTT-Ordner>.<Seriennummer>` ein, z. B. `mqtt.0.Zendure.ABC123`.
 - **smartMode** schaltet der Adapter selbst ein: Das Gerät hält die häufigen Änderungen im Arbeitsspeicher und nutzt seinen Flash-Speicher nicht ab.
 - **Geräte ohne smartMode** (ältere Modelle, z. B. Hyper 2000 oder ACE 1500) schreiben jeden Befehl in ihren Flash-Speicher. Der Adapter erkennt das und schickt dann höchstens alle 20 s und nur bei Änderungen ab 30 W einen Befehl – die Regelung ist dadurch träger, eine Warnung im Log weist darauf hin.
-- **Was du zusätzlich siehst** unter `devices.<Name>`: Modell und Firmware, Akkuzustand und Restlaufzeit laut Gerät, kältestes/wärmstes Akkupack und den Unterschied der Zellspannungen. Unter `devices.<Name>.packs.<Seriennummer>` stehen die Werte jedes Akkupacks. Diese Werte dienen nur der Anzeige, die Regelung nutzt sie nicht.
+- **Was du zusätzlich siehst** unter `devices.<Name>`: Modell und Firmware, Akkuzustand und Restlaufzeit laut Gerät, kältestes/wärmstes Akkupack und den Unterschied der Zellspannungen. Mit neuerer Firmware und IP-Adresse außerdem `energyFromGrid` (kWh aus dem Netz geladen) und `energyToHome` (kWh ans Haus abgegeben) – vom Gerät selbst gezählt, z. B. für Statistiken oder den Wirkungsgrad. Unter `devices.<Name>.packs.<Seriennummer>` stehen die Werte jedes Akkupacks. Diese Werte dienen nur der Anzeige, die Regelung nutzt sie nicht.
 
 #### Eigene Datenpunkte
 
@@ -68,13 +69,32 @@ Je Akku ein Eintrag – mit **+** anlegen:
 
 **Richtung testen** vor dem ersten Start (alle Gerätearten außer Zendure): Regelung ausschalten (`control.enabled` = false) und **Test: 100 W laden** / **Test: 100 W entladen** drücken. Der Akku läuft 30 s mit 100 W und geht dann wieder auf 0 W; der Adapter sagt dir, ob er richtig herum reagiert hat oder ob du „Umkehren“ anhaken musst. Speichern ist dafür nicht nötig.
 
+#### Akku, der sich selbst regelt
+
+Für einen Hausakku mit eigener Regelung (z. B. ein BYD an einem Fronius GEN24 oder ein Akku, den evcc direkt steuert) neben einem Akku, den der Adapter regelt (z. B. ein Zendure). Der Adapter **schreibt nie** auf diesen Akku – er liest ihn nur und entscheidet, wann die anderen Akkus arbeiten dürfen:
+
+- Die anderen Akkus **laden** erst, wenn dieser Akku (fast) voll ist – **Andere Akkus laden ab** (Standard 95 %).
+- Sie **entladen** erst, wenn dieser Akku (fast) leer ist – **Andere Akkus entladen bei** (Standard 10 %). Den im Wechselrichter eingestellten Mindestladestand eintragen oder etwas darüber.
+- **Hysterese** (Standard 3 %) verhindert ständiges Ein und Aus um diese Werte.
+- Dazwischen macht der Hausakku alles allein, die anderen Akkus stehen auf 0 W.
+- Es wird nie Energie von einem Akku in den anderen geschoben: Solange dieser Akku entlädt, laden die anderen nicht, und umgekehrt. Dafür seine **gemessene Leistung** eintragen (ein Wert +/− oder je ein Wert für Laden und Entladen).
+- Fehlen seine Werte oder verliert sein Adapter die Verbindung, gehen die anderen Akkus auf 0 W.
+- Ein fester evcc-Modus (Netzladen, Halten …) gilt für die anderen Akkus in jedem Fall.
+
+| Feld | Was eintragen |
+|---|---|
+| Ladestand | sein Ladestand in %. Beim modbus-Adapter und einem Fronius GEN24 (`ChaState`) wird der Skalierungsfaktor `ChaState_SF` automatisch berücksichtigt, wenn er abgefragt wird |
+| Gemessene Leistung | dringend empfohlen: + Laden / − Entladen („Umkehren“ anhaken, wenn es andersherum ist), oder – mit **Leistung kommt als** „zwei Datenpunkte“ – je ein Wert für Laden und Entladen |
+
+Braucht mindestens einen Akku, den der Adapter regelt. Einmessen ist nicht möglich, solange ein solcher Akku eingetragen ist, und die Test-Knöpfe gibt es für ihn nicht.
+
 ### 3. evcc (optional)
 
 **evcc verwenden** anhaken und evcc sowie den Akku aus den Listen wählen. Was evcc dafür braucht, steht unter [evcc](#evcc).
 
 ### 4. Speichern
 
-Im Log steht, welche Akkus gefunden wurden und was die Regelung tut. Danach jeden Akku einmal einmessen (siehe [Einmessen](#einmessen)).
+Im Log steht, welche Akkus gefunden wurden und was die Regelung tut. Danach jeden Akku einmal einmessen: Knopf **Jetzt einmessen** in seinem Eintrag (siehe [Einmessen](#einmessen)).
 
 ## Im Alltag
 
@@ -84,15 +104,17 @@ Alle Werte stehen im Objektbaum unter `evcc-battery-control.0`:
 |---|---|
 | `control.enabled` | Regelung ein/aus. Aus = alle Akkus auf 0 W |
 | `control.followOptimizer` | den Vorschlägen des evcc-Optimizers folgen (aus = nur Nulleinspeisung) |
+| `control.externalStop` | wird von einem [externen Watchdog](#externer-watchdog-optional) auf `true` gesetzt: alle Akkus gehen auf 0 W und bleiben dort, bis du ihn wieder auf `false` setzt (auch nach einem Neustart) |
 | `control.switchThreshold` | Mindestleistung je Akku für einen Wechsel zwischen Laden und Entladen (schont das Relais), Standard 100 W |
 | `status.info` | was die Regelung gerade tut, im Klartext |
 | `status.power` | Leistung aller Akkus zusammen (+ Laden / − Entladen) |
 | `status.grid` | Netzleistung, mit der geregelt wird (+ Bezug / − Einspeisung) |
 | `status.gridSensor` | `OK` oder warum dem Netzzähler gerade nicht getraut wird |
 | `devices.<Name>.*` | Leistung, Ladestand, Zustand und Grenzen je Akku |
-| `devices.<Name>.test.start` | diesen Akku einmessen (siehe [Einmessen](#einmessen)) |
+| `devices.<Name>.test.start` / `.stop` | Einmessen dieses Akkus starten / abbrechen (auch per Knopf in den Einstellungen, siehe [Einmessen](#einmessen)) |
 | `status.tuning` | woher die Reglereinstellung kommt (Einmessen oder Einstellungen) |
 | `info.heartbeat` / `info.failsafe` | Zeit des letzten Regeltakts (etwa alle 10 s, solange der Adapter regelt) und die MQTT-Nachrichten, die alle Akkus auf 0 W setzen – für einen [externen Watchdog](#externer-watchdog-optional) |
+| `devices.<Name>.capacity` | Kapazität aus den Einstellungen (kWh) |
 
 `<Name>` ist der Name des Akkus aus den Einstellungen. Im Objektbaum enthält er nur Buchstaben, Ziffern, `_` und `-`; Umlaute und andere Sonderzeichen werden ersetzt (`Küche oben` → `Kueche_oben`). Akkus, die mit Version 0.5.3 oder älter angelegt wurden, behalten ihre ID.
 
@@ -112,6 +134,8 @@ Stürzt ioBroker hart ab oder fällt das Netzwerk aus, kann der Adapter die Akku
 
 - `info.heartbeat`: Zeit des letzten Regeltakts (ms seit 1970), etwa alle 10 s aktualisiert, solange der Adapter die Akkus regelt.
 - `info.failsafe`: die MQTT-Nachrichten, die **alle** Akkus auf 0 W setzen (`mqtt`), und die Akkus, die per MQTT nicht erreichbar sind (`other`, mit `revertsByItself` = das Gerät fällt nach einer Zeit selbst auf seine eigene Regelung zurück, z. B. Fronius GEN24). Er wird aus allen eingetragenen Akkus gebildet, neue Akkus sind also automatisch dabei.
+
+Der Watchdog kann außerdem `true` an `control/externalStop` senden (lass deinen MQTT-Adapter es abonnieren): Dann hält der Adapter alle Akkus auf 0 W, auch wenn ioBroker wieder läuft, bis du den Datenpunkt wieder auf `false` setzt.
 
 Erreichbar sind nur Akkus, deren Sollwerte zu einer MQTT-Adapter-Instanz gehören (z. B. Zendure); Akkus anderer Adapter (Modbus, victron-gx …) brauchen einen eigenen Schutz. Beispiel (bash mit mosquitto-clients und jq; das Topic-Präfix hängt von deinem MQTT-Adapter ab, die Uhren beider Server müssen synchron laufen):
 
@@ -135,8 +159,8 @@ done
 Jeder Akku reagiert unterschiedlich schnell – ein lokal angebundenes Gerät in Sekunden, ein über die Cloud gesteuerter Akku viel langsamer. Das Einmessen misst das, und der Adapter stellt die Regelung danach passend zum **langsamsten** Akku ein, damit sie nicht schwingt.
 
 1. Einen ruhigen Moment wählen: nicht kochen, waschen oder das Auto laden. Hält evcc den Akku in einem festen Modus (z. B. hold), `control.followOptimizer` für den Test aus- und danach wieder einschalten.
-2. `devices.<Name>.test.start` drücken (ein Akku nach dem anderen).
-3. Der Akku lädt und entlädt ein paarmal mit kleiner Leistung (bis 400 W, höchstens die Hälfte dessen, was er kann); die anderen Akkus behalten ihre Leistung. Das dauert etwa 5–10 Minuten. `devices.<Name>.test.state` zeigt den Fortschritt.
+2. Im Eintrag des Akkus (Reiter „Akkus“) **Jetzt einmessen** drücken – oder `devices.<Name>.test.start` setzen. Ein Akku nach dem anderen; die Regelung muss an sein.
+3. Der Akku lädt und entlädt ein paarmal mit kleiner Leistung (bis 400 W, höchstens die Hälfte dessen, was er kann); die anderen Akkus behalten ihre Leistung. Zendure-Geräte bekommen danach noch sehr kleine Leistungen (10, 20, 30 W …), um zu ermitteln, ab welcher Leistung sie wirklich laden und entladen. Das dauert etwa 5–15 Minuten. `devices.<Name>.test.state` zeigt den Fortschritt.
 4. Die Ergebnisse stehen unter `devices.<Name>.test.*`. Sind **alle** Akkus eingemessen, nutzt die Regelung sie automatisch (`status.tuning`). Den Ordner nicht löschen: ohne die Ergebnisse nimmt die Regelung wieder den Wert aus den Einstellungen.
 
 | Ergebnis | Bedeutung |
@@ -145,6 +169,7 @@ Jeder Akku reagiert unterschiedlich schnell – ein lokal angebundenes Gerät in
 | `responseTime` | Sekunden, bis der Zähler etwa zwei Drittel zeigt – damit wird die Regelung eingestellt |
 | `settleTime` | Sekunden bis 90 % |
 | `gain` | wie viel der befohlenen Leistung am Zähler ankommt (etwa 100 % ist richtig; deutlich weniger: Grenzen, Einheit oder Vorzeichen prüfen) |
+| `minCharge`, `minDischarge` | nur Zendure: kleinste Leistung, mit der das Gerät wirklich lädt / entlädt. Kleinere Leistungen werden als 0 oder als dieser Wert gesendet. Ohne Messung gelten 50 W (der Wert, den die Firmware angibt). |
 
 Der Test bricht von selbst ab, wenn mehrmals ein Verbraucher dazwischenfunkt, der Netzzähler nicht plausibel ist, evcc einen festen Modus verlangt oder die Regelung ausgeschaltet wird. `devices.<Name>.test.stop` bricht ihn von Hand ab. Nach einem Firmware-Update oder einem neuen Netzzähler wiederholen.
 
@@ -161,6 +186,10 @@ Mit evcc folgen die Akkus den Akkumodi von evcc:
 | discharge | ins Netz entladen (das Gerät muss Rückspeisung erlauben) |
 
 Gegenüber evcc erscheinen alle Akkus als **ein** Akku (`evcc-battery-control.0.evcc.*`): Leistungen und Kapazitäten werden addiert, der Ladestand ist der nach Kapazität gewichtete Mittelwert (solange eine Kapazität fehlt, zählen alle gleich). Lass deinen MQTT-Adapter die Datenpunkte von `evcc-battery-control.0.*` veröffentlichen und lege in evcc einen Akkuzähler an – das Beispiel steht in der [englischen Anleitung](../../README.md#evcc). Die Topics hängen von den Einstellungen deines MQTT-Adapters ab.
+
+- `batterymodes` sagt evcc, welche Modi der Akku kann (nötig für einen Akkumodus per MQTT). `discharge` weglassen, wenn dein Gerät nicht ins Netz einspeisen darf.
+- `batterymodes` muss genauso eingerückt sein wie `batterymode` (nicht darunter) – sonst meldet evcc „invalid keys: batterymodes“. Ältere evcc-Versionen kennen `batterymodes` gar nicht: dann evcc aktualisieren.
+- Ein [Akku, der sich selbst regelt](#akku-der-sich-selbst-regelt), gehört nicht dazu: evcc liest ihn selbst (z. B. Fronius GEN24 mit BYD als eigener Zähler), so wird nichts doppelt gezählt.
 
 ## Experten-Einstellungen
 

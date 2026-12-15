@@ -980,6 +980,57 @@
                         },
                         {
                             "type": "staticText",
+                            "text": "header_selfTest",
+                            "newLine": true,
+                            "attr": "_hSelfTest",
+                            "style": {
+                                "fontWeight": "bold",
+                                "marginTop": 12
+                            },
+                            "hidden": "data.type === 'observe'",
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        },
+                        {
+                            "type": "staticText",
+                            "text": "text_selfTest",
+                            "newLine": true,
+                            "attr": "_selfTestText",
+                            "hidden": "data.type === 'observe'",
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        },
+                        {
+                            "type": "sendTo",
+                            "attr": "_selfTest",
+                            "command": "selfTest",
+                            "label": "button_selfTest",
+                            "tooltip": "tooltip_selfTest",
+                            "jsonData": "{\"name\":\"${data.name}\"}",
+                            "variant": "outlined",
+                            "showProcess": true,
+                            "timeout": 10000,
+                            "result": {
+                                "result_selfTestRequested": "result_selfTestRequested",
+                                "result_selfTestUnknown": "result_selfTestUnknown",
+                                "result_selfTestControlOff": "result_selfTestControlOff"
+                            },
+                            "newLine": true,
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 4,
+                            "lg": 4,
+                            "xl": 4,
+                            "hidden": "data.type === 'observe'"
+                        },
+                        {
+                            "type": "staticText",
                             "text": "header_test",
                             "newLine": true,
                             "attr": "_hTest",

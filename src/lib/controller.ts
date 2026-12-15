@@ -847,6 +847,19 @@ export class BatteryController {
         }
     }
 
+    /** @returns true while the control runs (switched on and not stopped by an external watchdog) */
+    public get enabled(): boolean {
+        return this.settings.enabled && this.settings.externalStop !== true;
+    }
+
+    /**
+     * @param name device name (object tree)
+     * @returns true if the controller controls a device of this name
+     */
+    public hasDevice(name: string): boolean {
+        return this.drivers.some(d => d.name === name);
+    }
+
     /**
      * Requests a self test of a device; it starts with the next cycle if the conditions are met.
      *

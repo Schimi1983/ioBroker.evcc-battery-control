@@ -27,7 +27,7 @@
     "col_capacityUnit": "Einheit",
     "tip_capacity": "Nutzbare Kapazität des ganzen Geräts (alle Akkupacks) laut App oder Datenblatt, z. B. 8,04 kWh. Komma und Punkt sind erlaubt. Wird an evcc gemeldet.",
     "col_ip": "IP-Adresse (optional) ⓘ",
-    "tip_ip": "Empfohlen: beachtet eine in der Zendure-App eingestellte Ladegrenze und prüft, ob smartMode an bleibt (nur bei Geräten mit der lokalen Zendure-Schnittstelle zenSDK – meldet das Log HTTP 404, leer lassen) Mit neuerer Firmware zusätzlich Energiezähler sowie Fehler und Neustarts des Geräts.",
+    "tip_ip": "Empfohlen: Der Adapter beachtet dann eine in der Zendure-App eingestellte Ladegrenze und prüft, ob smartMode an bleibt. Mit neuerer Firmware (das Gerät zeigt unter dieser Adresse eine eigene Webseite) liest er zusätzlich die Energiezähler und meldet Fehler und Neustarts des Geräts. Meldet das Log HTTP 404, hat das Gerät keine lokale Schnittstelle – Feld leer lassen.",
     "col_maxChargeW": "Max. Laden (W) ⓘ",
     "col_maxDischargeW": "Max. Entladen (W) ⓘ",
     "col_socId": "Ladestand",
@@ -101,7 +101,7 @@
     "err_name": "Bitte einen Anzeigenamen eintragen (jeden Namen nur einmal)",
     "err_device": "Bitte das Gerät wählen (jedes Gerät nur einmal)",
     "label_minPowerW": "Kleinste Leistung (W)",
-    "help_minPowerW": "Kleinere Leistungen werden als 0 oder als dieser Wert gesendet. Viele Geräte regeln erst ab 50 W zuverlässig.",
+    "help_minPowerW": "Nur für Geräte am eigenen Broker: Kleinere Leistungen werden als 0 oder als dieser Wert gesendet. Viele Geräte regeln erst ab 50 W zuverlässig.",
     "label_chargeStepW": "Ladeschritte (W)",
     "help_chargeStepW": "Nur für Geräte am eigenen Broker: Die Ladeleistung wird auf diesen Schritt abgerundet (ace 1500: 100)",
     "label_dischargeStepW": "Entladeschritte (W)",
@@ -199,5 +199,12 @@
     "col_observePowerId": "Gemessene Leistung ⓘ",
     "tip_observePowerId": "Dringend empfohlen: Nur damit sieht der Adapter, ob dieser Akku gerade lädt oder entlädt – so laden deine anderen Akkus nie aus ihm und entladen nie in ihn. Ohne diesen Wert entscheidet nur der Ladestand.",
     "label_observeEnabled": "Diesen Akku berücksichtigen",
-    "help_observeEnabled": "Haken weg = die anderen Akkus richten sich nicht mehr nach diesem Akku und werden wie ohne ihn geregelt – der Eintrag bleibt gespeichert."
+    "help_observeEnabled": "Haken weg = die anderen Akkus richten sich nicht mehr nach diesem Akku und werden wie ohne ihn geregelt – der Eintrag bleibt gespeichert.",
+    "header_selfTest": "Einmessen",
+    "text_selfTest": "Misst, wie schnell dieser Akku am Netzzähler reagiert (bei Zendure auch die kleinste Leistung, die er wirklich umsetzt); danach stellt sich die Regelung selbst ein. Einmal nach der Einrichtung durchführen, ein Akku nach dem anderen, in einem ruhigen Moment (nicht kochen, waschen oder das Auto laden). Vorher speichern; die Regelung muss an sein. Dauert etwa 5–15 Minuten; den Fortschritt zeigt devices.[Name].test.state.",
+    "button_selfTest": "Jetzt einmessen",
+    "tooltip_selfTest": "Startet das Einmessen dieses gespeicherten Akkus beim nächsten Regeltakt",
+    "result_selfTestRequested": "Einmessen angefordert. Fortschritt und Ergebnis: devices.%s.test.state (Objekte). Startet es nicht, steht der Grund dort und im Log.",
+    "result_selfTestUnknown": "Der Adapter kennt diesen Akku noch nicht: Erst speichern und warten, bis die Instanz neu gestartet ist.",
+    "result_selfTestControlOff": "Die Regelung ist ausgeschaltet (control.enabled) oder von einem Watchdog gestoppt – zuerst einschalten."
 }

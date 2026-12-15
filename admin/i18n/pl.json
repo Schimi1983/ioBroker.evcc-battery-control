@@ -27,7 +27,7 @@
     "col_capacityUnit": "Jednostka",
     "tip_capacity": "Pojemność użytkowa całego urządzenia (wszystkich pakietów) według aplikacji lub karty katalogowej, np. 8,04 kWh. Przecinek i kropka są dozwolone. Przekazywana do evcc.",
     "col_ip": "Adres IP (opcjonalnie) ⓘ",
-    "tip_ip": "Zalecane: respektuje limit ładowania ustawiony w aplikacji Zendure i sprawdza, czy smartMode pozostaje włączony (tylko dla urządzeń z lokalnym interfejsem Zendure zenSDK - jeśli log zgłasza HTTP 404, zostaw puste) Z nowszym oprogramowaniem także liczniki energii oraz błędy i restarty urządzenia.",
+    "tip_ip": "Zalecane: adapter uwzględnia wtedy limit ładowania ustawiony w aplikacji Zendure i sprawdza, czy smartMode pozostaje włączony. Z nowszym oprogramowaniem (urządzenie pokazuje pod tym adresem własną stronę) odczytuje też liczniki energii i zgłasza błędy oraz restarty urządzenia. Jeśli log pokazuje HTTP 404, urządzenie nie ma lokalnego interfejsu – pozostaw pole puste.",
     "col_maxChargeW": "Maks. ładowanie (W) ⓘ",
     "col_maxDischargeW": "Maks. rozładowanie (W) ⓘ",
     "col_socId": "Stan naładowania",
@@ -101,7 +101,7 @@
     "err_name": "Wpisz nazwę wyświetlaną (każdą nazwę tylko raz)",
     "err_device": "Wybierz urządzenie (każde urządzenie tylko raz)",
     "label_minPowerW": "Najmniejsza moc (W)",
-    "help_minPowerW": "Mniejsze moce są wysyłane jako 0 lub jako ta wartość. Wiele urządzeń reguluje niezawodnie dopiero od 50 W.",
+    "help_minPowerW": "Tylko dla urządzeń przy własnym brokerze: mniejsze moce są wysyłane jako 0 lub jako ta wartość. Wiele urządzeń reguluje niezawodnie dopiero od 50 W.",
     "label_chargeStepW": "Krok ładowania (W)",
     "help_chargeStepW": "Tylko dla urządzeń przy własnym brokerze: moc ładowania jest zaokrąglana w dół do tego kroku (ace 1500: 100)",
     "label_dischargeStepW": "Krok rozładowania (W)",
@@ -199,5 +199,12 @@
     "col_observePowerId": "Zmierzona moc ⓘ",
     "tip_observePowerId": "Zdecydowanie zalecane: tylko dzięki temu adapter widzi, czy ten akumulator się ładuje czy rozładowuje, więc pozostałe akumulatory nigdy nie ładują się z niego ani nie rozładowują do niego. Bez tej wartości decyduje tylko stan naładowania.",
     "label_observeEnabled": "Uwzględniaj ten akumulator",
-    "help_observeEnabled": "Odznaczenie = pozostałe akumulatory przestają uwzględniać ten akumulator i są sterowane jak bez niego – wpis pozostaje zapisany."
+    "help_observeEnabled": "Odznaczenie = pozostałe akumulatory przestają uwzględniać ten akumulator i są sterowane jak bez niego – wpis pozostaje zapisany.",
+    "header_selfTest": "Autotest",
+    "text_selfTest": "Mierzy, jak szybko ten akumulator reaguje na liczniku sieci (w Zendure także najmniejszą moc, którą naprawdę realizuje); potem regulacja ustawia się sama. Wykonaj raz po konfiguracji, akumulator po akumulatorze, w spokojnym momencie (bez gotowania, prania i ładowania auta). Najpierw zapisz; regulacja musi być włączona. Trwa ok. 5–15 minut; postęp pokazuje devices.[nazwa].test.state.",
+    "button_selfTest": "Uruchom autotest",
+    "tooltip_selfTest": "Uruchamia autotest tego zapisanego akumulatora w następnym cyklu regulacji",
+    "result_selfTestRequested": "Autotest zlecony. Postęp i wynik: devices.%s.test.state (obiekty). Jeśli się nie uruchomi, powód jest tam i w logu.",
+    "result_selfTestUnknown": "Adapter jeszcze nie zna tego akumulatora: najpierw zapisz i poczekaj na restart instancji.",
+    "result_selfTestControlOff": "Regulacja jest wyłączona (control.enabled) lub zatrzymana przez watchdog – najpierw ją włącz."
 }

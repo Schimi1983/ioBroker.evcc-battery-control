@@ -1291,6 +1291,8 @@ class BatteryControl extends utils.Adapter {
     private cycleTimer: ioBroker.Interval | undefined;
     private packTimer: ioBroker.Interval | undefined;
     private zendureDrivers: ZendureMqttDriver[] = [];
+    /** Name in the settings -> name in the object tree (special characters replaced, made unique). */
+    private readonly deviceNames = new Map<string, string>();
     /** Time last written to info.heartbeat [ms]. */
     private heartbeatMs = 0;
     private readonly ownValues = new Map<string, string>();
@@ -1627,7 +1629,9 @@ class BatteryControl extends utils.Adapter {
      * @returns a name usable as object id, unique within this instance
      */
     private uniqueName(raw: string, keep: Set<string>, used: Set<string>): string {
-        return chooseDeviceIdName(raw, this.FORBIDDEN_CHARS, keep, used);
+        const name = chooseDeviceIdName(raw, this.FORBIDDEN_CHARS, keep, used);
+        this.deviceNames.set(raw.trim(), name);
+        return name;
     }
 
     /**
@@ -2063,6 +2067,26 @@ class BatteryControl extends utils.Adapter {
     }
 
     /**
+     * "Self test" button of a battery entry in the settings: requests the self test of the saved battery.
+     *
+     * @param msg jsonData of the button ({ name })
+     * @returns result text for the settings page
+     */
+    private selfTestFromSettings(msg: unknown): { result: string; args: string[] } {
+        const n = (msg as { name?: unknown } | undefined)?.name;
+        const raw = typeof n === 'string' ? n.trim() : '';
+        const name = this.deviceNames.get(raw);
+        if (!this.controller || !name || !this.controller.hasDevice(name)) {
+            return { result: 'result_selfTestUnknown', args: [] };
+        }
+        if (!this.controller.enabled) {
+            return { result: 'result_selfTestControlOff', args: [] };
+        }
+        this.controller.requestSelfTest(name);
+        return { result: 'result_selfTestRequested', args: [name] };
+    }
+
+    /**
      * Reads the stored self test results, so the tuning is known right after a restart.
      *
      * @param names device names
@@ -2358,6 +2382,9 @@ class BatteryControl extends utils.Adapter {
                               : presetChoices(type, await this.findForeignObjectIds(presetPattern(type)));
                     break;
                 }
+                case 'selfTest':
+                    result = this.selfTestFromSettings(obj.message);
+                    break;
                 case 'testCharge':
                 case 'testDischarge':
                     result = await this.directionTest(
