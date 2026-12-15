@@ -275,6 +275,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 -->
 ### **WORK IN PROGRESS**
 
+- (Schimi1983) Fixed: the formula of a modbus register was still not found - the instance settings store its address as `_address` (with aliases the address of the state differs, then the register name is used).
 - (Schimi1983) Removed the states `status.deadband` and `status.interval` again: `status.tuning` already shows both values, fewer states keep the object tree clear.
 
 ### 0.9.1 (2026-12-15)

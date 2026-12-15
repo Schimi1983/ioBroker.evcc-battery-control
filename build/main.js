@@ -2416,10 +2416,9 @@ class BatteryControl extends utils.Adapter {
     for (const [id, o] of Object.entries(objs)) {
       const native = o == null ? void 0 : o.native;
       const f = Number(native == null ? void 0 : native.factor);
-      const regKey = `${String(native == null ? void 0 : native.regType)}/${String(native == null ? void 0 : native.deviceId)}/${String(native == null ? void 0 : native.address)}`;
       if (Number.isFinite(f) && f !== 0 && f !== 1) {
         out[id] = f;
-      } else if (typeof (native == null ? void 0 : native.formula) === "string" && native.formula.trim() !== "" || formulas.has(regKey)) {
+      } else if (typeof (native == null ? void 0 : native.formula) === "string" && native.formula.trim() !== "" || (0, import_presets.hasModbusFormula)(id, native, formulas)) {
         out[id] = NaN;
       }
     }
@@ -2429,29 +2428,15 @@ class BatteryControl extends utils.Adapter {
    * The modbus adapter keeps the formula of a register only in its instance settings, not in the state object.
    *
    * @param device base id below a modbus instance (e.g. "modbus.1.holdingRegisters")
-   * @returns "regType/deviceId/address" of every register that has a formula, empty for other adapters
+   * @returns the registers of the instance that have a formula, empty for other adapters
    */
   async modbusFormulas(device) {
-    var _a;
-    const out = /* @__PURE__ */ new Set();
     const m = /^(modbus\.\d+)(\.|$)/.exec(device);
     if (!m) {
-      return out;
+      return [];
     }
     const inst = await this.getForeignObjectAsync(`system.adapter.${m[1]}`);
-    const native = (_a = inst == null ? void 0 : inst.native) != null ? _a : {};
-    for (const regType of ["holdingRegs", "inputRegs"]) {
-      const regs = native[regType];
-      if (!Array.isArray(regs)) {
-        continue;
-      }
-      for (const r of regs) {
-        if (typeof (r == null ? void 0 : r.formula) === "string" && r.formula.trim() !== "") {
-          out.add(`${regType}/${String(r.deviceId)}/${String(r.address)}`);
-        }
-      }
-    }
-    return out;
+    return (0, import_presets.modbusFormulaRegisters)(inst == null ? void 0 : inst.native);
   }
   /**
    * @param id a foreign state id

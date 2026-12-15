@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { presetChoices, resolvePreset, type Values } from './presets';
+import { hasModbusFormula, modbusFormulaRegisters, presetChoices, resolvePreset, type Values } from './presets';
 
 const st = (val: unknown): ioBroker.State => ({ val, ts: 1, lc: 1, ack: true, from: 't', q: 0 }) as ioBroker.State;
 
@@ -119,5 +119,42 @@ describe('presets', () => {
         });
         expect(r.settings).to.not.equal(undefined);
         expect(r.warnings.join()).to.match(/InOutWRte_RvrtTms is 0/);
+    });
+});
+
+describe('modbus formulas', () => {
+    // Instance settings of a Fronius GEN24 with BYD (issue #2): the formula lives only here, keyed by "_address".
+    const native = {
+        holdingRegs: [
+            {
+                _address: 40351,
+                name: 'ChaState',
+                type: 'uint16be',
+                factor: '1',
+                formula: "x * Math.pow(10, sf['40365'])",
+                deviceId: 1,
+            },
+            { _address: 40365, name: 'ChaState_SF', type: 'int16be', factor: '1', formula: '', deviceId: 1 },
+        ],
+    };
+    const regs = modbusFormulaRegisters(native);
+
+    it('finds the register with a formula by its address', () => {
+        expect(regs).to.have.length(1);
+        const obj = { regType: 'holdingRegs', address: 40351, deviceId: 1 };
+        expect(hasModbusFormula('modbus.0.holdingRegisters.40351_ChaState', obj, regs)).to.equal(true);
+        const sf = { regType: 'holdingRegs', address: 40365, deviceId: 1 };
+        expect(hasModbusFormula('modbus.0.holdingRegisters.40365_ChaState_SF', sf, regs)).to.equal(false);
+    });
+
+    it('finds it by name when aliases shift the address', () => {
+        const obj = { regType: 'holdingRegs', address: 350, deviceId: 1 };
+        expect(hasModbusFormula('modbus.0.holdingRegisters.40351_ChaState', obj, regs)).to.equal(true);
+    });
+
+    it('ignores other devices and other adapters', () => {
+        const obj = { regType: 'holdingRegs', address: 40351, deviceId: 2 };
+        expect(hasModbusFormula('modbus.0.holdingRegisters.40351_ChaState', obj, regs)).to.equal(false);
+        expect(modbusFormulaRegisters(undefined)).to.deep.equal([]);
     });
 });

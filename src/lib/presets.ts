@@ -150,6 +150,71 @@ export function sunSpecScale(
 }
 
 /**
+ * @param v number or text from a configuration
+ * @returns it as text, "" for anything else
+ */
+function text(v: unknown): string {
+    return typeof v === 'number' || typeof v === 'string' ? String(v) : '';
+}
+
+/** A register of a modbus instance that is scaled by a formula. */
+export interface FormulaRegister {
+    regType: string;
+    deviceId: string;
+    /** Addresses it may have in the state object: "address" and "_address" of the instance settings. */
+    addresses: string[];
+    name: string;
+}
+
+/**
+ * @param native native of a modbus instance (system.adapter.modbus.X)
+ * @returns the holding and input registers that have a formula
+ */
+export function modbusFormulaRegisters(native: unknown): FormulaRegister[] {
+    const out: FormulaRegister[] = [];
+    const n = (native ?? {}) as Record<string, unknown>;
+    for (const regType of ['holdingRegs', 'inputRegs']) {
+        const regs = n[regType];
+        if (!Array.isArray(regs)) {
+            continue;
+        }
+        for (const r of regs as Record<string, unknown>[]) {
+            if (typeof r?.formula !== 'string' || r.formula.trim() === '') {
+                continue;
+            }
+            out.push({
+                regType,
+                deviceId: text(r.deviceId),
+                // The settings store "_address"; "address" is only set at runtime (with aliases minus the offset).
+                addresses: [text(r.address), text(r._address)].filter(a => a !== ''),
+                name: typeof r.name === 'string' ? r.name : '',
+            });
+        }
+    }
+    return out;
+}
+
+/**
+ * @param id id of a modbus state (e.g. "modbus.0.holdingRegisters.40351_ChaState")
+ * @param native native of its object (regType, deviceId, address)
+ * @param regs registers of the instance that have a formula
+ * @returns true if the modbus adapter already scales this state with a formula
+ */
+export function hasModbusFormula(
+    id: string,
+    native: { regType?: unknown; deviceId?: unknown; address?: unknown } | undefined,
+    regs: FormulaRegister[],
+): boolean {
+    return regs.some(
+        r =>
+            r.regType === native?.regType &&
+            (r.deviceId === '' || r.deviceId === text(native?.deviceId)) &&
+            // By address, or by name: with aliases the address of the object is shifted by an offset.
+            (r.addresses.includes(text(native?.address)) || (r.name !== '' && id.endsWith(`_${r.name}`))),
+    );
+}
+
+/**
  * Fills the settings of a battery from a preset.
  *
  * @param preset preset id

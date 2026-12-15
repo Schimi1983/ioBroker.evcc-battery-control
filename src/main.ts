@@ -17,6 +17,9 @@ import {
 import { isOwnConfirmation, parseEvccMode, parseSwitch, parseSwitchThreshold } from './lib/controlStates';
 import {
     asPreset,
+    type FormulaRegister,
+    hasModbusFormula,
+    modbusFormulaRegisters,
     type PresetId,
     presetChoices,
     presetExtraPatterns,
@@ -2564,10 +2567,12 @@ class BatteryControl extends utils.Adapter {
                 | { factor?: unknown; formula?: unknown; regType?: unknown; address?: unknown; deviceId?: unknown }
                 | undefined;
             const f = Number(native?.factor);
-            const regKey = `${String(native?.regType)}/${String(native?.deviceId)}/${String(native?.address)}`;
             if (Number.isFinite(f) && f !== 0 && f !== 1) {
                 out[id] = f;
-            } else if ((typeof native?.formula === 'string' && native.formula.trim() !== '') || formulas.has(regKey)) {
+            } else if (
+                (typeof native?.formula === 'string' && native.formula.trim() !== '') ||
+                hasModbusFormula(id, native, formulas)
+            ) {
                 // A formula (e.g. "x * Math.pow(10, sf['40365'])") already scales the value - scaling it again
                 // turned 9.2 % into 0.092 % in the field.
                 out[id] = NaN;
@@ -2580,28 +2585,15 @@ class BatteryControl extends utils.Adapter {
      * The modbus adapter keeps the formula of a register only in its instance settings, not in the state object.
      *
      * @param device base id below a modbus instance (e.g. "modbus.1.holdingRegisters")
-     * @returns "regType/deviceId/address" of every register that has a formula, empty for other adapters
+     * @returns the registers of the instance that have a formula, empty for other adapters
      */
-    private async modbusFormulas(device: string): Promise<Set<string>> {
-        const out = new Set<string>();
+    private async modbusFormulas(device: string): Promise<FormulaRegister[]> {
         const m = /^(modbus\.\d+)(\.|$)/.exec(device);
         if (!m) {
-            return out;
+            return [];
         }
         const inst = await this.getForeignObjectAsync(`system.adapter.${m[1]}`);
-        const native = (inst?.native ?? {}) as Record<string, unknown>;
-        for (const regType of ['holdingRegs', 'inputRegs']) {
-            const regs = native[regType];
-            if (!Array.isArray(regs)) {
-                continue;
-            }
-            for (const r of regs as { formula?: unknown; address?: unknown; deviceId?: unknown }[]) {
-                if (typeof r?.formula === 'string' && r.formula.trim() !== '') {
-                    out.add(`${regType}/${String(r.deviceId)}/${String(r.address)}`);
-                }
-            }
-        }
-        return out;
+        return modbusFormulaRegisters(inst?.native);
     }
 
     /**

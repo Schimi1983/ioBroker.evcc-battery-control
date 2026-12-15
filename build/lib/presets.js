@@ -20,6 +20,8 @@ var presets_exports = {};
 __export(presets_exports, {
   PRESETS: () => PRESETS,
   asPreset: () => asPreset,
+  hasModbusFormula: () => hasModbusFormula,
+  modbusFormulaRegisters: () => modbusFormulaRegisters,
   presetChoices: () => presetChoices,
   presetExtraPatterns: () => presetExtraPatterns,
   presetPattern: () => presetPattern,
@@ -82,6 +84,38 @@ function sunSpecScale(values, folder, id, sfName, factors) {
   const sfId = register(values, folder, sfName);
   const sf = sfId ? Number((_b = values[sfId]) == null ? void 0 : _b.val) : NaN;
   return Number.isInteger(sf) && sf !== 0 && Math.abs(sf) <= 10 ? 10 ** sf : 1;
+}
+function text(v) {
+  return typeof v === "number" || typeof v === "string" ? String(v) : "";
+}
+function modbusFormulaRegisters(native) {
+  const out = [];
+  const n = native != null ? native : {};
+  for (const regType of ["holdingRegs", "inputRegs"]) {
+    const regs = n[regType];
+    if (!Array.isArray(regs)) {
+      continue;
+    }
+    for (const r of regs) {
+      if (typeof (r == null ? void 0 : r.formula) !== "string" || r.formula.trim() === "") {
+        continue;
+      }
+      out.push({
+        regType,
+        deviceId: text(r.deviceId),
+        // The settings store "_address"; "address" is only set at runtime (with aliases minus the offset).
+        addresses: [text(r.address), text(r._address)].filter((a) => a !== ""),
+        name: typeof r.name === "string" ? r.name : ""
+      });
+    }
+  }
+  return out;
+}
+function hasModbusFormula(id, native, regs) {
+  return regs.some(
+    (r) => r.regType === (native == null ? void 0 : native.regType) && (r.deviceId === "" || r.deviceId === text(native == null ? void 0 : native.deviceId)) && // By address, or by name: with aliases the address of the object is shifted by an offset.
+    (r.addresses.includes(text(native == null ? void 0 : native.address)) || r.name !== "" && id.endsWith(`_${r.name}`))
+  );
 }
 function resolvePreset(preset, device, values, factors = {}) {
   var _a, _b, _c, _d;
@@ -217,6 +251,8 @@ function asPreset(v) {
 0 && (module.exports = {
   PRESETS,
   asPreset,
+  hasModbusFormula,
+  modbusFormulaRegisters,
   presetChoices,
   presetExtraPatterns,
   presetPattern,
