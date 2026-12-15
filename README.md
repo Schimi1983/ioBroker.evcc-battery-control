@@ -274,7 +274,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.9.1 (2026-12-15)
 
 - (Schimi1983) Fixed: the state of charge of a Fronius/SunSpec battery was scaled a second time when the modbus adapter already scales it with a formula (the formula is kept in the modbus instance settings, not in the state object): 100 % became 1 %.
 - (Schimi1983) Values are written in the type of the target state (e.g. 0 as number to Zendure's `inputLimit.set`), so js-controller no longer warns about a wrong type.
@@ -301,12 +301,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 ### 0.7.0 (2026-12-13)
 
 - (Schimi1983) Zendure with newer firmware (own web page at the IP address): energy counters `energyFromGrid` / `energyToHome` per device, errors reported by the device and device restarts in the log.
-
-### 0.6.3 (2026-12-13)
-
-- (Schimi1983) Settings: the Zendure hint shows both ways as a list and links to maxclaudi's forum thread for the own broker.
-- (Schimi1983) Fixed: Zendure - if the device switches its mode by itself while standing at 0 W, the adapter takes the mode over instead of resending the old one every 30 s with a warning.
-- (Schimi1983) Fixed: a short gap of the evcc suggestion (evcc republishes it on plan updates) no longer causes a fallback to zero feed-in and an unneeded relay switch; the last suggestion applies for up to 60 s.
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
