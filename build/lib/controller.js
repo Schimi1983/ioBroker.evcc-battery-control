@@ -123,6 +123,10 @@ class BatteryController {
   get intervalMs() {
     return this.params.intervalMs;
   }
+  /** @returns the dead band in use (settings or automatic tuning) [W] */
+  get deadbandW() {
+    return this.params.deadbandW;
+  }
   /** @returns all foreign state ids the controller and the drivers read */
   stateIds() {
     const own = [this.ids.grid];
@@ -972,8 +976,6 @@ class BatteryController {
     this.params.intervalMs = Number.isFinite(gapMs) ? Math.min(AUTO_INTERVAL_MAX_MS, Math.max(AUTO_INTERVAL_MIN_MS, gapMs)) : this.configuredIntervalMs;
     this.pi.setRange(this.maxChargeTotal, this.maxDischargeTotal);
     this.publish("status.ki", this.params.ki);
-    this.publish("status.deadband", this.params.deadbandW);
-    this.publish("status.interval", this.params.intervalMs / 1e3);
     let text;
     if (complete) {
       const db = autoDeadband ? `deadband ${this.params.deadbandW} W (meter restlessness ${Number.isFinite(noiseW) ? `${noiseW} W` : "unknown"}, half the smallest battery power ${halfMinW > 0 ? `${halfMinW} W` : "none"}, at least ${AUTO_DEADBAND_MIN_W} W)` : `deadband ${this.params.deadbandW} W from the settings (repeat the self test to measure it)`;

@@ -372,12 +372,12 @@ describe('BatteryController (automatic tuning)', () => {
      * @param opts options
      * @param opts.minPowerW smallest power of the battery
      * @param opts.autoTune automatic tuning on
-     * @returns the published states and the cycle times handed to the timer
+     * @returns the published states, the cycle times handed to the timer, dead band [W] and cycle [s] in use
      */
     function start(
         meter: [number, number],
         opts: { minPowerW?: number; autoTune?: boolean } = {},
-    ): { published: Map<string, ioBroker.StateValue>; timer: number[] } {
+    ): { published: Map<string, ioBroker.StateValue>; timer: number[]; deadband: number; interval: number } {
         const cache = new StateCache();
         const published = new Map<string, ioBroker.StateValue>();
         const timer: number[] = [];
@@ -436,35 +436,35 @@ describe('BatteryController (automatic tuning)', () => {
             meterIntervalS: meter[1],
         });
         controller.start();
-        return { published, timer };
+        return { published, timer, deadband: controller.deadbandW, interval: controller.intervalMs / 1000 };
     }
 
     it('takes deadband and cycle from the grid meter', () => {
-        const { published, timer } = start([25, 1]);
-        expect(published.get('status.deadband')).to.equal(25);
-        expect(published.get('status.interval')).to.equal(1);
+        const { published, timer, deadband, interval } = start([25, 1]);
+        expect(deadband).to.equal(25);
+        expect(interval).to.equal(1);
         expect(timer).to.deep.equal([1000]);
         expect(String(published.get('status.tuning'))).to.match(/^automatic: .*deadband 25 W.*cycle 1 s/);
     });
 
     it('keeps at least 15 W and half the smallest battery power, at most 50 W', () => {
-        expect(start([5, 2]).published.get('status.deadband')).to.equal(15);
-        expect(start([5, 2], { minPowerW: 60 }).published.get('status.deadband')).to.equal(30);
-        expect(start([90, 2]).published.get('status.deadband')).to.equal(50);
+        expect(start([5, 2]).deadband).to.equal(15);
+        expect(start([5, 2], { minPowerW: 60 }).deadband).to.equal(30);
+        expect(start([90, 2]).deadband).to.equal(50);
     });
 
     it('limits the cycle to 1 to 5 s', () => {
-        expect(start([10, 0.3]).published.get('status.interval')).to.equal(1);
-        expect(start([10, 12]).published.get('status.interval')).to.equal(5);
+        expect(start([10, 0.3]).interval).to.equal(1);
+        expect(start([10, 12]).interval).to.equal(5);
     });
 
     it('uses the settings without measured meter values or with automatic tuning off', () => {
         const old = start([NaN, NaN]);
-        expect(old.published.get('status.deadband')).to.equal(DEFAULT_PARAMS.deadbandW);
-        expect(old.published.get('status.interval')).to.equal(DEFAULT_PARAMS.intervalMs / 1000);
+        expect(old.deadband).to.equal(DEFAULT_PARAMS.deadbandW);
+        expect(old.interval).to.equal(DEFAULT_PARAMS.intervalMs / 1000);
         expect(old.timer).to.deep.equal([]);
         const off = start([25, 1], { autoTune: false });
-        expect(off.published.get('status.deadband')).to.equal(DEFAULT_PARAMS.deadbandW);
+        expect(off.deadband).to.equal(DEFAULT_PARAMS.deadbandW);
         expect(String(off.published.get('status.tuning'))).to.match(/^settings: .*switched off/);
     });
 });

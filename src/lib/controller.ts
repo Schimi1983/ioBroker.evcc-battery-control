@@ -157,6 +157,11 @@ export class BatteryController {
         return this.params.intervalMs;
     }
 
+    /** @returns the dead band in use (settings or automatic tuning) [W] */
+    public get deadbandW(): number {
+        return this.params.deadbandW;
+    }
+
     /** @returns all foreign state ids the controller and the drivers read */
     public stateIds(): string[] {
         const own = [this.ids.grid];
@@ -1128,8 +1133,6 @@ export class BatteryController {
 
         this.pi.setRange(this.maxChargeTotal, this.maxDischargeTotal);
         this.publish('status.ki', this.params.ki);
-        this.publish('status.deadband', this.params.deadbandW);
-        this.publish('status.interval', this.params.intervalMs / 1000);
         let text: string;
         if (complete) {
             const db = autoDeadband

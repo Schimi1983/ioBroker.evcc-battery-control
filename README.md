@@ -124,7 +124,6 @@ All values are in the object tree under `evcc-battery-control.0`:
 | `devices.<name>.*` | power, charge level, status and limits per battery |
 | `devices.<name>.test.start` / `.stop` | start / stop the self test of this battery (also via the button in the settings, see [Self test](#self-test)) |
 | `status.tuning` | where the control settings come from (self test or settings) |
-| `status.ki` / `status.deadband` / `status.interval` | integral factor, dead band (W) and control cycle (s) in use |
 | `info.heartbeat` / `info.failsafe` | time of the last control cycle (about every 10 s while the adapter controls) and the MQTT messages that set all batteries to 0 W – for an [external watchdog](#external-watchdog-optional) |
 | `devices.<name>.capacity` | capacity from the settings (kWh) |
 
@@ -274,6 +273,10 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) Removed the states `status.deadband` and `status.interval` again: `status.tuning` already shows both values, fewer states keep the object tree clear.
+
 ### 0.9.1 (2026-12-15)
 
 - (Schimi1983) Fixed: the state of charge of a Fronius/SunSpec battery was scaled a second time when the modbus adapter already scales it with a formula (the formula is kept in the modbus instance settings, not in the state object): 100 % became 1 %.

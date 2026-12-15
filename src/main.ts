@@ -356,44 +356,6 @@ const STATUS_STATES: OwnState[] = [
         role: 'text',
     },
     {
-        id: 'status.deadband',
-        name: {
-            en: 'Deadband in use',
-            de: 'Verwendetes Totband',
-            ru: 'Используемая мёртвая зона',
-            pt: 'Banda morta em uso',
-            nl: 'Gebruikte dode band',
-            fr: 'Zone morte utilisée',
-            it: 'Banda morta in uso',
-            es: 'Banda muerta en uso',
-            pl: 'Używana strefa martwa',
-            uk: 'Використовувана мертва зона',
-            'zh-cn': '当前使用的死区',
-        },
-        type: 'number',
-        role: 'value.power',
-        unit: 'W',
-    },
-    {
-        id: 'status.interval',
-        name: {
-            en: 'Control cycle in use',
-            de: 'Verwendeter Regeltakt',
-            ru: 'Используемый такт регулирования',
-            pt: 'Ciclo de controlo em uso',
-            nl: 'Gebruikte regelcyclus',
-            fr: 'Cycle de régulation utilisé',
-            it: 'Ciclo di regolazione in uso',
-            es: 'Ciclo de control en uso',
-            pl: 'Używany takt regulacji',
-            uk: 'Використовуваний такт регулювання',
-            'zh-cn': '当前使用的控制周期',
-        },
-        type: 'number',
-        role: 'value.interval',
-        unit: 's',
-    },
-    {
         id: 'status.gridSensor',
         name: {
             en: 'Plausibility of the grid sensor',
@@ -1885,6 +1847,13 @@ class BatteryControl extends utils.Adapter {
         }
         if (!useEvcc && (await this.getObjectAsync('evcc'))) {
             await this.removeUnused('evcc', 'evcc values (evcc is switched off)');
+        }
+        // Only in 0.9.0/0.9.1: the values are part of status.tuning, separate states were one too many.
+        for (const id of ['status.deadband', 'status.interval']) {
+            const o = await this.getObjectAsync(id);
+            if (o && !Object.keys(o.common?.custom ?? {}).length) {
+                await this.delObjectAsync(id);
+            }
         }
     }
 

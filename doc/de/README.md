@@ -113,7 +113,6 @@ Alle Werte stehen im Objektbaum unter `evcc-battery-control.0`:
 | `devices.<Name>.*` | Leistung, Ladestand, Zustand und Grenzen je Akku |
 | `devices.<Name>.test.start` / `.stop` | Einmessen dieses Akkus starten / abbrechen (auch per Knopf in den Einstellungen, siehe [Einmessen](#einmessen)) |
 | `status.tuning` | woher die Reglereinstellung kommt (Einmessen oder Einstellungen) |
-| `status.ki` / `status.deadband` / `status.interval` | verwendeter Integralfaktor, Totband (W) und Regeltakt (s) |
 | `info.heartbeat` / `info.failsafe` | Zeit des letzten Regeltakts (etwa alle 10 s, solange der Adapter regelt) und die MQTT-Nachrichten, die alle Akkus auf 0 W setzen – für einen [externen Watchdog](#externer-watchdog-optional) |
 | `devices.<Name>.capacity` | Kapazität aus den Einstellungen (kWh) |
 

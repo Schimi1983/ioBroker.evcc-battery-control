@@ -315,44 +315,6 @@ const STATUS_STATES = [
     role: "text"
   },
   {
-    id: "status.deadband",
-    name: {
-      en: "Deadband in use",
-      de: "Verwendetes Totband",
-      ru: "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0435\u043C\u0430\u044F \u043C\u0451\u0440\u0442\u0432\u0430\u044F \u0437\u043E\u043D\u0430",
-      pt: "Banda morta em uso",
-      nl: "Gebruikte dode band",
-      fr: "Zone morte utilis\xE9e",
-      it: "Banda morta in uso",
-      es: "Banda muerta en uso",
-      pl: "U\u017Cywana strefa martwa",
-      uk: "\u0412\u0438\u043A\u043E\u0440\u0438\u0441\u0442\u043E\u0432\u0443\u0432\u0430\u043D\u0430 \u043C\u0435\u0440\u0442\u0432\u0430 \u0437\u043E\u043D\u0430",
-      "zh-cn": "\u5F53\u524D\u4F7F\u7528\u7684\u6B7B\u533A"
-    },
-    type: "number",
-    role: "value.power",
-    unit: "W"
-  },
-  {
-    id: "status.interval",
-    name: {
-      en: "Control cycle in use",
-      de: "Verwendeter Regeltakt",
-      ru: "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0435\u043C\u044B\u0439 \u0442\u0430\u043A\u0442 \u0440\u0435\u0433\u0443\u043B\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u044F",
-      pt: "Ciclo de controlo em uso",
-      nl: "Gebruikte regelcyclus",
-      fr: "Cycle de r\xE9gulation utilis\xE9",
-      it: "Ciclo di regolazione in uso",
-      es: "Ciclo de control en uso",
-      pl: "U\u017Cywany takt regulacji",
-      uk: "\u0412\u0438\u043A\u043E\u0440\u0438\u0441\u0442\u043E\u0432\u0443\u0432\u0430\u043D\u0438\u0439 \u0442\u0430\u043A\u0442 \u0440\u0435\u0433\u0443\u043B\u044E\u0432\u0430\u043D\u043D\u044F",
-      "zh-cn": "\u5F53\u524D\u4F7F\u7528\u7684\u63A7\u5236\u5468\u671F"
-    },
-    type: "number",
-    role: "value.interval",
-    unit: "s"
-  },
-  {
     id: "status.gridSensor",
     name: {
       en: "Plausibility of the grid sensor",
@@ -1652,6 +1614,7 @@ class BatteryControl extends utils.Adapter {
    * @param observedNames names of the batteries that regulate themselves
    */
   async createObjects(names, useEvcc, observedNames = []) {
+    var _a, _b;
     const channels = [
       [
         "control",
@@ -1777,6 +1740,12 @@ class BatteryControl extends utils.Adapter {
     }
     if (!useEvcc && await this.getObjectAsync("evcc")) {
       await this.removeUnused("evcc", "evcc values (evcc is switched off)");
+    }
+    for (const id of ["status.deadband", "status.interval"]) {
+      const o = await this.getObjectAsync(id);
+      if (o && !Object.keys((_b = (_a = o.common) == null ? void 0 : _a.custom) != null ? _b : {}).length) {
+        await this.delObjectAsync(id);
+      }
     }
   }
   /**
