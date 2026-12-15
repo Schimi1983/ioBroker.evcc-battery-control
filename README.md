@@ -274,7 +274,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.9.0 (2026-12-15)
 
 - (Schimi1983) Settings: button "Start self test" in every battery entry, so the self test no longer needs the object tree. Clearer help for the IP address of Zendure devices.
 - (Schimi1983) Fixed: a second self test requested while one was running (or within the same cycle) was dropped. Self tests are queued now and run one after the other.
@@ -302,10 +302,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 - (Schimi1983) Settings: the Zendure hint shows both ways as a list and links to maxclaudi's forum thread for the own broker.
 - (Schimi1983) Fixed: Zendure - if the device switches its mode by itself while standing at 0 W, the adapter takes the mode over instead of resending the old one every 30 s with a warning.
 - (Schimi1983) Fixed: a short gap of the evcc suggestion (evcc republishes it on plan updates) no longer causes a fallback to zero feed-in and an unneeded relay switch; the last suggestion applies for up to 60 s.
-
-### 0.6.2 (2026-12-12)
-
-- (Schimi1983) Fixed: false warning "reacts clearly slower than at its self test" during large power steps (e.g. grid charging at full power) - devices ramp such steps, so only steps of a size similar to the self test are compared now.
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
