@@ -66,16 +66,13 @@ function iotTopics(mqttBase, deviceId) {
   }
   return { instance: `${parts[0]}.${parts[1]}`, productKey: parts[2], deviceId };
 }
-const DEFAULT_STEPS = { chargeStepW: 50, dischargeStepW: 10, minW: 50 };
-function belowMin(w, minW) {
-  return w * 2 >= minW ? minW : 0;
-}
+const DEFAULT_STEPS = { chargeStepW: 50, dischargeStepW: 10, minW: import_zendureMqtt.ZENDURE_MIN_W };
 function roundCharge(w, steps = DEFAULT_STEPS) {
   if (!(w > 0)) {
     return 0;
   }
   if (w < steps.minW) {
-    return belowMin(w, steps.minW);
+    return (0, import_zendureMqtt.belowMin)(w, steps.minW);
   }
   const step = steps.chargeStepW > 0 ? steps.chargeStepW : 1;
   return Math.max(steps.minW, Math.floor(w / step) * step);
@@ -615,6 +612,10 @@ class ZendureIotDriver extends import_zendureMqtt.ZendureMqttDriver {
     holder.bridge = bridge;
     super({ ...cfg, mqttBase: bridge.virtualBase }, routed, params);
     this.bridge = bridge;
+  }
+  /** Powers go out in fixed steps here (see roundCharge/roundDischarge), a search of a few watts makes no sense. */
+  get probesMinPower() {
+    return false;
   }
   /** @inheritdoc */
   stateIds() {

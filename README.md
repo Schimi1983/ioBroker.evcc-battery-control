@@ -171,7 +171,7 @@ Every battery reacts with a different delay - a local device within seconds, a b
 
 1. Choose a quiet moment: no cooking, washing or car charging. If evcc keeps the battery in a fixed mode (e.g. hold), switch `control.followOptimizer` off for the test and on again afterwards.
 2. Press `devices.<name>.test.start` (one battery after another).
-3. The battery charges and discharges a few times with a small power (up to 400 W, at most half of what it can do); the other batteries keep their power. This takes about 5–10 minutes. `devices.<name>.test.state` shows the progress.
+3. The battery charges and discharges a few times with a small power (up to 400 W, at most half of what it can do); the other batteries keep their power. Zendure devices then also get very small powers (10, 20, 30 W …) to find out from which power on they really charge and discharge. This takes about 5–15 minutes. `devices.<name>.test.state` shows the progress.
 4. The results are in `devices.<name>.test.*`. Once **all** batteries are measured, the control uses them automatically (`status.tuning`). Do not delete this folder: without the results the control falls back to the value from the settings.
 
 | Result | Meaning |
@@ -180,6 +180,7 @@ Every battery reacts with a different delay - a local device within seconds, a b
 | `responseTime` | seconds until the meter shows about two thirds - the control is tuned with this value |
 | `settleTime` | seconds until 90 % |
 | `gain` | how much of the commanded power arrives at the meter (about 100 % is right; much less: check limits, units or sign) |
+| `minCharge`, `minDischarge` | Zendure only: smallest power the device really charges / discharges with. Smaller powers are sent as 0 or as this value. Without a measurement 50 W apply (the value the firmware states). |
 
 The test stops on its own if a consumer switches on several times, the grid meter is not plausible, evcc requests a fixed mode or the control is switched off. `devices.<name>.test.stop` stops it by hand. Repeat it after a firmware update or when you change the grid meter.
 
@@ -264,7 +265,8 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 -->
 ### **WORK IN PROGRESS**
 
-- (Schimi1983) Zendure via the app's MQTT connection: powers below 50 W are sent as 0 or 50 W, whichever is nearer - the firmware states a minimum output of 50 W, below that the devices do not control reliably. The "smallest power" setting now applies to these devices too.
+- (Schimi1983) Zendure via the app's MQTT connection: powers below the smallest power the device delivers are sent as 0 or as that power, whichever is nearer. Below it some devices simply stay at 0 W (measured: SolarFlow 3000 Mix charges from 30 W and discharges from 40 W, SolarFlow 2400 AC does 10 W).
+- (Schimi1983) The self test of Zendure devices also measures this smallest power per direction (`devices.<name>.test.minCharge` / `minDischarge`). Without a self test 50 W apply, the value the firmware states (setting "smallest power").
 ### 0.7.1 (2026-12-14)
 
 - (Schimi1983) README: evcc template uses the current mode name `holddischarge` (evcc renamed `hold` in 0.320.0) and explains the indentation of `batterymodes`.

@@ -10,6 +10,10 @@ export interface SelfTestResult {
     gainPct: number;
     /** Step size used [W]. */
     stepW: number;
+    /** Smallest charge power the device delivers [W], NaN if not measured. */
+    minChargeW: number;
+    /** Smallest discharge power the device delivers [W], NaN if not measured. */
+    minDischargeW: number;
 }
 
 /** Tuning of the self test. */
@@ -36,6 +40,12 @@ export interface SelfTestParams {
     maxDurationMs: number;
     /** Stop once this many steps were disturbed. */
     maxDisturbed: number;
+    /** Powers tried one after the other to find the smallest one the device delivers [W]. */
+    minLadderW: number[];
+    /** Time per power of the ladder [ms]. */
+    minHoldMs: number;
+    /** The device counts as delivering once its own reading reaches this share of the command. */
+    minShare: number;
 }
 
 export const DEFAULT_SELF_TEST: SelfTestParams = {
@@ -47,12 +57,20 @@ export const DEFAULT_SELF_TEST: SelfTestParams = {
     stepTimeoutMs: 60000,
     holdMs: 6000,
     firstQuietMs: 30000,
-    maxDurationMs: 15 * 60 * 1000,
+    maxDurationMs: 20 * 60 * 1000,
     maxDisturbed: 6,
+    minLadderW: [10, 20, 30, 40, 50, 60, 80, 100],
+    minHoldMs: 20000,
+    minShare: 0.6,
 };
 
+/** The device counts as stopped below this reading [W]. */
+const MIN_ZERO_W = 5;
+/** At least this long at 0 W before the minimum power search [ms]. */
+const MIN_SETTLE_MS = 5000;
+
 /** Phases of one step: wait for a quiet meter, step, hold to measure the gain, back to 0 W. */
-type Phase = 'quiet' | 'step' | 'hold' | 'back';
+type Phase = 'quiet' | 'step' | 'hold' | 'back' | 'min';
 
 /** Measurement of one step [ms]. */
 interface StepSample {
@@ -100,6 +118,10 @@ export class SelfTest {
     private finished = false;
     private failure = '';
     private readonly stepW: number;
+    /** Position in the ladder of the minimum power search. */
+    private minIdx = 0;
+    /** Smallest power found per direction [W]. */
+    private readonly minFound: Record<string, number> = { 1: NaN, '-1': NaN };
     /** Short text for the status state. */
     public statusText = 'starting';
 
@@ -108,12 +130,14 @@ export class SelfTest {
      * @param canChargeW charge power the device can take now
      * @param canDischargeW discharge power the device can deliver now
      * @param params tuning
+     * @param probeMin also search the smallest power per direction (needs the device's own power reading)
      */
     public constructor(
         now: number,
         canChargeW: number,
         canDischargeW: number,
         private readonly params: SelfTestParams = DEFAULT_SELF_TEST,
+        private readonly probeMin = false,
     ) {
         this.startedAt = now;
         this.phaseSince = now;
@@ -210,9 +234,10 @@ export class SelfTest {
      *
      * @param now current time [ms]
      * @param applied true if the device took the last target (not blocked by a direction switch)
+     * @param deviceW power the device itself reports (+ charge / − discharge), only for the minimum power search
      * @returns the target for the tested device
      */
-    public cycle(now: number, applied: boolean): SelfTestCommand {
+    public cycle(now: number, applied: boolean, deviceW = NaN): SelfTestCommand {
         if (this.finished) {
             return { targetW: 0, done: true };
         }
@@ -283,22 +308,79 @@ export class SelfTest {
                 }
                 return { targetW: dir * this.stepW, done: false };
             }
+            case 'min': {
+                // Smallest power: small steps upwards, judged by the device's own reading - the meter is far too
+                // restless for a few watts. Some devices simply stay at 0 W below their minimum (measured: a
+                // SolarFlow 3000 Mix charges from 30 W, discharges from 40 W; a SolarFlow 2400 AC does 10 W).
+                const ladder = this.params.minLadderW;
+                if (this.minIdx < 0) {
+                    // First down to 0 W: while the device ramps down from the test step its reading would look
+                    // like a delivered small power.
+                    this.statusText = `${label}: waiting for 0 W before searching the smallest power`;
+                    const atZero = Number.isFinite(deviceW) && Math.abs(deviceW) <= MIN_ZERO_W;
+                    if (
+                        (atZero && now - this.phaseSince >= MIN_SETTLE_MS) ||
+                        now - this.phaseSince >= this.params.stepTimeoutMs
+                    ) {
+                        this.minIdx = 0;
+                        this.commandAt = 0;
+                        return { targetW: dir * (ladder[0] ?? 0), done: false };
+                    }
+                    return { targetW: 0, done: false };
+                }
+                const w = ladder[this.minIdx] ?? 0;
+                this.statusText = `${label}: searching the smallest power, ${w} W`;
+                if (this.commandAt === 0 && applied) {
+                    this.commandAt = now;
+                }
+                if (this.commandAt > 0 && deviceW * dir >= w * this.params.minShare) {
+                    this.minFound[String(dir)] = w;
+                    return this.nextDirection(now);
+                }
+                if (this.commandAt > 0 && now - this.commandAt >= this.params.minHoldMs) {
+                    this.minIdx++;
+                    this.commandAt = 0;
+                    if (this.minIdx >= ladder.length) {
+                        return this.nextDirection(now);
+                    }
+                    return { targetW: dir * (ladder[this.minIdx] ?? 0), done: false };
+                }
+                return { targetW: dir * w, done: false };
+            }
             case 'back':
             default: {
                 // Back to 0 W; the next quiet phase waits until the meter settled again.
                 if (this.rep >= this.params.repeats) {
-                    this.rep = 0;
-                    this.dirIdx++;
-                    if (this.dirIdx >= this.directions.length) {
-                        this.finished = true;
-                        this.statusText = 'finished';
-                        return { targetW: 0, done: true };
+                    if (this.probeMin) {
+                        this.minIdx = -1;
+                        this.toPhase('min', now);
+                        return { targetW: 0, done: false };
                     }
+                    return this.nextDirection(now);
                 }
                 this.toPhase('quiet', now);
                 return { targetW: 0, done: false };
             }
         }
+    }
+
+    /**
+     * Goes on with the next direction after all steps (and the minimum power search) of one direction.
+     *
+     * @param now current time
+     * @returns the target for the tested device
+     */
+    private nextDirection(now: number): SelfTestCommand {
+        this.rep = 0;
+        this.dirIdx++;
+        this.lastCommandChange = now;
+        if (this.dirIdx >= this.directions.length) {
+            this.finished = true;
+            this.statusText = 'finished';
+            return { targetW: 0, done: true };
+        }
+        this.toPhase('quiet', now);
+        return { targetW: 0, done: false };
     }
 
     /**
@@ -314,7 +396,7 @@ export class SelfTest {
         if (p !== 'step') {
             this.reached = p === 'hold' ? this.reached : {};
         }
-        if (p === 'quiet' || p === 'back') {
+        if (p === 'quiet' || p === 'back' || p === 'min') {
             this.commandAt = 0;
         }
     }
@@ -332,6 +414,8 @@ export class SelfTest {
             settleTimeS: s(median(all.map(x => x.settleMs))),
             gainPct: Math.round(median(all.map(x => x.gain)) * 100),
             stepW: this.stepW,
+            minChargeW: this.minFound['1'] ?? NaN,
+            minDischargeW: this.minFound['-1'] ?? NaN,
         };
     }
 }

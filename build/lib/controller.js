@@ -751,7 +751,9 @@ class BatteryController {
    * @param r result
    */
   setSelfTestResult(name, r) {
+    var _a, _b;
     this.results.set(name, r);
+    (_b = (_a = this.drivers.find((d) => d.name === name)) == null ? void 0 : _a.setMinPower) == null ? void 0 : _b.call(_a, r.minChargeW, r.minDischargeW);
   }
   /**
    * Feeds a new grid meter value to a running self test (event driven for exact timing).
@@ -772,8 +774,9 @@ class BatteryController {
    * @param faultKey grid sensor fault ("" = plausible)
    */
   startSelfTest(name, status, target, faultKey) {
+    var _a;
     this.testRequest = "";
-    const idx = this.drivers.findIndex((d) => d.name === name);
+    const idx = this.drivers.findIndex((d2) => d2.name === name);
     const s = status[idx];
     const refuse = (why) => {
       this.publish(`devices.${name}.test.state`, `not started: ${why}`);
@@ -794,7 +797,9 @@ class BatteryController {
     if (this.coordinator.active) {
       return refuse("a battery that regulates itself is configured");
     }
-    const run = new import_selfTest.SelfTest(Date.now(), s.canChargeW, s.canDischargeW);
+    const d = this.drivers[idx];
+    const probeMin = !!(d == null ? void 0 : d.probesMinPower) && !!d.setMinPower;
+    const run = new import_selfTest.SelfTest(Date.now(), s.canChargeW, s.canDischargeW, void 0, probeMin);
     if (run.isDone) {
       return refuse(run.error);
     }
@@ -802,6 +807,9 @@ class BatteryController {
     this.io.log.info(
       `Self test of ${name} started: small power steps, the other batteries keep their power. This takes a few minutes.`
     );
+    if (probeMin) {
+      (_a = d == null ? void 0 : d.setMinPower) == null ? void 0 : _a.call(d, 1, 1);
+    }
     this.test = { idx, run, applied: false };
   }
   /**
@@ -822,7 +830,7 @@ class BatteryController {
       this.finishSelfTest();
       return;
     }
-    const cmd = t.run.cycle(now, t.applied);
+    const cmd = t.run.cycle(now, t.applied, -d.batteryPowerW());
     const r = d.apply(cmd.targetW, true, 0);
     t.applied = !r.blocked && r.appliedW === cmd.targetW;
     this.publish(`devices.${d.name}.power`, Math.round(r.appliedW));
@@ -836,6 +844,7 @@ class BatteryController {
   }
   /** Ends the self test: stores the result, sets the tuning, hands back to the controller bumplessly. */
   finishSelfTest() {
+    var _a, _b, _c, _d, _e;
     const t = this.test;
     if (!t) {
       return;
@@ -847,20 +856,31 @@ class BatteryController {
     }
     const b = `devices.${d.name}.test`;
     const r = t.run.error ? null : t.run.result();
+    const old = this.results.get(d.name);
+    const minC = Number.isFinite(r == null ? void 0 : r.minChargeW) ? (_a = r == null ? void 0 : r.minChargeW) != null ? _a : NaN : (_b = old == null ? void 0 : old.minChargeW) != null ? _b : NaN;
+    const minD = Number.isFinite(r == null ? void 0 : r.minDischargeW) ? (_c = r == null ? void 0 : r.minDischargeW) != null ? _c : NaN : (_d = old == null ? void 0 : old.minDischargeW) != null ? _d : NaN;
+    (_e = d.setMinPower) == null ? void 0 : _e.call(d, minC, minD);
     if (r) {
+      r.minChargeW = minC;
+      r.minDischargeW = minD;
       this.results.set(d.name, r);
       this.publish(`${b}.deadTime`, r.deadTimeS);
       this.publish(`${b}.responseTime`, r.responseTimeS);
       this.publish(`${b}.settleTime`, r.settleTimeS);
       this.publish(`${b}.gain`, r.gainPct);
       this.publish(`${b}.stepPower`, r.stepW);
+      if (d.probesMinPower) {
+        this.publish(`${b}.minCharge`, Number.isFinite(minC) ? minC : null);
+        this.publish(`${b}.minDischarge`, Number.isFinite(minD) ? minD : null);
+      }
       this.publish(`${b}.lastRun`, Date.now());
       this.publish(
         `${b}.state`,
         `finished: response ${r.responseTimeS} s, dead time ${r.deadTimeS} s, gain ${r.gainPct} %`
       );
+      const mins = d.probesMinPower ? `, smallest power: charging ${Number.isFinite(minC) ? `${minC} W` : "not measured"}, discharging ${Number.isFinite(minD) ? `${minD} W` : "not measured"}` : "";
       this.io.log.info(
-        `Self test of ${d.name} finished: dead time ${r.deadTimeS} s, response (63 %) ${r.responseTimeS} s, 90 % after ${r.settleTimeS} s, gain ${r.gainPct} %.`
+        `Self test of ${d.name} finished: dead time ${r.deadTimeS} s, response (63 %) ${r.responseTimeS} s, 90 % after ${r.settleTimeS} s, gain ${r.gainPct} %${mins}.`
       );
       if (r.gainPct < 80 || r.gainPct > 120) {
         this.io.log.warn(

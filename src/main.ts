@@ -563,6 +563,54 @@ function observedStates(name: string): OwnState[] {
 
 /**
  * @param name device name
+ * @returns the states of the smallest power measured by the self test
+ */
+function minPowerStates(name: string): OwnState[] {
+    const t = `devices.${name}.test`;
+    return [
+        {
+            id: `${t}.minCharge`,
+            name: {
+                en: 'Smallest charge power the device delivers',
+                de: 'Kleinste Ladeleistung, die das Gerät umsetzt',
+                ru: 'Наименьшая мощность заряда, которую выполняет устройство',
+                pt: 'Menor potência de carga que o dispositivo executa',
+                nl: 'Kleinste laadvermogen dat het apparaat uitvoert',
+                fr: "Plus petite puissance de charge exécutée par l'appareil",
+                it: 'Potenza di carica minima eseguita dal dispositivo',
+                es: 'Menor potencia de carga que ejecuta el dispositivo',
+                pl: 'Najmniejsza moc ładowania realizowana przez urządzenie',
+                uk: 'Найменша потужність заряджання, яку виконує пристрій',
+                'zh-cn': '设备可执行的最小充电功率',
+            },
+            type: 'number',
+            role: 'value.power',
+            unit: 'W',
+        },
+        {
+            id: `${t}.minDischarge`,
+            name: {
+                en: 'Smallest discharge power the device delivers',
+                de: 'Kleinste Entladeleistung, die das Gerät umsetzt',
+                ru: 'Наименьшая мощность разряда, которую выполняет устройство',
+                pt: 'Menor potência de descarga que o dispositivo executa',
+                nl: 'Kleinste ontlaadvermogen dat het apparaat uitvoert',
+                fr: "Plus petite puissance de décharge exécutée par l'appareil",
+                it: 'Potenza di scarica minima eseguita dal dispositivo',
+                es: 'Menor potencia de descarga que ejecuta el dispositivo',
+                pl: 'Najmniejsza moc rozładowania realizowana przez urządzenie',
+                uk: 'Найменша потужність розряджання, яку виконує пристрій',
+                'zh-cn': '设备可执行的最小放电功率',
+            },
+            type: 'number',
+            role: 'value.power',
+            unit: 'W',
+        },
+    ];
+}
+
+/**
+ * @param name device name
  * @returns the device states
  */
 function deviceStates(name: string): OwnState[] {
@@ -1716,6 +1764,7 @@ class BatteryControl extends utils.Adapter {
         }
         const all = [
             ...this.zendureDrivers.flatMap(d => zendureInfoStates(d.name)),
+            ...this.zendureDrivers.filter(d => d.probesMinPower).flatMap(d => minPowerStates(d.name)),
             ...CONTROL_STATES,
             ...STATUS_STATES,
             ...(useEvcc ? EVCC_STATES : []),
@@ -2032,6 +2081,9 @@ class BatteryControl extends utils.Adapter {
                 settleTimeS: await num('settleTime'),
                 gainPct: await num('gain'),
                 stepW: await num('stepPower'),
+                // Missing (older self test, other device types): NaN = default minimum.
+                minChargeW: await num('minCharge'),
+                minDischargeW: await num('minDischarge'),
             });
         }
     }

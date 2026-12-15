@@ -30,7 +30,9 @@ var zendureMqtt_exports = {};
 __export(zendureMqtt_exports, {
   FLASH_MIN_WRITE_MS: () => FLASH_MIN_WRITE_MS,
   FLASH_THRESHOLD_W: () => FLASH_THRESHOLD_W,
+  ZENDURE_MIN_W: () => ZENDURE_MIN_W,
   ZendureMqttDriver: () => ZendureMqttDriver,
+  belowMin: () => belowMin,
   packsFromDiscovery: () => packsFromDiscovery,
   parseErrors: () => parseErrors,
   parseLedger: () => parseLedger,
@@ -46,6 +48,10 @@ const AC_INPUT = "Input mode";
 const AC_OUTPUT = "Output mode";
 const DEFAULT_MAX_W = 2400;
 const FLASH_MIN_WRITE_MS = 2e4;
+const ZENDURE_MIN_W = 50;
+function belowMin(w, minW) {
+  return w * 2 >= minW ? minW : 0;
+}
 const FLASH_THRESHOLD_W = 30;
 function parseRestReport(body) {
   var _a, _b;
@@ -146,15 +152,19 @@ class ZendureMqttDriver {
    * @param cfg device configuration
    * @param io state access and logging
    * @param params tuning
+   * @param minW smallest power sent other than 0 [W]
    */
-  constructor(cfg, io, params) {
+  constructor(cfg, io, params, minW = ZENDURE_MIN_W) {
     this.cfg = cfg;
     this.io = io;
     this.params = params;
+    this.minW = minW;
     this.name = cfg.name;
     this.priority = (0, import_config.normPriority)(cfg.priority);
     this.id = buildIds(cfg.mqttBase, cfg.deviceId);
     this.capacityWh = (0, import_capacity.parseCapacityWh)(cfg.capacity, cfg.capacityUnit);
+    this.minChargeW = minW;
+    this.minDischargeW = minW;
   }
   name;
   priority;
@@ -188,6 +198,9 @@ class ZendureMqttDriver {
   silentSinceTs = 0;
   packsReported = -1;
   smartWasOn = false;
+  /** Smallest charge / discharge power sent other than 0 [W] (default or measured by the self test). */
+  minChargeW;
+  minDischargeW;
   /** true while the device has no smartMode: fewer, bigger steps (see FLASH_MIN_WRITE_MS). */
   flashSaving = false;
   smartReported = false;
@@ -196,6 +209,16 @@ class ZendureMqttDriver {
   packSns = [];
   /** @inheritdoc */
   capacityWh;
+  /** @inheritdoc */
+  get probesMinPower() {
+    return true;
+  }
+  /** @inheritdoc */
+  setMinPower(chargeW, dischargeW) {
+    const ok = (w) => w >= 1 && w <= 500 ? Math.round(w) : this.minW;
+    this.minChargeW = ok(chargeW);
+    this.minDischargeW = ok(dischargeW);
+  }
   /** @inheritdoc */
   stateIds() {
     return [...Object.values(this.id), ...this.packStateIds()];
@@ -760,8 +783,12 @@ class ZendureMqttDriver {
       this.lastCommandedMode = currentMode;
     }
     const w = Math.round(targetW);
-    let targetMode = w > 0 ? AC_INPUT : w < 0 ? AC_OUTPUT : currentMode;
     let targetVal = Math.abs(w);
+    const minW = w > 0 ? this.minChargeW : this.minDischargeW;
+    if (targetVal > 0 && targetVal < minW) {
+      targetVal = belowMin(targetVal, minW);
+    }
+    let targetMode = targetVal === 0 ? currentMode : w > 0 ? AC_INPUT : AC_OUTPUT;
     if (currentMode !== targetMode && targetVal < switchThresholdW && !fixed) {
       targetMode = currentMode;
       targetVal = 0;
@@ -890,7 +917,9 @@ class ZendureMqttDriver {
 0 && (module.exports = {
   FLASH_MIN_WRITE_MS,
   FLASH_THRESHOLD_W,
+  ZENDURE_MIN_W,
   ZendureMqttDriver,
+  belowMin,
   packsFromDiscovery,
   parseErrors,
   parseLedger,

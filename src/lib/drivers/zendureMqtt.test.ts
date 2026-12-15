@@ -120,6 +120,15 @@ describe('ZendureMqttDriver', () => {
         expect(writes.some(([id]) => id.endsWith('acMode.set'))).to.equal(false);
     });
 
+    it('uses the smallest powers measured by the self test per direction', () => {
+        driver.setMinPower(30, 10);
+        expect(driver.apply(-12, true, 100).appliedW).to.equal(-12);
+        expect(driver.apply(-4, true, 100).appliedW).to.equal(0);
+        // back to the default for invalid values
+        driver.setMinPower(NaN, 0);
+        expect(driver.apply(-30, true, 100).appliedW).to.equal(-50);
+    });
+
     it('skips small changes (write threshold) in free control', () => {
         driver.apply(-510, false, 100);
         expect(writes).to.have.length(0);

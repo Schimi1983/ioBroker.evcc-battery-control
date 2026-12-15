@@ -884,6 +884,7 @@ export class BatteryController {
      */
     public setSelfTestResult(name: string, r: SelfTestResult): void {
         this.results.set(name, r);
+        this.drivers.find(d => d.name === name)?.setMinPower?.(r.minChargeW, r.minDischargeW);
     }
 
     /**
@@ -928,7 +929,9 @@ export class BatteryController {
             // Its inverter would compensate the test steps at the meter, the result would be wrong.
             return refuse('a battery that regulates itself is configured');
         }
-        const run = new SelfTest(Date.now(), s.canChargeW, s.canDischargeW);
+        const d = this.drivers[idx];
+        const probeMin = !!d?.probesMinPower && !!d.setMinPower;
+        const run = new SelfTest(Date.now(), s.canChargeW, s.canDischargeW, undefined, probeMin);
         if (run.isDone) {
             return refuse(run.error);
         }
@@ -936,6 +939,10 @@ export class BatteryController {
         this.io.log.info(
             `Self test of ${name} started: small power steps, the other batteries keep their power. This takes a few minutes.`,
         );
+        // The search of the smallest power needs the exact small values, so no rounding during the test.
+        if (probeMin) {
+            d?.setMinPower?.(1, 1);
+        }
         this.test = { idx, run, applied: false };
     }
 
@@ -956,7 +963,7 @@ export class BatteryController {
             this.finishSelfTest();
             return;
         }
-        const cmd = t.run.cycle(now, t.applied);
+        const cmd = t.run.cycle(now, t.applied, -d.batteryPowerW());
         // Fixed = no hysteresis and no write threshold: the step must reach the device exactly.
         const r = d.apply(cmd.targetW, true, 0);
         t.applied = !r.blocked && r.appliedW === cmd.targetW;
@@ -983,20 +990,34 @@ export class BatteryController {
         }
         const b = `devices.${d.name}.test`;
         const r = t.run.error ? null : t.run.result();
+        // Measured minimum (also partly: one direction may not have been possible) or back to the old values.
+        const old = this.results.get(d.name);
+        const minC = Number.isFinite(r?.minChargeW) ? (r?.minChargeW ?? NaN) : (old?.minChargeW ?? NaN);
+        const minD = Number.isFinite(r?.minDischargeW) ? (r?.minDischargeW ?? NaN) : (old?.minDischargeW ?? NaN);
+        d.setMinPower?.(minC, minD);
         if (r) {
+            r.minChargeW = minC;
+            r.minDischargeW = minD;
             this.results.set(d.name, r);
             this.publish(`${b}.deadTime`, r.deadTimeS);
             this.publish(`${b}.responseTime`, r.responseTimeS);
             this.publish(`${b}.settleTime`, r.settleTimeS);
             this.publish(`${b}.gain`, r.gainPct);
             this.publish(`${b}.stepPower`, r.stepW);
+            if (d.probesMinPower) {
+                this.publish(`${b}.minCharge`, Number.isFinite(minC) ? minC : null);
+                this.publish(`${b}.minDischarge`, Number.isFinite(minD) ? minD : null);
+            }
             this.publish(`${b}.lastRun`, Date.now());
             this.publish(
                 `${b}.state`,
                 `finished: response ${r.responseTimeS} s, dead time ${r.deadTimeS} s, gain ${r.gainPct} %`,
             );
+            const mins = d.probesMinPower
+                ? `, smallest power: charging ${Number.isFinite(minC) ? `${minC} W` : 'not measured'}, discharging ${Number.isFinite(minD) ? `${minD} W` : 'not measured'}`
+                : '';
             this.io.log.info(
-                `Self test of ${d.name} finished: dead time ${r.deadTimeS} s, response (63 %) ${r.responseTimeS} s, 90 % after ${r.settleTimeS} s, gain ${r.gainPct} %.`,
+                `Self test of ${d.name} finished: dead time ${r.deadTimeS} s, response (63 %) ${r.responseTimeS} s, 90 % after ${r.settleTimeS} s, gain ${r.gainPct} %${mins}.`,
             );
             if (r.gainPct < 80 || r.gainPct > 120) {
                 this.io.log.warn(

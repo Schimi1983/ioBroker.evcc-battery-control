@@ -782,6 +782,11 @@ export class ZendureIotDriver extends ZendureMqttDriver {
         this.bridge = bridge;
     }
 
+    /** Powers go out in fixed steps here (see roundCharge/roundDischarge), a search of a few watts makes no sense. */
+    public override get probesMinPower(): boolean {
+        return false;
+    }
+
     /** @inheritdoc */
     public override stateIds(): string[] {
         // Only the real states are subscribed; the virtual ones are filled by the bridge.

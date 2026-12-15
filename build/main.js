@@ -513,6 +513,49 @@ function observedStates(name) {
     }
   ];
 }
+function minPowerStates(name) {
+  const t = `devices.${name}.test`;
+  return [
+    {
+      id: `${t}.minCharge`,
+      name: {
+        en: "Smallest charge power the device delivers",
+        de: "Kleinste Ladeleistung, die das Ger\xE4t umsetzt",
+        ru: "\u041D\u0430\u0438\u043C\u0435\u043D\u044C\u0448\u0430\u044F \u043C\u043E\u0449\u043D\u043E\u0441\u0442\u044C \u0437\u0430\u0440\u044F\u0434\u0430, \u043A\u043E\u0442\u043E\u0440\u0443\u044E \u0432\u044B\u043F\u043E\u043B\u043D\u044F\u0435\u0442 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u043E",
+        pt: "Menor pot\xEAncia de carga que o dispositivo executa",
+        nl: "Kleinste laadvermogen dat het apparaat uitvoert",
+        fr: "Plus petite puissance de charge ex\xE9cut\xE9e par l'appareil",
+        it: "Potenza di carica minima eseguita dal dispositivo",
+        es: "Menor potencia de carga que ejecuta el dispositivo",
+        pl: "Najmniejsza moc \u0142adowania realizowana przez urz\u0105dzenie",
+        uk: "\u041D\u0430\u0439\u043C\u0435\u043D\u0448\u0430 \u043F\u043E\u0442\u0443\u0436\u043D\u0456\u0441\u0442\u044C \u0437\u0430\u0440\u044F\u0434\u0436\u0430\u043D\u043D\u044F, \u044F\u043A\u0443 \u0432\u0438\u043A\u043E\u043D\u0443\u0454 \u043F\u0440\u0438\u0441\u0442\u0440\u0456\u0439",
+        "zh-cn": "\u8BBE\u5907\u53EF\u6267\u884C\u7684\u6700\u5C0F\u5145\u7535\u529F\u7387"
+      },
+      type: "number",
+      role: "value.power",
+      unit: "W"
+    },
+    {
+      id: `${t}.minDischarge`,
+      name: {
+        en: "Smallest discharge power the device delivers",
+        de: "Kleinste Entladeleistung, die das Ger\xE4t umsetzt",
+        ru: "\u041D\u0430\u0438\u043C\u0435\u043D\u044C\u0448\u0430\u044F \u043C\u043E\u0449\u043D\u043E\u0441\u0442\u044C \u0440\u0430\u0437\u0440\u044F\u0434\u0430, \u043A\u043E\u0442\u043E\u0440\u0443\u044E \u0432\u044B\u043F\u043E\u043B\u043D\u044F\u0435\u0442 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u043E",
+        pt: "Menor pot\xEAncia de descarga que o dispositivo executa",
+        nl: "Kleinste ontlaadvermogen dat het apparaat uitvoert",
+        fr: "Plus petite puissance de d\xE9charge ex\xE9cut\xE9e par l'appareil",
+        it: "Potenza di scarica minima eseguita dal dispositivo",
+        es: "Menor potencia de descarga que ejecuta el dispositivo",
+        pl: "Najmniejsza moc roz\u0142adowania realizowana przez urz\u0105dzenie",
+        uk: "\u041D\u0430\u0439\u043C\u0435\u043D\u0448\u0430 \u043F\u043E\u0442\u0443\u0436\u043D\u0456\u0441\u0442\u044C \u0440\u043E\u0437\u0440\u044F\u0434\u0436\u0430\u043D\u043D\u044F, \u044F\u043A\u0443 \u0432\u0438\u043A\u043E\u043D\u0443\u0454 \u043F\u0440\u0438\u0441\u0442\u0440\u0456\u0439",
+        "zh-cn": "\u8BBE\u5907\u53EF\u6267\u884C\u7684\u6700\u5C0F\u653E\u7535\u529F\u7387"
+      },
+      type: "number",
+      role: "value.power",
+      unit: "W"
+    }
+  ];
+}
 function deviceStates(name) {
   const b = `devices.${name}`;
   const t = `${b}.test`;
@@ -1278,7 +1321,7 @@ class BatteryControl extends utils.Adapter {
             stop: (h) => this.clearTimeout(h)
           },
           steps
-        ) : new import_zendureMqtt.ZendureMqttDriver(c, io, params)
+        ) : new import_zendureMqtt.ZendureMqttDriver(c, io, params, steps.minW)
       );
       if (local) {
         this.log.info(`${c.name}: connected via an own MQTT broker (experimental).`);
@@ -1617,6 +1660,7 @@ class BatteryControl extends utils.Adapter {
     }
     const all = [
       ...this.zendureDrivers.flatMap((d) => zendureInfoStates(d.name)),
+      ...this.zendureDrivers.filter((d) => d.probesMinPower).flatMap((d) => minPowerStates(d.name)),
       ...CONTROL_STATES,
       ...STATUS_STATES,
       ...useEvcc ? EVCC_STATES : [],
@@ -1919,7 +1963,10 @@ class BatteryControl extends utils.Adapter {
         responseTimeS,
         settleTimeS: await num("settleTime"),
         gainPct: await num("gain"),
-        stepW: await num("stepPower")
+        stepW: await num("stepPower"),
+        // Missing (older self test, other device types): NaN = default minimum.
+        minChargeW: await num("minCharge"),
+        minDischargeW: await num("minDischarge")
       });
     }
   }

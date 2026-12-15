@@ -77,6 +77,18 @@ export interface BatteryDriver {
 
     /** @returns additional information for the display (model, packs …), undefined if the driver has none */
     info?(): DeviceInfo;
+
+    /**
+     * Sets the smallest power per direction that is sent other than 0 (from the self test). Only drivers that know
+     * such a minimum and report the device's own power have it; the self test then also searches the minimum.
+     *
+     * @param chargeW smallest charge power [W], NaN = default
+     * @param dischargeW smallest discharge power [W], NaN = default
+     */
+    setMinPower?(chargeW: number, dischargeW: number): void;
+
+    /** True if the self test should search the smallest power of this device (see setMinPower). */
+    readonly probesMinPower?: boolean;
 }
 
 /**

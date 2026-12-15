@@ -282,6 +282,9 @@ export class ZendureMqttDriver implements BatteryDriver {
     private silentSinceTs = 0;
     private packsReported = -1;
     private smartWasOn = false;
+    /** Smallest charge / discharge power sent other than 0 [W] (default or measured by the self test). */
+    private minChargeW: number;
+    private minDischargeW: number;
     /** true while the device has no smartMode: fewer, bigger steps (see FLASH_MIN_WRITE_MS). */
     protected flashSaving = false;
     private smartReported = false;
@@ -308,6 +311,20 @@ export class ZendureMqttDriver implements BatteryDriver {
         this.priority = normPriority(cfg.priority);
         this.id = buildIds(cfg.mqttBase, cfg.deviceId);
         this.capacityWh = parseCapacityWh(cfg.capacity, cfg.capacityUnit);
+        this.minChargeW = minW;
+        this.minDischargeW = minW;
+    }
+
+    /** @inheritdoc */
+    public get probesMinPower(): boolean {
+        return true;
+    }
+
+    /** @inheritdoc */
+    public setMinPower(chargeW: number, dischargeW: number): void {
+        const ok = (w: number): number => (w >= 1 && w <= 500 ? Math.round(w) : this.minW);
+        this.minChargeW = ok(chargeW);
+        this.minDischargeW = ok(dischargeW);
     }
 
     /** @inheritdoc */
@@ -986,10 +1003,11 @@ export class ZendureMqttDriver implements BatteryDriver {
         // 0 W is the same in both modes; without this a device switched off by the distributor would switch the
         // relay to "Output" during grid charging for nothing.
         let targetVal = Math.abs(w);
-        // The firmware states a minimum output of 50 W ("Min output" on the device web page); below that the
-        // hardware does not control reliably (maxclaudi). So send 0 or the minimum, whichever is nearer.
-        if (targetVal > 0 && targetVal < this.minW) {
-            targetVal = belowMin(targetVal, this.minW);
+        // Below its minimum the device does not deliver at all or not reliably (firmware: "Min output 50 W";
+        // measured by the self test per direction). So send 0 or the minimum, whichever is nearer.
+        const minW = w > 0 ? this.minChargeW : this.minDischargeW;
+        if (targetVal > 0 && targetVal < minW) {
+            targetVal = belowMin(targetVal, minW);
         }
         let targetMode = targetVal === 0 ? currentMode : w > 0 ? AC_INPUT : AC_OUTPUT;
 

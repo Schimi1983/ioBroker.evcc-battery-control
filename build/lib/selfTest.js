@@ -33,18 +33,25 @@ const DEFAULT_SELF_TEST = {
   stepTimeoutMs: 6e4,
   holdMs: 6e3,
   firstQuietMs: 3e4,
-  maxDurationMs: 15 * 60 * 1e3,
-  maxDisturbed: 6
+  maxDurationMs: 20 * 60 * 1e3,
+  maxDisturbed: 6,
+  minLadderW: [10, 20, 30, 40, 50, 60, 80, 100],
+  minHoldMs: 2e4,
+  minShare: 0.6
 };
+const MIN_ZERO_W = 5;
+const MIN_SETTLE_MS = 5e3;
 class SelfTest {
   /**
    * @param now start time [ms]
    * @param canChargeW charge power the device can take now
    * @param canDischargeW discharge power the device can deliver now
    * @param params tuning
+   * @param probeMin also search the smallest power per direction (needs the device's own power reading)
    */
-  constructor(now, canChargeW, canDischargeW, params = DEFAULT_SELF_TEST) {
+  constructor(now, canChargeW, canDischargeW, params = DEFAULT_SELF_TEST, probeMin = false) {
     this.params = params;
+    this.probeMin = probeMin;
     this.startedAt = now;
     this.phaseSince = now;
     this.lastCommandChange = now;
@@ -83,6 +90,10 @@ class SelfTest {
   finished = false;
   failure = "";
   stepW;
+  /** Position in the ladder of the minimum power search. */
+  minIdx = 0;
+  /** Smallest power found per direction [W]. */
+  minFound = { 1: NaN, "-1": NaN };
   /** Short text for the status state. */
   statusText = "starting";
   /** @returns true when the test is over */
@@ -154,10 +165,11 @@ class SelfTest {
    *
    * @param now current time [ms]
    * @param applied true if the device took the last target (not blocked by a direction switch)
+   * @param deviceW power the device itself reports (+ charge / − discharge), only for the minimum power search
    * @returns the target for the tested device
    */
-  cycle(now, applied) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
+  cycle(now, applied, deviceW = NaN) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o;
     if (this.finished) {
       return { targetW: 0, done: true };
     }
@@ -220,21 +232,69 @@ class SelfTest {
         }
         return { targetW: dir * this.stepW, done: false };
       }
+      case "min": {
+        const ladder = this.params.minLadderW;
+        if (this.minIdx < 0) {
+          this.statusText = `${label}: waiting for 0 W before searching the smallest power`;
+          const atZero = Number.isFinite(deviceW) && Math.abs(deviceW) <= MIN_ZERO_W;
+          if (atZero && now - this.phaseSince >= MIN_SETTLE_MS || now - this.phaseSince >= this.params.stepTimeoutMs) {
+            this.minIdx = 0;
+            this.commandAt = 0;
+            return { targetW: dir * ((_m = ladder[0]) != null ? _m : 0), done: false };
+          }
+          return { targetW: 0, done: false };
+        }
+        const w = (_n = ladder[this.minIdx]) != null ? _n : 0;
+        this.statusText = `${label}: searching the smallest power, ${w} W`;
+        if (this.commandAt === 0 && applied) {
+          this.commandAt = now;
+        }
+        if (this.commandAt > 0 && deviceW * dir >= w * this.params.minShare) {
+          this.minFound[String(dir)] = w;
+          return this.nextDirection(now);
+        }
+        if (this.commandAt > 0 && now - this.commandAt >= this.params.minHoldMs) {
+          this.minIdx++;
+          this.commandAt = 0;
+          if (this.minIdx >= ladder.length) {
+            return this.nextDirection(now);
+          }
+          return { targetW: dir * ((_o = ladder[this.minIdx]) != null ? _o : 0), done: false };
+        }
+        return { targetW: dir * w, done: false };
+      }
       case "back":
       default: {
         if (this.rep >= this.params.repeats) {
-          this.rep = 0;
-          this.dirIdx++;
-          if (this.dirIdx >= this.directions.length) {
-            this.finished = true;
-            this.statusText = "finished";
-            return { targetW: 0, done: true };
+          if (this.probeMin) {
+            this.minIdx = -1;
+            this.toPhase("min", now);
+            return { targetW: 0, done: false };
           }
+          return this.nextDirection(now);
         }
         this.toPhase("quiet", now);
         return { targetW: 0, done: false };
       }
     }
+  }
+  /**
+   * Goes on with the next direction after all steps (and the minimum power search) of one direction.
+   *
+   * @param now current time
+   * @returns the target for the tested device
+   */
+  nextDirection(now) {
+    this.rep = 0;
+    this.dirIdx++;
+    this.lastCommandChange = now;
+    if (this.dirIdx >= this.directions.length) {
+      this.finished = true;
+      this.statusText = "finished";
+      return { targetW: 0, done: true };
+    }
+    this.toPhase("quiet", now);
+    return { targetW: 0, done: false };
   }
   /**
    * Switches the phase and starts a new meter window.
@@ -249,13 +309,13 @@ class SelfTest {
     if (p !== "step") {
       this.reached = p === "hold" ? this.reached : {};
     }
-    if (p === "quiet" || p === "back") {
+    if (p === "quiet" || p === "back" || p === "min") {
       this.commandAt = 0;
     }
   }
   /** @returns the result (median over all steps of both directions), null if nothing was measured */
   result() {
-    var _a, _b;
+    var _a, _b, _c, _d;
     const all = [...(_a = this.samples["1"]) != null ? _a : [], ...(_b = this.samples["-1"]) != null ? _b : []];
     if (!all.length) {
       return null;
@@ -266,7 +326,9 @@ class SelfTest {
       responseTimeS: s(median(all.map((x) => x.responseMs))),
       settleTimeS: s(median(all.map((x) => x.settleMs))),
       gainPct: Math.round(median(all.map((x) => x.gain)) * 100),
-      stepW: this.stepW
+      stepW: this.stepW,
+      minChargeW: (_c = this.minFound["1"]) != null ? _c : NaN,
+      minDischargeW: (_d = this.minFound["-1"]) != null ? _d : NaN
     };
   }
 }
