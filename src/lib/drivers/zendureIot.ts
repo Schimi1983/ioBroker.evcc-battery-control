@@ -25,7 +25,7 @@ import type { ControlParams } from '../params';
 import type { ControlIo } from '../stateCache';
 import type { DeviceStatus } from '../types';
 import type { FailsafeCommand } from './driver';
-import { ZendureMqttDriver } from './zendureMqtt';
+import { belowMin, ZENDURE_MIN_W, ZendureMqttDriver } from './zendureMqtt';
 
 /** Grid standards of the devices (property gridStandard), as listed by maxclaudi. */
 /** Time after the first report until a missing smartMode counts as "not available" [ms]. */
@@ -110,18 +110,7 @@ export interface PowerSteps {
 }
 
 /** Defaults after maxclaudi: 0 or at least 50 W, charging in 50 W steps, discharging in 10 W steps. */
-export const DEFAULT_STEPS: PowerSteps = { chargeStepW: 50, dischargeStepW: 10, minW: 50 };
-
-/**
- * Below the minimum power: 0 or the minimum, whichever is nearer.
- *
- * @param w power [W], > 0
- * @param minW minimum power
- * @returns 0 or minW
- */
-function belowMin(w: number, minW: number): number {
-    return w * 2 >= minW ? minW : 0;
-}
+export const DEFAULT_STEPS: PowerSteps = { chargeStepW: 50, dischargeStepW: 10, minW: ZENDURE_MIN_W };
 
 /**
  * Rounds a charge power the way the device takes it: rounded down to the step, 0 or at least the minimum

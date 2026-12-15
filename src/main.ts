@@ -1355,7 +1355,7 @@ class BatteryControl extends utils.Adapter {
                           },
                           steps,
                       )
-                    : new ZendureMqttDriver(c, io, params),
+                    : new ZendureMqttDriver(c, io, params, steps.minW),
             );
             if (local) {
                 this.log.info(`${c.name}: connected via an own MQTT broker (experimental).`);

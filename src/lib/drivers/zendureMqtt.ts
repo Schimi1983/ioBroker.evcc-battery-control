@@ -18,6 +18,20 @@ const DEFAULT_MAX_W = 2400;
  * with about 20 s and 30 W.
  */
 export const FLASH_MIN_WRITE_MS = 20_000;
+
+/** Smallest power sent other than 0 [W]: the firmware states "Min output 50 W" (device web page). */
+export const ZENDURE_MIN_W = 50;
+
+/**
+ * Below the minimum power: 0 or the minimum, whichever is nearer.
+ *
+ * @param w power [W], > 0
+ * @param minW minimum power
+ * @returns 0 or minW
+ */
+export function belowMin(w: number, minW: number): number {
+    return w * 2 >= minW ? minW : 0;
+}
 /** Smallest change that is sent to a device without smartMode [W]. */
 export const FLASH_THRESHOLD_W = 30;
 
@@ -282,11 +296,13 @@ export class ZendureMqttDriver implements BatteryDriver {
      * @param cfg device configuration
      * @param io state access and logging
      * @param params tuning
+     * @param minW smallest power sent other than 0 [W]
      */
     public constructor(
         private readonly cfg: ZendureDeviceConfig,
         private readonly io: ControlIo,
         private readonly params: ControlParams,
+        private readonly minW: number = ZENDURE_MIN_W,
     ) {
         this.name = cfg.name;
         this.priority = normPriority(cfg.priority);
@@ -969,8 +985,13 @@ export class ZendureMqttDriver implements BatteryDriver {
         const w = Math.round(targetW);
         // 0 W is the same in both modes; without this a device switched off by the distributor would switch the
         // relay to "Output" during grid charging for nothing.
-        let targetMode = w > 0 ? AC_INPUT : w < 0 ? AC_OUTPUT : currentMode;
         let targetVal = Math.abs(w);
+        // The firmware states a minimum output of 50 W ("Min output" on the device web page); below that the
+        // hardware does not control reliably (maxclaudi). So send 0 or the minimum, whichever is nearer.
+        if (targetVal > 0 && targetVal < this.minW) {
+            targetVal = belowMin(targetVal, this.minW);
+        }
+        let targetMode = targetVal === 0 ? currentMode : w > 0 ? AC_INPUT : AC_OUTPUT;
 
         // Hysteresis only for free control. Fixed targets don't flap; without the exception a small grid charge
         // below the threshold would hang for the whole slot.

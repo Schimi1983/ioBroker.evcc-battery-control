@@ -101,7 +101,7 @@
     "err_name": "Vul een weergavenaam in (elke naam maar één keer)",
     "err_device": "Kies het apparaat (elk apparaat maar één keer)",
     "label_minPowerW": "Kleinste vermogen (W)",
-    "help_minPowerW": "Alleen voor apparaten op een eigen broker: kleinere vermogens worden als 0 of als deze waarde verzonden. Veel apparaten regelen pas vanaf 50 W betrouwbaar.",
+    "help_minPowerW": "Kleinere vermogens worden als 0 of als deze waarde verzonden. Veel apparaten regelen pas vanaf 50 W betrouwbaar.",
     "label_chargeStepW": "Laadstappen (W)",
     "help_chargeStepW": "Alleen voor apparaten op een eigen broker: het laadvermogen wordt naar beneden afgerond op deze stap (ace 1500: 100)",
     "label_dischargeStepW": "Ontlaadstappen (W)",

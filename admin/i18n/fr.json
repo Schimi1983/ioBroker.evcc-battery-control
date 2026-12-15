@@ -101,7 +101,7 @@
     "err_name": "Veuillez saisir un nom affiché (chaque nom une seule fois)",
     "err_device": "Veuillez choisir l'appareil (chaque appareil une seule fois)",
     "label_minPowerW": "Puissance minimale (W)",
-    "help_minPowerW": "Uniquement pour les appareils sur un propre broker : les puissances plus faibles sont envoyées comme 0 ou comme cette valeur. Beaucoup d'appareils ne régulent de façon fiable qu'à partir de 50 W.",
+    "help_minPowerW": "Les puissances plus faibles sont envoyées comme 0 ou comme cette valeur. Beaucoup d'appareils ne régulent de façon fiable qu'à partir de 50 W.",
     "label_chargeStepW": "Pas de charge (W)",
     "help_chargeStepW": "Uniquement pour les appareils sur un propre broker : la puissance de charge est arrondie vers le bas à ce pas (ace 1500 : 100)",
     "label_dischargeStepW": "Pas de décharge (W)",

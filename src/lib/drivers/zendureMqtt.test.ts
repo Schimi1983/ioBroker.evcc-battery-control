@@ -106,6 +106,20 @@ describe('ZendureMqttDriver', () => {
         expect(writes.at(-1)).to.deep.equal([`${B}.number.${D}.outputLimit.set`, '0']);
     });
 
+    it('sends 0 or at least the minimum output of 50 W, whichever is nearer', () => {
+        // fixed target, so the write threshold does not hide the values
+        expect(driver.apply(-30, true, 100).appliedW).to.equal(-50);
+        expect(writes.at(-1)).to.deep.equal([`${B}.number.${D}.outputLimit.set`, '50']);
+        expect(driver.apply(-20, true, 100).appliedW).to.equal(0);
+        expect(writes.at(-1)).to.deep.equal([`${B}.number.${D}.outputLimit.set`, '0']);
+        expect(driver.apply(-60, true, 100).appliedW).to.equal(-60);
+        // a charge demand rounded to 0 W does not touch the relay
+        writes.length = 0;
+        set(`${B}.sensor.${D}.outputHomePower`, 0);
+        expect(driver.apply(20, true, 100).appliedW).to.equal(0);
+        expect(writes.some(([id]) => id.endsWith('acMode.set'))).to.equal(false);
+    });
+
     it('skips small changes (write threshold) in free control', () => {
         driver.apply(-510, false, 100);
         expect(writes).to.have.length(0);

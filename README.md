@@ -262,6 +262,9 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) Zendure via the app's MQTT connection: powers below 50 W are sent as 0 or 50 W, whichever is nearer - the firmware states a minimum output of 50 W, below that the devices do not control reliably. The "smallest power" setting now applies to these devices too.
 ### 0.7.1 (2026-12-14)
 
 - (Schimi1983) README: evcc template uses the current mode name `holddischarge` (evcc renamed `hold` in 0.320.0) and explains the indentation of `batterymodes`.

@@ -101,7 +101,7 @@
     "err_name": "请输入显示名称（每个名称只能使用一次）",
     "err_device": "请选择设备（每个设备只能选择一次）",
     "label_minPowerW": "最小功率 (W)",
-    "help_minPowerW": "仅适用于连接自有代理的设备：较小的功率将以 0 或此值发送。许多设备从 50 W 起才能可靠调节。",
+    "help_minPowerW": "较小的功率将以 0 或此值发送。许多设备从 50 W 起才能可靠调节。",
     "label_chargeStepW": "充电步长 (W)",
     "help_chargeStepW": "仅适用于连接自有代理的设备：充电功率向下取整到此步长（ace 1500：100）",
     "label_dischargeStepW": "放电步长 (W)",

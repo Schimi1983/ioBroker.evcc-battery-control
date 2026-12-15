@@ -101,7 +101,7 @@
     "err_name": "Please enter a display name (each name only once)",
     "err_device": "Please choose the device (each device only once)",
     "label_minPowerW": "Smallest power (W)",
-    "help_minPowerW": "Only for devices on an own broker: smaller powers are sent as 0 or as this value. Many devices only control reliably from 50 W on.",
+    "help_minPowerW": "Smaller powers are sent as 0 or as this value. Many devices only control reliably from 50 W on.",
     "label_chargeStepW": "Charge steps (W)",
     "help_chargeStepW": "Only for devices on an own broker: the charge power is rounded down to this step (ace 1500: 100)",
     "label_dischargeStepW": "Discharge steps (W)",
