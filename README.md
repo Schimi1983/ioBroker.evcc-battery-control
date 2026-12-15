@@ -263,10 +263,11 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.8.0 (2026-12-15)
 
 - (Schimi1983) Zendure via the app's MQTT connection: powers below the smallest power the device delivers are sent as 0 or as that power, whichever is nearer. Below it some devices simply stay at 0 W (measured: SolarFlow 3000 Mix charges from 30 W and discharges from 40 W, SolarFlow 2400 AC does 10 W).
 - (Schimi1983) The self test of Zendure devices also measures this smallest power per direction (`devices.<name>.test.minCharge` / `minDischarge`). Without a self test 50 W apply, the value the firmware states (setting "smallest power").
+
 ### 0.7.1 (2026-12-14)
 
 - (Schimi1983) README: evcc template uses the current mode name `holddischarge` (evcc renamed `hold` in 0.320.0) and explains the indentation of `batterymodes`.
@@ -286,10 +287,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 ### 0.6.2 (2026-12-12)
 
 - (Schimi1983) Fixed: false warning "reacts clearly slower than at its self test" during large power steps (e.g. grid charging at full power) - devices ramp such steps, so only steps of a size similar to the self test are compared now.
-
-### 0.6.1 (2026-12-10)
-
-- (Schimi1983) Settings of a battery that regulates itself: own switch "Take this battery into account" instead of "Control this battery", and the hint about the self test now names the correct tab ("Expert").
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
