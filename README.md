@@ -273,7 +273,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.9.2 (2026-12-15)
 
 - (Schimi1983) Fixed: the formula of a modbus register was still not found - the instance settings store its address as `_address` (with aliases the address of the state differs, then the register name is used).
 - (Schimi1983) Removed the states `status.deadband` and `status.interval` again: `status.tuning` already shows both values, fewer states keep the object tree clear.
@@ -301,10 +301,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 - (Schimi1983) README: evcc template uses the current mode name `holddischarge` (evcc renamed `hold` in 0.320.0) and explains the indentation of `batterymodes`.
 - (Schimi1983) Fixed: SunSpec values (e.g. Fronius state of charge) that the modbus adapter already scales with a formula were scaled a second time (9.2 % became 0 %).
 - (Schimi1983) Fixed: Zendure devices without the device description (MQTT discovery) were capped at 2400 W - the limits set in the app (inverseMaxPower, charge limit via IP address) are used as maximum power now.
-
-### 0.7.0 (2026-12-13)
-
-- (Schimi1983) Zendure with newer firmware (own web page at the IP address): energy counters `energyFromGrid` / `energyToHome` per device, errors reported by the device and device restarts in the log.
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
