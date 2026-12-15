@@ -18,7 +18,8 @@ var __copyProps = (to, from, except, desc) => {
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 var stateCache_exports = {};
 __export(stateCache_exports, {
-  StateCache: () => StateCache
+  StateCache: () => StateCache,
+  asStateType: () => asStateType
 });
 module.exports = __toCommonJS(stateCache_exports);
 const MAX_QUEUE = 50;
@@ -142,8 +143,26 @@ class StateCache {
     return (_b = (_a = this.states.get(id)) == null ? void 0 : _a.ts) != null ? _b : 0;
   }
 }
+function asStateType(val, type) {
+  if (val === null) {
+    return val;
+  }
+  if (type === "number" && typeof val !== "number") {
+    const n = typeof val === "boolean" ? Number(val) : Number(String(val).trim());
+    return String(val).trim() !== "" && Number.isFinite(n) ? n : val;
+  }
+  if (type === "string" && typeof val !== "string") {
+    return String(val);
+  }
+  if (type === "boolean" && typeof val !== "boolean") {
+    const t = String(val).trim().toLowerCase();
+    return ["true", "1", "on"].includes(t) ? true : ["false", "0", "off"].includes(t) ? false : val;
+  }
+  return val;
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
-  StateCache
+  StateCache,
+  asStateType
 });
 //# sourceMappingURL=stateCache.js.map

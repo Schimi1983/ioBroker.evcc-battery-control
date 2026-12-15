@@ -174,3 +174,29 @@ export interface ControlIo {
      */
     write(id: string, val: ioBroker.StateValue): void;
 }
+
+/**
+ * Converts a value to the type of the target state, so js-controller does not warn about a wrong type (e.g. the
+ * MQTT adapter creates Zendure's inputLimit.set as number, other setups as string).
+ *
+ * @param val value to write
+ * @param type common.type of the target object
+ * @returns the converted value, or the value as it is if it cannot be converted
+ */
+export function asStateType(val: ioBroker.StateValue, type: string): ioBroker.StateValue {
+    if (val === null) {
+        return val;
+    }
+    if (type === 'number' && typeof val !== 'number') {
+        const n = typeof val === 'boolean' ? Number(val) : Number(String(val).trim());
+        return String(val).trim() !== '' && Number.isFinite(n) ? n : val;
+    }
+    if (type === 'string' && typeof val !== 'string') {
+        return String(val);
+    }
+    if (type === 'boolean' && typeof val !== 'boolean') {
+        const t = String(val).trim().toLowerCase();
+        return ['true', '1', 'on'].includes(t) ? true : ['false', '0', 'off'].includes(t) ? false : val;
+    }
+    return val;
+}

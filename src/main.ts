@@ -60,7 +60,7 @@ import {
 } from './lib/drivers/zendureControls';
 import { DEFAULT_STEPS, iotTopics, type PowerSteps, reportStateId, ZendureIotDriver } from './lib/drivers/zendureIot';
 import { type ControlParams, DEFAULT_PARAMS, SWITCH_THRESHOLD_MAX_W, SWITCH_THRESHOLD_MIN_W } from './lib/params';
-import { type ControlIo, type ControlLog, StateCache } from './lib/stateCache';
+import { asStateType, type ControlIo, type ControlLog, StateCache } from './lib/stateCache';
 
 /** Object name, plain or translated. */
 type Name = ioBroker.StringOrTranslated;
@@ -1373,8 +1373,8 @@ class BatteryControl extends utils.Adapter {
     private heartbeatMs = 0;
     private readonly ownValues = new Map<string, string>();
     private readonly pendingWrites = new Set<Promise<unknown>>();
-    /** Whether the object of a written foreign state exists (checked once per id). */
-    private readonly foreignObjectKnown = new Map<string, boolean>();
+    /** Type of the object of a written foreign state, "missing" without object (checked once per id). */
+    private readonly foreignObjectKnown = new Map<string, ioBroker.CommonType | 'missing'>();
     /** property objects of devices on an own broker that exist already */
     private readonly propertyObjects = new Set<string>();
     private propertyChain: Promise<void> = Promise.resolve();
@@ -2320,14 +2320,15 @@ class BatteryControl extends utils.Adapter {
      * @param val value
      */
     private async writeOrPublish(id: string, val: ioBroker.StateValue): Promise<void> {
-        let exists = this.foreignObjectKnown.get(id);
-        if (exists === undefined) {
-            exists = !!(await this.getForeignObjectAsync(id));
-            this.foreignObjectKnown.set(id, exists);
+        let type = this.foreignObjectKnown.get(id);
+        if (type === undefined) {
+            const obj = await this.getForeignObjectAsync(id);
+            type = obj ? ((obj.common as { type?: ioBroker.CommonType } | undefined)?.type ?? 'mixed') : 'missing';
+            this.foreignObjectKnown.set(id, type);
         }
-        const m = exists ? null : /^(mqtt\.\d+)\.(.+)$/.exec(id);
+        const m = type === 'missing' ? null : /^(mqtt\.\d+)\.(.+)$/.exec(id);
         if (!m?.[1] || !m[2]) {
-            await this.setForeignStateAsync(id, val, false);
+            await this.setForeignStateAsync(id, asStateType(val, type), false);
             return;
         }
         this.sendTo(m[1], 'sendMessage2Client', {
@@ -2587,16 +2588,48 @@ class BatteryControl extends utils.Adapter {
      */
     private async stateFactors(device: string): Promise<Record<string, number>> {
         const objs = await this.getForeignObjectsAsync(`${device}.*`, 'state');
+        const formulas = await this.modbusFormulas(device);
         const out: Record<string, number> = {};
         for (const [id, o] of Object.entries(objs)) {
-            const native = o?.native as { factor?: unknown; formula?: unknown } | undefined;
+            const native = o?.native as
+                | { factor?: unknown; formula?: unknown; regType?: unknown; address?: unknown; deviceId?: unknown }
+                | undefined;
             const f = Number(native?.factor);
+            const regKey = `${String(native?.regType)}/${String(native?.deviceId)}/${String(native?.address)}`;
             if (Number.isFinite(f) && f !== 0 && f !== 1) {
                 out[id] = f;
-            } else if (typeof native?.formula === 'string' && native.formula.trim() !== '') {
+            } else if ((typeof native?.formula === 'string' && native.formula.trim() !== '') || formulas.has(regKey)) {
                 // A formula (e.g. "x * Math.pow(10, sf['40365'])") already scales the value - scaling it again
                 // turned 9.2 % into 0.092 % in the field.
                 out[id] = NaN;
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The modbus adapter keeps the formula of a register only in its instance settings, not in the state object.
+     *
+     * @param device base id below a modbus instance (e.g. "modbus.1.holdingRegisters")
+     * @returns "regType/deviceId/address" of every register that has a formula, empty for other adapters
+     */
+    private async modbusFormulas(device: string): Promise<Set<string>> {
+        const out = new Set<string>();
+        const m = /^(modbus\.\d+)(\.|$)/.exec(device);
+        if (!m) {
+            return out;
+        }
+        const inst = await this.getForeignObjectAsync(`system.adapter.${m[1]}`);
+        const native = (inst?.native ?? {}) as Record<string, unknown>;
+        for (const regType of ['holdingRegs', 'inputRegs']) {
+            const regs = native[regType];
+            if (!Array.isArray(regs)) {
+                continue;
+            }
+            for (const r of regs as { formula?: unknown; address?: unknown; deviceId?: unknown }[]) {
+                if (typeof r?.formula === 'string' && r.formula.trim() !== '') {
+                    out.add(`${regType}/${String(r.deviceId)}/${String(r.address)}`);
+                }
             }
         }
         return out;
