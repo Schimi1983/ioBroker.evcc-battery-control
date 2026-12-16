@@ -1420,6 +1420,7 @@ class BatteryControl extends utils.Adapter {
     this.subscribeStates("devices.*.test.start");
     this.subscribeStates("devices.*.test.stop");
     await this.setupOwnBrokerControls();
+    await this.checkCommandStates();
     await this.loadSelfTestResults(drivers.map((d) => d.name));
     await this.discoverPacks();
     this.packTimer = this.setInterval(
@@ -2132,6 +2133,25 @@ class BatteryControl extends utils.Adapter {
       const states = await this.getForeignStatesAsync(block);
       for (const id of block) {
         this.cache.update(id, states[id]);
+      }
+    }
+  }
+  /**
+   * Warns about Zendure command states the MQTT adapter has not created. The adapter then publishes the command
+   * itself, but in the field a device stayed in "Input mode" until the topic of acMode.set was created (issue #2).
+   */
+  async checkCommandStates() {
+    for (const d of this.zendureDrivers) {
+      const missing = [];
+      for (const id of d.commandStateIds()) {
+        if (!await this.getForeignObjectAsync(id)) {
+          missing.push(id.split(".").slice(2).join("/"));
+        }
+      }
+      if (missing.length) {
+        this.log.warn(
+          `${d.name}: the MQTT adapter has no state for ${missing.join(", ")}. If the device does not follow a command (e.g. stays in "Input mode"), enter these topics in the MQTT instance under "Create topics at start" (MQTT adapter 9.5.0 or newer).`
+        );
       }
     }
   }

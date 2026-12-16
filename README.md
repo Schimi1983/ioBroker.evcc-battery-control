@@ -23,7 +23,7 @@ Connects your home batteries with [evcc](https://evcc.io) and keeps the power at
 
 - A **grid meter** in ioBroker that shows the power at the house connection in watts: **positive = drawing from the grid, negative = feeding in** – e.g. a Shelly 3EM, a Tibber Pulse (local) or a reading head on the electricity meter (smartmeter adapter).
 - One or more **batteries whose power can be set in ioBroker**, for example:
-    - **Zendure** (SolarFlow 2400 AC / AC+, 800 Pro, Hyper 2000 …) with Zendure's official local MQTT connection: switch it on in the Zendure app and let it point to an MQTT broker in ioBroker (e.g. the MQTT adapter as server). No cloud, no Zendure account. Zendure can change this interface with a firmware update.
+    - **Zendure** (SolarFlow 2400 AC / AC+, 800 Pro, Hyper 2000 …) with Zendure's official local MQTT connection: switch it on in the Zendure app and let it point to an MQTT broker in ioBroker (e.g. the MQTT adapter as server). No cloud, no Zendure account. Zendure can change this interface with a firmware update. If the log reports missing command topics (e.g. `Zendure/select/<serial>/acMode/set`), enter them in the MQTT instance under "Create topics at start".
     - a battery that **another adapter** already integrates: zendure-solarflow, victron-gx or Fronius GEN24 via the modbus adapter,
     - **any other battery** whose state of charge you can read and whose power you can set in ioBroker.
 - Optional: **evcc** connected to ioBroker via MQTT.
@@ -273,6 +273,10 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) Zendure: warns at the start if the MQTT adapter has no state for a command topic (e.g. `acMode/set`) and names the topics to enter under "Create topics at start" - without it a device stayed in "Input mode".
+
 ### 0.9.2 (2026-12-15)
 
 - (Schimi1983) Fixed: the formula of a modbus register was still not found - the instance settings store its address as `_address` (with aliases the address of the state differs, then the register name is used).

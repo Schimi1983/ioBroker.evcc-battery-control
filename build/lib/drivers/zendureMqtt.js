@@ -213,6 +213,10 @@ class ZendureMqttDriver {
   get probesMinPower() {
     return true;
   }
+  /** @returns the command states the driver writes (the MQTT adapter must know them to forward the command) */
+  commandStateIds() {
+    return [this.id.acModeSet, this.id.inputSet, this.id.outputSet, this.id.smartSet];
+  }
   /** @inheritdoc */
   get minPowerW() {
     return Math.max(this.minChargeW, this.minDischargeW);

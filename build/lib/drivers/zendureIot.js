@@ -616,6 +616,10 @@ class ZendureIotDriver extends import_zendureMqtt.ZendureMqttDriver {
     this.bridge = bridge;
     this.coarsestW = Math.max(steps.minW, steps.chargeStepW, steps.dischargeStepW);
   }
+  /** Commands go out via the bridge as JSON, not via states of the MQTT adapter. */
+  commandStateIds() {
+    return [];
+  }
   /** @inheritdoc */
   get minPowerW() {
     return this.coarsestW;

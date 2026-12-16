@@ -320,6 +320,11 @@ export class ZendureMqttDriver implements BatteryDriver {
         return true;
     }
 
+    /** @returns the command states the driver writes (the MQTT adapter must know them to forward the command) */
+    public commandStateIds(): string[] {
+        return [this.id.acModeSet, this.id.inputSet, this.id.outputSet, this.id.smartSet];
+    }
+
     /** @inheritdoc */
     public get minPowerW(): number {
         return Math.max(this.minChargeW, this.minDischargeW);
