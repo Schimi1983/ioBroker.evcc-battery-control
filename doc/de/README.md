@@ -1,5 +1,8 @@
 # ioBroker.evcc-battery-control – Anleitung
 
+[![GitHub Sponsors](https://img.shields.io/badge/GitHub%20Sponsors-Schimi1983-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/Schimi1983)
+[![PayPal](https://img.shields.io/badge/PayPal-Spenden-00457C?logo=paypal&logoColor=white)](https://paypal.me/Schimi1983)
+
 Verbindet deine Hausakkus mit [evcc](https://evcc.io) und hält die Leistung an deinem Netzzähler bei **0 W**: Bezieht das Haus Strom aus dem Netz, entladen die Akkus; speist die Solaranlage ins Netz ein, laden sie. Funktioniert mit einem oder mehreren Akkus, auch von verschiedenen Herstellern. evcc entscheidet, was die Akkus tun sollen (z. B. nachts günstig aus dem Netz laden, beim Schnellladen des Autos nicht entladen). Ohne evcc macht der Adapter reine Nulleinspeisung.
 
 > ℹ️ Ein Community-Projekt, kein Teil von evcc und nicht der [evcc-Adapter](https://github.com/Newan/ioBroker.evcc) (der zeigt Ladepunkte und Fahrzeuge von evcc in ioBroker).
@@ -221,7 +224,7 @@ Dort lassen sich auch die kleinste Ladeleistung (gesendet wird 0 oder mindestens
 
 **Werte und Einstellungen des Geräts:** Alle Werte, die das Gerät meldet, stehen unter `devices.<Name>.properties` – mit den Namen, die das Gerät sendet. Unter `devices.<Name>.control` lassen sich Einstellungen wie Entlade-/Ladegrenze (`minSoc`, `socSet`), Maximalleistung, Lampe oder Lüfter ändern. `acMode`, `inputLimit`, `outputLimit` und `setAutoInputOutputLimit` (− laden / + entladen) wirken nur bei ausgeschalteter Regelung (`control.enabled` = false) – sonst würden zwei Steuerungen auf einem Akku arbeiten. smartMode und Land werden nur unter `properties` angezeigt, nicht hier geändert.
 
-## Unterstützen
+## Unterstützung
 
 Der Adapter ist kostenlos und bleibt es. Wenn er dir nützt und du Danke sagen möchtest, kannst du die Entwicklung unterstützen:
 
