@@ -20,6 +20,11 @@
 ### 0.0.1 (2026-12-01)
 
 - (Schimi1983) initial release
+## 0.8.0 (2026-12-15)
+
+- (Schimi1983) Zendure via the app's MQTT connection: powers below the smallest power the device delivers are sent as 0 or as that power, whichever is nearer. Below it some devices simply stay at 0 W (measured: SolarFlow 3000 Mix charges from 30 W and discharges from 40 W, SolarFlow 2400 AC does 10 W).
+- (Schimi1983) The self test of Zendure devices also measures this smallest power per direction (`devices.<name>.test.minCharge` / `minDischarge`). Without a self test 50 W apply, the value the firmware states (setting "smallest power").
+
 ## 0.7.1 (2026-12-14)
 
 - (Schimi1983) README: evcc template uses the current mode name `holddischarge` (evcc renamed `hold` in 0.320.0) and explains the indentation of `batterymodes`.

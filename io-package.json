@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "evcc-battery-control",
-    "version": "0.9.3",
+    "version": "0.9.4",
     "news": {
+      "0.9.4": {
+        "en": "Fixed: a command to an MQTT state without object (e.g. Zendure `acMode/set` with the MQTT adapter as client) was written to the missing state instead of being published directly, so the device stayed in \"Input mode\" (since 0.9.1).",
+        "de": "Behoben: Ein Befehl in einen MQTT-Status ohne Objekt (z. B. Zendure `ACMode/Set` mit dem MQTT-Adapter als Client) wurde nicht direkt veröffentlicht, also blieb das Gerät im Eingabemodus (seit 0.9.1).",
+        "ru": "Исправлено: команда для перехода в состояние MQTT без объекта (например, Zendure `ACMode/set` с адаптером MQTT в качестве клиента) вместо прямой публикации записывалась в отсутствующее состояние, поэтому устройство оставалось в «режиме ввода» (начиная с версии 0.9.1).",
+        "pt": "Corrigido: um comando no estado MQTT sem objeto (ex. Zendure `ACMode/set` com o adaptador MQTT como cliente) era gravado no estado ausente em vez de ser publicado diretamente.",
+        "nl": "Opgelost: een opdracht naar een MQTT-status zonder object (bijvoorbeeld Zventure `ACMode/Set` met de MQTT-adapter als client) werd naar de ontbrekende status geschreven in plaats van rechtstreeks te worden gepubliceerd, zodat het apparaat in de „Invoermodus” bleef (sinds 0.9.1).",
+        "fr": "Corrigé : une commande vers un état MQTT sans objet (par exemple Zendure « ACMode/Set » avec l'adaptateur MQTT comme client) était écrite dans l'état manquant au lieu d'être publiée directement. L'appareil est donc resté en « mode saisie » (depuis la 0.9.1).",
+        "it": "Risolto: un comando MQTT senza oggetto (ad esempio Zendure `ACMode/set` con adattatore MQTT come client) veniva scritto nello stato mancante anziché pubblicato, quindi il dispositivo era in «Input mode» (dalla 0.9.1).",
+        "es": "Corregido: un comando para un estado MQTT sin objeto (por ejemplo, Zendure `AcMode/set` con el adaptador MQTT como cliente) se escribía en el estado que faltaba en lugar de publicarse directamente, por lo que el dispositivo permaneció en «modo Entrada» (desde la 0.9.1).",
+        "pl": "Naprawiono: polecenie do stanu MQTT bez obiektu (np. Zendre `ACMODE/SET` z adapterem MQTT jako klientem) zostało zapisane w stanie brakującym zamiast być publikowane bezpośrednio, więc urządzenie pozostało w „trybie wejściowym” (od 0.9.1).",
+        "uk": "Виправлено: команда до стану MQTT без об'єкта (наприклад, Zdure `ACMode/Set` з адаптером MQTT як клієнтом) була записана до відсутнього стану замість того, щоб публікувати безпосередньо, тому пристрій залишався в «Режим введення» (з 0.9.1).",
+        "zh-cn": "修复：没有对象的 MQTT 状态（例如以 MQTT 适配器为客户端的 Zendure `acMode/Set`）的命令被写入缺失状态，而不是直接发布，因此设备一直处于 “输入模式”（自 0.9.1 起）。"
+      },
       "0.9.3": {
         "en": "Fixed: the settings of a battery did not show the fields \"state of charge\", \"measured power\" and \"include this battery\" (each was defined twice, for normal and observed batteries) - a battery with own states could not be set up.\nZendure: warns at the start if the MQTT adapter has no state for a command topic (e.g. `acMode/set`) and names the topics to enter under \"Create topics at start\" - without it a device stayed in \"Input mode\".",
         "de": "Behoben: In den Einstellungen eines Akkus fehlten die Felder „Ladestand“, „Gemessene Leistung“ und „Diesen Akku einbeziehen“ (jeweils doppelt angelegt, für normale und beobachtete Akkus) – ein Akku mit eigenen Datenpunkten ließ sich nicht einrichten.\nZendure: warnt beim Start, wenn der MQTT-Adapter für ein Befehls-Topic (z. B. `acMode/set`) keinen Datenpunkt hat, und nennt die Topics für „Topics beim Start anlegen“ – sonst blieb das Gerät im „Input mode“.",
@@ -80,19 +93,6 @@
         "pl": "README: szablon evcc używa aktualnej nazwy trybu `holddischarge` (evcc zmienił nazwę `hold` w 0.320.0) i wyjaśnia wcięcie `batterymodes`.\nNaprawiono: wartości SunSpec (np. stan naładowania Froniusa), które adapter modbus już skaluje formułą, były skalowane drugi raz (9,2 % zmieniało się w 0 %).\nNaprawiono: urządzenia Zendure bez opisu urządzenia (MQTT discovery) były ograniczone do 2400 W – teraz limity ustawione w aplikacji (inverseMaxPower, limit ładowania przez adres IP) służą jako moc maksymalna.",
         "uk": "README: шаблон evcc використовує поточну назву режиму `holddischarge` (evcc перейменував `hold` у 0.320.0) і пояснює відступ `batterymodes`.\nВиправлено: значення SunSpec (наприклад, рівень заряду Fronius), які адаптер modbus уже масштабує формулою, масштабувалися вдруге (9,2 % ставало 0 %).\nВиправлено: пристрої Zendure без опису пристрою (MQTT discovery) обмежувалися 2400 Вт — тепер максимальною потужністю вважаються обмеження з застосунку (inverseMaxPower, ліміт заряду через IP-адресу).",
         "zh-cn": "README：evcc 模板使用当前模式名 `holddischarge`（evcc 在 0.320.0 中将 `hold` 改名），并说明 `batterymodes` 的缩进。\n修复：modbus 适配器已用公式缩放的 SunSpec 值（例如 Fronius 的电量）被再次缩放（9.2 % 变成 0 %）。\n修复：没有设备描述（MQTT discovery）的 Zendure 设备被限制在 2400 W——现在以 App 中设置的限制（inverseMaxPower、通过 IP 地址读取的充电上限）作为最大功率。"
-      },
-      "0.7.0": {
-        "en": "Zendure with newer firmware (own web page at the IP address): energy counters `energyFromGrid` / `energyToHome` per device, errors reported by the device and device restarts in the log.",
-        "de": "Zendure mit neuerer Firmware (eigene Webseite unter der IP-Adresse): Energiezähler `energyFromGrid` / `energyToHome` je Gerät, vom Gerät gemeldete Fehler und Neustarts des Geräts im Log.",
-        "ru": "Zendure с новой прошивкой (своя веб-страница по IP-адресу): счётчики энергии `energyFromGrid` / `energyToHome` для каждого устройства, ошибки устройства и его перезапуски в журнале.",
-        "pt": "Zendure com firmware mais recente (página web própria no endereço IP): contadores de energia `energyFromGrid` / `energyToHome` por dispositivo, erros comunicados pelo dispositivo e reinícios do dispositivo no registo.",
-        "nl": "Zendure met nieuwere firmware (eigen webpagina op het IP-adres): energietellers `energyFromGrid` / `energyToHome` per apparaat, door het apparaat gemelde fouten en herstarts van het apparaat in het logboek.",
-        "fr": "Zendure avec un firmware récent (page web propre à l'adresse IP) : compteurs d'énergie `energyFromGrid` / `energyToHome` par appareil, erreurs signalées par l'appareil et redémarrages de l'appareil dans le journal.",
-        "it": "Zendure con firmware più recente (pagina web propria all'indirizzo IP): contatori di energia `energyFromGrid` / `energyToHome` per dispositivo, errori segnalati dal dispositivo e riavvii del dispositivo nel log.",
-        "es": "Zendure con firmware más reciente (página web propia en la dirección IP): contadores de energía `energyFromGrid` / `energyToHome` por dispositivo, errores notificados por el dispositivo y reinicios del dispositivo en el registro.",
-        "pl": "Zendure z nowszym oprogramowaniem (własna strona pod adresem IP): liczniki energii `energyFromGrid` / `energyToHome` dla każdego urządzenia, błędy zgłaszane przez urządzenie i jego restarty w dzienniku.",
-        "uk": "Zendure з новішою прошивкою (власна вебсторінка за IP-адресою): лічильники енергії `energyFromGrid` / `energyToHome` для кожного пристрою, помилки пристрою та його перезапуски в журналі.",
-        "zh-cn": "较新固件的 Zendure（IP 地址上有自带网页）：每台设备的电量计数器 `energyFromGrid` / `energyToHome`，设备报告的错误和设备重启会写入日志。"
       }
     },
     "titleLang": {
