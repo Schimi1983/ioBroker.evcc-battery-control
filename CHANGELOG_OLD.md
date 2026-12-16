@@ -20,6 +20,12 @@
 ### 0.0.1 (2026-12-01)
 
 - (Schimi1983) initial release
+## 0.7.1 (2026-12-14)
+
+- (Schimi1983) README: evcc template uses the current mode name `holddischarge` (evcc renamed `hold` in 0.320.0) and explains the indentation of `batterymodes`.
+- (Schimi1983) Fixed: SunSpec values (e.g. Fronius state of charge) that the modbus adapter already scales with a formula were scaled a second time (9.2 % became 0 %).
+- (Schimi1983) Fixed: Zendure devices without the device description (MQTT discovery) were capped at 2400 W - the limits set in the app (inverseMaxPower, charge limit via IP address) are used as maximum power now.
+
 ## 0.7.0 (2026-12-13)
 
 - (Schimi1983) Zendure with newer firmware (own web page at the IP address): energy counters `energyFromGrid` / `energyToHome` per device, errors reported by the device and device restarts in the log.

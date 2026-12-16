@@ -273,7 +273,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.9.3 (2026-12-16)
 
 - (Schimi1983) Fixed: the settings of a battery did not show the fields "state of charge", "measured power" and "include this battery" (each was defined twice, for normal and observed batteries) - a battery with own states could not be set up.
 - (Schimi1983) Zendure: warns at the start if the MQTT adapter has no state for a command topic (e.g. `acMode/set`) and names the topics to enter under "Create topics at start" - without it a device stayed in "Input mode".
@@ -300,12 +300,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 
 - (Schimi1983) Zendure via the app's MQTT connection: powers below the smallest power the device delivers are sent as 0 or as that power, whichever is nearer. Below it some devices simply stay at 0 W (measured: SolarFlow 3000 Mix charges from 30 W and discharges from 40 W, SolarFlow 2400 AC does 10 W).
 - (Schimi1983) The self test of Zendure devices also measures this smallest power per direction (`devices.<name>.test.minCharge` / `minDischarge`). Without a self test 50 W apply, the value the firmware states (setting "smallest power").
-
-### 0.7.1 (2026-12-14)
-
-- (Schimi1983) README: evcc template uses the current mode name `holddischarge` (evcc renamed `hold` in 0.320.0) and explains the indentation of `batterymodes`.
-- (Schimi1983) Fixed: SunSpec values (e.g. Fronius state of charge) that the modbus adapter already scales with a formula were scaled a second time (9.2 % became 0 %).
-- (Schimi1983) Fixed: Zendure devices without the device description (MQTT discovery) were capped at 2400 W - the limits set in the app (inverseMaxPower, charge limit via IP address) are used as maximum power now.
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
