@@ -5,16 +5,16 @@
     "news": {
       "0.10.0": {
         "en": "Own data points (\"Other\"): the measured power can also come as two data points, one for charging and one for discharging (like for observed batteries).",
-        "de": "Eigene Datenpunkte („Andere“): Die gemessene Leistung kann auch aus zwei Daten bestehen, zum Laden und Entladen (z. B. für Akkus).",
-        "ru": "Собственные точки данных («Другое»): измеренная мощность также может быть представлена в виде двух точек данных: одной для зарядки, а другой для разрядки (как для наблюдаемых батарей).",
-        "pt": "Pontos de dados próprios (“Outros”): a potência medida também pode vir em dois pontos, um para carregar e outro para descarregar.",
-        "nl": "Eigen datapunten („Andere”): het gemeten vermogen kan ook bestaan uit twee datapunten, één voor opladen en één voor ontladen (zoals voor geobserveerde batterijen).",
-        "fr": "Propres points de données (« Autres ») : la puissance mesurée peut également prendre la forme de deux points, l'un pour la charge et l'autre pour la décharge.",
-        "it": "Dati propri («Altro»): la potenza misurata può anche avere due dati, uno per la carica e uno per la scarica (come per le batterie rilevate).",
-        "es": "Puntos de datos propios («Otros»): la potencia medida también puede incluir dos puntos de datos, uno para cargar y otro para descargar (como para las baterías observadas).",
-        "pl": "Własne punkty danych („Inne”): zmierzona moc może również występować jako dwa punkty danych, jeden do ładowania i drugi do rozładowania (jak w przypadku obserwowanych baterii).",
-        "uk": "Власні точки даних («Інше»): вимірювана потужність також може надходити у вигляді двох точок даних, одна для зарядки та одна для розрядки (як для спостережуваних батарей).",
-        "zh-cn": "自己的数据点（“其他”）：测得的功率也可以是两个数据点，一个用于充电，一个用于放电（例如观察到的电池）。"
+        "de": "Eigene Datenpunkte („Andere“): Die gemessene Leistung kann jetzt auch aus zwei Datenpunkten kommen, einer fürs Laden und einer fürs Entladen (wie bei beobachteten Akkus).",
+        "ru": "Собственные точки данных («Другое»): измеренная мощность теперь может поступать из двух точек данных — одной для заряда и одной для разряда (как у наблюдаемых аккумуляторов).",
+        "pt": "Pontos de dados próprios («Outro»): a potência medida pode agora vir de dois pontos de dados, um para carga e outro para descarga (como nas baterias observadas).",
+        "nl": "Eigen datapunten („Andere”): het gemeten vermogen kan nu ook uit twee datapunten komen, één voor laden en één voor ontladen (zoals bij geobserveerde batterijen).",
+        "fr": "Points de données propres (« Autre ») : la puissance mesurée peut désormais provenir de deux points de données, un pour la charge et un pour la décharge (comme pour les batteries observées).",
+        "it": "Punti dati propri («Altro»): la potenza misurata può ora provenire da due punti dati, uno per la carica e uno per la scarica (come per le batterie osservate).",
+        "es": "Puntos de datos propios («Otro»): la potencia medida ahora también puede venir de dos puntos de datos, uno para la carga y otro para la descarga (como en las baterías observadas).",
+        "pl": "Własne punkty danych („Inne”): zmierzona moc może teraz pochodzić z dwóch punktów danych, jednego dla ładowania i jednego dla rozładowania (jak przy obserwowanych akumulatorach).",
+        "uk": "Власні точки даних («Інше»): виміряна потужність тепер може надходити з двох точок даних — однієї для заряджання та однієї для розряджання (як у спостережуваних акумуляторів).",
+        "zh-cn": "自有数据点（“其他”）：测量功率现在也可以来自两个数据点，一个用于充电，一个用于放电（与观察电池相同）。"
       },
       "0.9.4": {
         "en": "Fixed: a command to an MQTT state without object (e.g. Zendure `acMode/set` with the MQTT adapter as client) was written to the missing state instead of being published directly, so the device stayed in \"Input mode\" (since 0.9.1).",
