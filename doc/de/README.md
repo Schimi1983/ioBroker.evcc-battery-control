@@ -65,7 +65,7 @@ Je Akku ein Eintrag – mit **+** anlegen:
 |---|---|
 | Ladestand | Datenpunkt mit dem Ladestand in % |
 | Steuerung über | **ein Sollwert (+/-)**: ein Wert in Watt, + Laden / − Entladen („Umkehren“ anhaken, wenn dein Gerät + Entladen erwartet) – oder **Laden + Entladen**: je ein Wert |
-| Gemessene Leistung | optional, aber empfohlen: ruhigere Regelung bei vollem/leerem Akku, und die Test-Knöpfe können die Richtung prüfen |
+| Gemessene Leistung | optional, aber empfohlen: ruhigere Regelung bei vollem/leerem Akku, und die Test-Knöpfe können die Richtung prüfen. Ein Wert + Laden / − Entladen, oder – mit **Leistung kommt als** „zwei Datenpunkte“ – je ein Wert für Laden und Entladen |
 | Erweitert → Einheit des Sollwerts | Watt, oder **Prozent** einer Bezugsleistung („100 % entsprechen“) – für Geräte, die Prozent erwarten |
 | Erweitert → Erneut schreiben alle | 0 = nur bei Änderungen; bei Geräten, die nach einer Zeit selbst auf ihre eigene Regelung zurückfallen, kürzer als diese Zeit einstellen |
 | Erweitert → Richtungswechsel nur über 0 W | für Geräte mit einem Relais zwischen Laden und Entladen: Der Akku geht erst auf 0 W, die neue Richtung kommt, wenn die gemessene Leistung nahe 0 W ist (bei der Vorlage zendure-solarflow automatisch an) |

@@ -10,6 +10,8 @@ import { Coordinator, ObservedBattery, type ObservedConfig } from './lib/observe
 import {
     asBatteryType,
     type GenericDeviceConfig,
+    measuredPowerIds,
+    measuredPowerW,
     migrateBatteries,
     splitBatteries,
     type ZendureDeviceConfig,
@@ -2696,6 +2698,9 @@ class BatteryControl extends utils.Adapter {
             dischargeId: str('dischargeId'),
             powerId: str('powerId'),
             powerInvert: bool('powerInvert'),
+            powerMode: str('type') === 'custom' && str('powerMode') === 'split' ? 'split' : 'signed',
+            powerChargeId: str('powerChargeId'),
+            powerDischargeId: str('powerDischargeId'),
             setpointUnit: str('setpointUnit') === 'percent' ? 'percent' : 'W',
             setpointRefW: Number(str('setpointRefW')) || 0,
         };
@@ -2717,12 +2722,15 @@ class BatteryControl extends utils.Adapter {
         if (missing) {
             return { result: missing, args: [] };
         }
+        const powerIds = measuredPowerIds(cfg);
         const readPower = async (): Promise<number> => {
-            if (!cfg.powerId) {
-                return NaN;
+            const vals = new Map<string, number>();
+            for (const id of powerIds) {
+                const st = await this.getForeignStateAsync(id);
+                vals.set(id, typeof st?.val === 'number' ? st.val : Number(st?.val));
             }
-            const st = await this.getForeignStateAsync(cfg.powerId);
-            return typeof st?.val === 'number' ? st.val : Number(st?.val);
+            // measuredPowerW already applies "invert", so judgeTest gets the power as + charge / − discharge.
+            return measuredPowerW(cfg, id => vals.get(id) ?? NaN);
         };
         this.testRunning = true;
         const samples: number[] = [];
@@ -2736,10 +2744,10 @@ class BatteryControl extends utils.Adapter {
                 await this.delay(1000);
                 samples.push(await readPower());
             }
-            if (!cfg.powerId) {
+            if (!powerIds.length) {
                 return { result: 'result_testNoPower', args: [] };
             }
-            const verdict = judgeTest(direction, before, samples, cfg.powerInvert);
+            const verdict = judgeTest(direction, before, samples, false);
             this.log.info(`Direction test (${direction}) result: ${verdict}.`);
             return { result: `result_test_${verdict}`, args: [] };
         } catch (e) {

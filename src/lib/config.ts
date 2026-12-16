@@ -44,6 +44,12 @@ export interface GenericDeviceConfig {
     /** Measured AC power of the battery (optional), + charge / − discharge unless inverted. */
     powerId: string;
     powerInvert: boolean;
+    /** Measured power as one signed state (powerId) or as separate charge / discharge states. Missing = "signed". */
+    powerMode?: 'signed' | 'split';
+    /** powerMode "split": measured charge power [W]. */
+    powerChargeId?: string;
+    /** powerMode "split": measured discharge power [W]. */
+    powerDischargeId?: string;
     maxChargeW: number;
     maxDischargeW: number;
     /** Usable capacity as entered, see parseCapacityWh. */
@@ -98,10 +104,6 @@ export interface BatteryConfig extends Omit<GenericDeviceConfig, 'preset' | 'pre
     device: string;
     /** Zendure only: IP address for the local REST interface (optional). */
     ip: string;
-    /** Observe only: measured power as one signed state or as separate charge / discharge states. */
-    powerMode?: 'signed' | 'split';
-    powerChargeId?: string;
-    powerDischargeId?: string;
     /** Observe only: thresholds for the batteries the adapter controls, see ObservedConfig. */
     chargeFromSoc?: number;
     dischargeAtSoc?: number;
@@ -232,9 +234,28 @@ export function splitBatteries(list: BatteryConfig[] | undefined): {
                 priority: normPriority(b.priority),
             });
         } else {
-            const { device, ip: _ip, type: _type, ...rest } = b;
+            const {
+                device,
+                ip: _ip,
+                type: _type,
+                powerMode: _powerMode,
+                powerChargeId: _powerChargeId,
+                powerDischargeId: _powerDischargeId,
+                ...rest
+            } = b;
+            // Two measured states only for own data points; a preset brings its own (a leftover choice from
+            // another type must not hide them).
+            const split =
+                type === 'custom' && b.powerMode === 'split'
+                    ? {
+                          powerMode: 'split' as const,
+                          powerChargeId: (b.powerChargeId ?? '').trim(),
+                          powerDischargeId: (b.powerDischargeId ?? '').trim(),
+                      }
+                    : {};
             generic.push({
                 ...rest,
+                ...split,
                 enabled: b.enabled !== false,
                 preset: type === 'custom' ? '' : type,
                 presetDevice: type === 'custom' ? '' : (device ?? '').trim(),
@@ -242,4 +263,41 @@ export function splitBatteries(list: BatteryConfig[] | undefined): {
         }
     }
     return { zendure, generic, observed };
+}
+
+/** The settings that describe where the measured power of a battery comes from. */
+export type MeasuredPowerConfig = Pick<
+    GenericDeviceConfig,
+    'powerId' | 'powerInvert' | 'powerMode' | 'powerChargeId' | 'powerDischargeId'
+>;
+
+/**
+ * @param c measured power settings
+ * @returns the states of the measured power (empty if not configured; "split" needs both states)
+ */
+export function measuredPowerIds(c: MeasuredPowerConfig): string[] {
+    if (c.powerMode === 'split') {
+        return c.powerChargeId && c.powerDischargeId ? [c.powerChargeId, c.powerDischargeId] : [];
+    }
+    return c.powerId ? [c.powerId] : [];
+}
+
+/**
+ * Measured power of a battery: one signed state, or charge minus discharge from two states (their sign is ignored,
+ * as many devices report the discharge power as positive and others as negative).
+ *
+ * @param c measured power settings
+ * @param read reads a state as number (NaN if unknown)
+ * @returns measured power [W], + charge / − discharge, NaN if not configured or unknown
+ */
+export function measuredPowerW(c: MeasuredPowerConfig, read: (id: string) => number): number {
+    const ids = measuredPowerIds(c);
+    if (!ids.length) {
+        return NaN;
+    }
+    if (c.powerMode === 'split') {
+        return Math.abs(read(ids[0])) - Math.abs(read(ids[1]));
+    }
+    const v = read(ids[0]);
+    return c.powerInvert ? -v : v;
 }

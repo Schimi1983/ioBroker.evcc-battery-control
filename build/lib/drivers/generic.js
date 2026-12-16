@@ -106,7 +106,7 @@ class GenericDriver {
   }
   /** @inheritdoc */
   stateIds() {
-    const ids = [this.cfg.socId, this.cfg.powerId];
+    const ids = [this.cfg.socId, ...(0, import_config.measuredPowerIds)(this.cfg)];
     if (this.signed) {
       ids.push(this.cfg.setpointId);
     } else {
@@ -122,11 +122,11 @@ class GenericDriver {
   }
   /** @returns measured power (+ charge / − discharge), NaN if not configured */
   measuredW() {
-    if (!this.cfg.powerId) {
-      return NaN;
-    }
-    const v = this.io.cache.num(this.cfg.powerId, NaN);
-    return this.cfg.powerInvert ? -v : v;
+    return (0, import_config.measuredPowerW)(this.cfg, (id) => this.io.cache.num(id, NaN));
+  }
+  /** @returns time of the newest measured power value [ms], 0 without measurement */
+  measuredTs() {
+    return Math.max(0, ...(0, import_config.measuredPowerIds)(this.cfg).map((id) => this.io.cache.ts(id)));
   }
   /** @inheritdoc */
   status() {
@@ -138,7 +138,7 @@ class GenericDriver {
     } else if (this.activeSince === 0) {
       this.activeSince = now;
     }
-    const newest = Math.max(c.ts(this.cfg.socId), this.cfg.powerId ? c.ts(this.cfg.powerId) : 0);
+    const newest = Math.max(c.ts(this.cfg.socId), this.measuredTs());
     const silent = this.activeSince > 0 && now - this.activeSince > this.params.deviceSilentMs && now - newest > this.params.deviceSilentMs;
     const online = !Number.isNaN(soc) && !silent;
     const minSoc = this.cfg.minSoc > 0 ? this.cfg.minSoc : 0;
@@ -222,7 +222,7 @@ class GenericDriver {
     this.zeroSetpoints();
     const waiting = now - this.zeroSince;
     const measured = Math.abs(this.measuredW());
-    const outdated = !!this.cfg.powerId && this.io.cache.ts(this.cfg.powerId) < this.zeroSince;
+    const outdated = (0, import_config.measuredPowerIds)(this.cfg).length > 0 && this.measuredTs() < this.zeroSince;
     const loadFree = Number.isNaN(measured) ? waiting >= NO_MEASUREMENT_SWITCH_MS : waiting >= p.switchMinMs && (measured <= p.switchZeroW || outdated && waiting >= p.switchMaxMs);
     if (!loadFree || now - this.lastSwitchMs < p.modeCooldownMs) {
       if (!this.switchWarned && waiting >= p.switchWarnMs && !outdated && measured > p.switchZeroW) {

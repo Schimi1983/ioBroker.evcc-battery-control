@@ -76,7 +76,7 @@ One entry per battery – create it with **+**:
 |---|---|
 | State of charge | state with the charge level in % |
 | Control via | **one setpoint (+/-)**: one value in watts, + charge / − discharge (tick "Invert" if your device expects + discharge) – or **charge + discharge**: one value each |
-| Measured power | optional but recommended: calmer control at full/empty batteries, and the test buttons can check the direction |
+| Measured power | optional but recommended: calmer control at full/empty batteries, and the test buttons can check the direction. One value + charge / − discharge, or – with **Power comes as** "two data points" – one value each for charging and discharging |
 | Advanced → setpoint unit | watts, or **percent** of a reference power ("100 % equals") – for devices that expect percent |
 | Advanced → write again every | 0 = only on changes; for devices that fall back to their own control after a timeout, set it shorter than that timeout |
 | Advanced → change direction only via 0 W | for devices with a relay between charging and discharging: the battery goes to 0 W first, the new direction follows when the measured power is near 0 W (set automatically for the zendure-solarflow template) |
@@ -276,6 +276,10 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) Own data points ("Other"): the measured power can also come as two data points, one for charging and one for discharging (like for observed batteries).
+
 ### 0.9.4 (2026-12-16)
 
 - (Schimi1983) Fixed: a command to an MQTT state without object (e.g. Zendure `acMode/set` with the MQTT adapter as client) was written to the missing state instead of being published directly, so the device stayed in "Input mode" (since 0.9.1).

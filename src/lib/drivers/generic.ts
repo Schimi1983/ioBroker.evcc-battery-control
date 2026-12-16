@@ -1,5 +1,5 @@
 import { parseCapacityWh } from '../capacity';
-import { type GenericDeviceConfig, normPriority } from '../config';
+import { type GenericDeviceConfig, measuredPowerIds, measuredPowerW, normPriority } from '../config';
 import type { ControlParams } from '../params';
 import type { ControlIo } from '../stateCache';
 import type { ApplyResult, DeviceStatus } from '../types';
@@ -112,7 +112,7 @@ export class GenericDriver implements BatteryDriver {
 
     /** @inheritdoc */
     public stateIds(): string[] {
-        const ids = [this.cfg.socId, this.cfg.powerId];
+        const ids = [this.cfg.socId, ...measuredPowerIds(this.cfg)];
         if (this.signed) {
             ids.push(this.cfg.setpointId);
         } else {
@@ -133,11 +133,12 @@ export class GenericDriver implements BatteryDriver {
 
     /** @returns measured power (+ charge / − discharge), NaN if not configured */
     private measuredW(): number {
-        if (!this.cfg.powerId) {
-            return NaN;
-        }
-        const v = this.io.cache.num(this.cfg.powerId, NaN);
-        return this.cfg.powerInvert ? -v : v;
+        return measuredPowerW(this.cfg, id => this.io.cache.num(id, NaN));
+    }
+
+    /** @returns time of the newest measured power value [ms], 0 without measurement */
+    private measuredTs(): number {
+        return Math.max(0, ...measuredPowerIds(this.cfg).map(id => this.io.cache.ts(id)));
     }
 
     /** @inheritdoc */
@@ -151,7 +152,7 @@ export class GenericDriver implements BatteryDriver {
             this.activeSince = now;
         }
         // Same rule as for Zendure: silence only counts while a power is set (many adapters report on change only).
-        const newest = Math.max(c.ts(this.cfg.socId), this.cfg.powerId ? c.ts(this.cfg.powerId) : 0);
+        const newest = Math.max(c.ts(this.cfg.socId), this.measuredTs());
         const silent =
             this.activeSince > 0 &&
             now - this.activeSince > this.params.deviceSilentMs &&
@@ -250,7 +251,7 @@ export class GenericDriver implements BatteryDriver {
         this.zeroSetpoints();
         const waiting = now - this.zeroSince;
         const measured = Math.abs(this.measuredW());
-        const outdated = !!this.cfg.powerId && this.io.cache.ts(this.cfg.powerId) < this.zeroSince;
+        const outdated = measuredPowerIds(this.cfg).length > 0 && this.measuredTs() < this.zeroSince;
         const loadFree = Number.isNaN(measured)
             ? waiting >= NO_MEASUREMENT_SWITCH_MS
             : waiting >= p.switchMinMs && (measured <= p.switchZeroW || (outdated && waiting >= p.switchMaxMs));

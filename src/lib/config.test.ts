@@ -2,6 +2,8 @@ import { expect } from 'chai';
 import {
     asBatteryType,
     type GenericDeviceConfig,
+    measuredPowerIds,
+    measuredPowerW,
     migrateBatteries,
     splitBatteries,
     type ZendureDeviceConfig,
@@ -142,5 +144,46 @@ describe('config', () => {
         expect(asBatteryType('victron-gx')).to.equal('victron-gx');
         expect(asBatteryType('foo')).to.equal('custom');
         expect(asBatteryType(undefined)).to.equal('custom');
+    });
+});
+
+describe('measured power', () => {
+    const read = (vals: Record<string, number>) => (id: string) => vals[id] ?? NaN;
+
+    it('reads one signed state, inverted if set', () => {
+        const c = { powerId: 'p', powerInvert: false };
+        expect(measuredPowerIds(c)).to.deep.equal(['p']);
+        expect(measuredPowerW(c, read({ p: -300 }))).to.equal(-300);
+        expect(measuredPowerW({ ...c, powerInvert: true }, read({ p: -300 }))).to.equal(300);
+    });
+
+    it('computes charge minus discharge from two states, whatever their sign', () => {
+        const c = {
+            powerId: '',
+            powerInvert: false,
+            powerMode: 'split' as const,
+            powerChargeId: 'c',
+            powerDischargeId: 'd',
+        };
+        expect(measuredPowerIds(c)).to.deep.equal(['c', 'd']);
+        expect(measuredPowerW(c, read({ c: 0, d: 450 }))).to.equal(-450);
+        expect(measuredPowerW(c, read({ c: 0, d: -450 }))).to.equal(-450);
+        expect(measuredPowerW(c, read({ c: 200, d: 0 }))).to.equal(200);
+    });
+
+    it('is not configured without states', () => {
+        expect(measuredPowerIds({ powerId: '', powerInvert: false })).to.deep.equal([]);
+        const half = { powerId: 'p', powerInvert: false, powerMode: 'split' as const, powerChargeId: 'c' };
+        expect(measuredPowerIds(half)).to.deep.equal([]);
+        expect(measuredPowerW(half, read({ c: 1 }))).to.be.NaN;
+    });
+
+    it('takes two measured states only for own data points', () => {
+        const b = migrateBatteries([zendure], [])[0];
+        const split = { powerMode: 'split' as const, powerChargeId: ' c ', powerDischargeId: 'd' };
+        const { generic: own } = splitBatteries([{ ...b, ...split, type: 'custom' }]);
+        expect(own[0]).to.include({ powerMode: 'split', powerChargeId: 'c', powerDischargeId: 'd' });
+        const { generic: preset } = splitBatteries([{ ...b, ...split, type: 'victron-gx' }]);
+        expect(preset[0]).to.not.have.property('powerMode');
     });
 });

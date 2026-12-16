@@ -197,4 +197,19 @@ describe('GenericDriver', () => {
         expect(d.apply(500, true).appliedW).to.equal(500);
         expect(writes.at(-1)).to.deep.equal(['b.0.in', 500]);
     });
+
+    it('reads the measured power from separate charge and discharge states', () => {
+        const d = driverWith(50, 0, {
+            powerId: '',
+            powerMode: 'split',
+            powerChargeId: 'b.0.in',
+            powerDischargeId: 'b.0.out',
+        });
+        expect(d.stateIds()).to.include.members(['b.0.in', 'b.0.out']);
+        const io = (d as unknown as { io: ControlIo }).io;
+        const t = Date.now();
+        io.cache.update('b.0.in', { val: 0, ts: t, lc: t, ack: true, from: 'test', q: 0 });
+        io.cache.update('b.0.out', { val: 350, ts: t, lc: t, ack: true, from: 'test', q: 0 });
+        expect(d.debugText()).to.contain('actual -350W');
+    });
 });

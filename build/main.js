@@ -2528,6 +2528,9 @@ class BatteryControl extends utils.Adapter {
       dischargeId: str("dischargeId"),
       powerId: str("powerId"),
       powerInvert: bool("powerInvert"),
+      powerMode: str("type") === "custom" && str("powerMode") === "split" ? "split" : "signed",
+      powerChargeId: str("powerChargeId"),
+      powerDischargeId: str("powerDischargeId"),
       setpointUnit: str("setpointUnit") === "percent" ? "percent" : "W",
       setpointRefW: Number(str("setpointRefW")) || 0
     };
@@ -2549,12 +2552,17 @@ class BatteryControl extends utils.Adapter {
     if (missing) {
       return { result: missing, args: [] };
     }
+    const powerIds = (0, import_config.measuredPowerIds)(cfg);
     const readPower = async () => {
-      if (!cfg.powerId) {
-        return NaN;
+      const vals = /* @__PURE__ */ new Map();
+      for (const id of powerIds) {
+        const st = await this.getForeignStateAsync(id);
+        vals.set(id, typeof (st == null ? void 0 : st.val) === "number" ? st.val : Number(st == null ? void 0 : st.val));
       }
-      const st = await this.getForeignStateAsync(cfg.powerId);
-      return typeof (st == null ? void 0 : st.val) === "number" ? st.val : Number(st == null ? void 0 : st.val);
+      return (0, import_config.measuredPowerW)(cfg, (id) => {
+        var _a;
+        return (_a = vals.get(id)) != null ? _a : NaN;
+      });
     };
     this.testRunning = true;
     const samples = [];
@@ -2568,10 +2576,10 @@ class BatteryControl extends utils.Adapter {
         await this.delay(1e3);
         samples.push(await readPower());
       }
-      if (!cfg.powerId) {
+      if (!powerIds.length) {
         return { result: "result_testNoPower", args: [] };
       }
-      const verdict = (0, import_directionTest.judgeTest)(direction, before, samples, cfg.powerInvert);
+      const verdict = (0, import_directionTest.judgeTest)(direction, before, samples, false);
       this.log.info(`Direction test (${direction}) result: ${verdict}.`);
       return { result: `result_test_${verdict}`, args: [] };
     } catch (e) {

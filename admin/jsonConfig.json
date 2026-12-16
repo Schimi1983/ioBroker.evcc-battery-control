@@ -592,7 +592,7 @@
                             "md": 6,
                             "lg": 6,
                             "xl": 6,
-                            "hidden": "data.type !== 'observe'"
+                            "hidden": "data.type !== 'custom' && data.type !== 'observe'"
                         },
                         {
                             "type": "objectId",
@@ -606,7 +606,7 @@
                             "lg": 6,
                             "xl": 6,
                             "newLine": true,
-                            "hidden": "data.type !== 'custom' && (data.type !== 'observe' || data.powerMode === 'split')",
+                            "hidden": "(data.type !== 'custom' && data.type !== 'observe') || data.powerMode === 'split'",
                             "tooltip": "tip_powerId"
                         },
                         {
@@ -620,7 +620,7 @@
                             "md": 4,
                             "lg": 2,
                             "xl": 2,
-                            "hidden": "data.type !== 'custom' && (data.type !== 'observe' || data.powerMode === 'split')"
+                            "hidden": "(data.type !== 'custom' && data.type !== 'observe') || data.powerMode === 'split'"
                         },
                         {
                             "type": "objectId",
@@ -634,7 +634,7 @@
                             "md": 8,
                             "lg": 6,
                             "xl": 6,
-                            "hidden": "data.type !== 'observe' || data.powerMode !== 'split'"
+                            "hidden": "(data.type !== 'custom' && data.type !== 'observe') || data.powerMode !== 'split'"
                         },
                         {
                             "type": "objectId",
@@ -648,7 +648,7 @@
                             "md": 8,
                             "lg": 6,
                             "xl": 6,
-                            "hidden": "data.type !== 'observe' || data.powerMode !== 'split'"
+                            "hidden": "(data.type !== 'custom' && data.type !== 'observe') || data.powerMode !== 'split'"
                         },
                         {
                             "type": "checkbox",
@@ -1019,7 +1019,7 @@
                             "command": "testCharge",
                             "label": "button_testCharge",
                             "tooltip": "tooltip_test",
-                            "jsonData": "{\"type\":\"${data.type}\",\"device\":\"${data.device}\",\"setpointMode\":\"${data.setpointMode}\",\"setpointId\":\"${data.setpointId}\",\"setpointInvert\":\"${data.setpointInvert}\",\"chargeId\":\"${data.chargeId}\",\"dischargeId\":\"${data.dischargeId}\",\"powerId\":\"${data.powerId}\",\"powerInvert\":\"${data.powerInvert}\",\"setpointUnit\":\"${data.setpointUnit}\",\"setpointRefW\":\"${data.setpointRefW}\"}",
+                            "jsonData": "{\"type\":\"${data.type}\",\"device\":\"${data.device}\",\"setpointMode\":\"${data.setpointMode}\",\"setpointId\":\"${data.setpointId}\",\"setpointInvert\":\"${data.setpointInvert}\",\"chargeId\":\"${data.chargeId}\",\"dischargeId\":\"${data.dischargeId}\",\"powerId\":\"${data.powerId}\",\"powerInvert\":\"${data.powerInvert}\",\"powerMode\":\"${data.powerMode}\",\"powerChargeId\":\"${data.powerChargeId}\",\"powerDischargeId\":\"${data.powerDischargeId}\",\"setpointUnit\":\"${data.setpointUnit}\",\"setpointRefW\":\"${data.setpointRefW}\"}",
                             "variant": "outlined",
                             "showProcess": true,
                             "timeout": 60000,
@@ -1047,7 +1047,7 @@
                             "command": "testDischarge",
                             "label": "button_testDischarge",
                             "tooltip": "tooltip_test",
-                            "jsonData": "{\"type\":\"${data.type}\",\"device\":\"${data.device}\",\"setpointMode\":\"${data.setpointMode}\",\"setpointId\":\"${data.setpointId}\",\"setpointInvert\":\"${data.setpointInvert}\",\"chargeId\":\"${data.chargeId}\",\"dischargeId\":\"${data.dischargeId}\",\"powerId\":\"${data.powerId}\",\"powerInvert\":\"${data.powerInvert}\",\"setpointUnit\":\"${data.setpointUnit}\",\"setpointRefW\":\"${data.setpointRefW}\"}",
+                            "jsonData": "{\"type\":\"${data.type}\",\"device\":\"${data.device}\",\"setpointMode\":\"${data.setpointMode}\",\"setpointId\":\"${data.setpointId}\",\"setpointInvert\":\"${data.setpointInvert}\",\"chargeId\":\"${data.chargeId}\",\"dischargeId\":\"${data.dischargeId}\",\"powerId\":\"${data.powerId}\",\"powerInvert\":\"${data.powerInvert}\",\"powerMode\":\"${data.powerMode}\",\"powerChargeId\":\"${data.powerChargeId}\",\"powerDischargeId\":\"${data.powerDischargeId}\",\"setpointUnit\":\"${data.setpointUnit}\",\"setpointRefW\":\"${data.setpointRefW}\"}",
                             "variant": "outlined",
                             "showProcess": true,
                             "timeout": 60000,

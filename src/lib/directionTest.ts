@@ -13,6 +13,10 @@ export interface DirectionTestConfig {
     dischargeId: string;
     powerId: string;
     powerInvert: boolean;
+    /** Measured power as two states (charge / discharge) instead of one signed state. */
+    powerMode?: 'signed' | 'split';
+    powerChargeId?: string;
+    powerDischargeId?: string;
     /** "percent": the setpoint is written in % of setpointRefW. */
     setpointUnit?: 'W' | 'percent';
     setpointRefW?: number;

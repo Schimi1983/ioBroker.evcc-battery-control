@@ -19,6 +19,8 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var config_exports = {};
 __export(config_exports, {
   asBatteryType: () => asBatteryType,
+  measuredPowerIds: () => measuredPowerIds,
+  measuredPowerW: () => measuredPowerW,
   migrateBatteries: () => migrateBatteries,
   normPriority: () => normPriority,
   splitBatteries: () => splitBatteries
@@ -90,7 +92,7 @@ function migrateBatteries(zendure, generic) {
   return [...fromZendure, ...fromGeneric];
 }
 function splitBatteries(list) {
-  var _a, _b, _c, _d, _e, _f;
+  var _a, _b, _c, _d, _e, _f, _g, _h;
   const zendure = [];
   const generic = [];
   const observed = [];
@@ -127,9 +129,23 @@ function splitBatteries(list) {
         priority: normPriority(b.priority)
       });
     } else {
-      const { device, ip: _ip, type: _type, ...rest } = b;
+      const {
+        device,
+        ip: _ip,
+        type: _type,
+        powerMode: _powerMode,
+        powerChargeId: _powerChargeId,
+        powerDischargeId: _powerDischargeId,
+        ...rest
+      } = b;
+      const split = type === "custom" && b.powerMode === "split" ? {
+        powerMode: "split",
+        powerChargeId: ((_g = b.powerChargeId) != null ? _g : "").trim(),
+        powerDischargeId: ((_h = b.powerDischargeId) != null ? _h : "").trim()
+      } : {};
       generic.push({
         ...rest,
+        ...split,
         enabled: b.enabled !== false,
         preset: type === "custom" ? "" : type,
         presetDevice: type === "custom" ? "" : (device != null ? device : "").trim()
@@ -138,9 +154,28 @@ function splitBatteries(list) {
   }
   return { zendure, generic, observed };
 }
+function measuredPowerIds(c) {
+  if (c.powerMode === "split") {
+    return c.powerChargeId && c.powerDischargeId ? [c.powerChargeId, c.powerDischargeId] : [];
+  }
+  return c.powerId ? [c.powerId] : [];
+}
+function measuredPowerW(c, read) {
+  const ids = measuredPowerIds(c);
+  if (!ids.length) {
+    return NaN;
+  }
+  if (c.powerMode === "split") {
+    return Math.abs(read(ids[0])) - Math.abs(read(ids[1]));
+  }
+  const v = read(ids[0]);
+  return c.powerInvert ? -v : v;
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   asBatteryType,
+  measuredPowerIds,
+  measuredPowerW,
   migrateBatteries,
   normPriority,
   splitBatteries
