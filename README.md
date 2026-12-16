@@ -276,7 +276,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.10.1 (2026-12-16)
 
 - (Schimi1983) Several batteries: a battery already set to the needed direction (charging/discharging) only goes first while its state of charge is close to the others (10 %) - before, one battery could discharge down to its minimum while the other stayed full all evening.
 
@@ -297,11 +297,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 
 - (Schimi1983) Fixed: the formula of a modbus register was still not found - the instance settings store its address as `_address` (with aliases the address of the state differs, then the register name is used).
 - (Schimi1983) Removed the states `status.deadband` and `status.interval` again: `status.tuning` already shows both values, fewer states keep the object tree clear.
-
-### 0.9.1 (2026-12-15)
-
-- (Schimi1983) Fixed: the state of charge of a Fronius/SunSpec battery was scaled a second time when the modbus adapter already scales it with a formula (the formula is kept in the modbus instance settings, not in the state object): 100 % became 1 %.
-- (Schimi1983) Values are written in the type of the target state (e.g. 0 as number to Zendure's `inputLimit.set`), so js-controller no longer warns about a wrong type.
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
