@@ -100,16 +100,18 @@ class Distributor {
     };
     const wanted = charging ? "charge" : "discharge";
     const ordered = this.sortBySoc(status, charging).filter((i) => possible(i) > 0);
-    const candidates = [
-      ...ordered.filter((i) => {
+    const socOf = (i) => {
+      var _a, _b;
+      return i === void 0 ? 0 : (_b = (_a = status[i]) == null ? void 0 : _a.soc) != null ? _b : 0;
+    };
+    const best = socOf(ordered[0]);
+    const preferred = ordered.filter(
+      (i) => {
         var _a;
-        return ((_a = status[i]) == null ? void 0 : _a.direction) === wanted;
-      }),
-      ...ordered.filter((i) => {
-        var _a;
-        return ((_a = status[i]) == null ? void 0 : _a.direction) !== wanted;
-      })
-    ];
+        return ((_a = status[i]) == null ? void 0 : _a.direction) === wanted && Math.abs(best - socOf(i)) <= this.params.directionSocWindow;
+      }
+    );
+    const candidates = [...preferred, ...ordered.filter((i) => !preferred.includes(i))];
     if (!candidates.length) {
       this.active = 0;
       return target;

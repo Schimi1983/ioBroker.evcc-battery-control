@@ -276,6 +276,10 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) Several batteries: a battery already set to the needed direction (charging/discharging) only goes first while its state of charge is close to the others (10 %) - before, one battery could discharge down to its minimum while the other stayed full all evening.
+
 ### 0.10.0 (2026-12-16)
 
 - (Schimi1983) Own data points ("Other"): the measured power can also come as two data points, one for charging and one for discharging (like for observed batteries).

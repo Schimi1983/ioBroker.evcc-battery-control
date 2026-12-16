@@ -50,8 +50,19 @@ describe('Distributor', () => {
     });
 
     it('prefers a device that is already in the needed direction', () => {
-        const r = new Distributor(DEFAULT_PARAMS).distribute(-500, [dev(40, 'discharge'), dev(80, 'charge')]);
+        const r = new Distributor(DEFAULT_PARAMS).distribute(-500, [dev(72, 'discharge'), dev(80, 'charge')]);
         expect(r).to.deep.equal([-500, 0]);
+    });
+
+    it('switches the fuller device to discharging when the SoC gap gets large', () => {
+        // 16.12.: HWR (discharge direction) went down to its minimum while the Garage stayed at 60 % in charge direction.
+        const r = new Distributor(DEFAULT_PARAMS).distribute(-500, [dev(47, 'discharge'), dev(60, 'charge')]);
+        expect(r).to.deep.equal([0, -500]);
+    });
+
+    it('switches the emptier device to charging when the SoC gap gets large', () => {
+        const r = new Distributor(DEFAULT_PARAMS).distribute(500, [dev(70, 'charge'), dev(40, 'discharge')]);
+        expect(r).to.deep.equal([0, 500]);
     });
 
     it('skips full devices when charging', () => {

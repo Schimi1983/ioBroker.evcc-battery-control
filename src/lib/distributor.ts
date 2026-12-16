@@ -89,13 +89,17 @@ export class Distributor {
         };
         // A device already set to the needed direction gets the power before one that would have to switch first
         // (SoC order stays within both groups). With two devices one can stay in charge and one in discharge
-        // direction and serve small direction changes without a relay switch.
+        // direction and serve small direction changes without a relay switch. Only while its SoC is close to the
+        // best one: otherwise e.g. one battery would discharge until empty while the other stays full in charge
+        // direction all evening (seen 16.12.: 60 % idle, the other down to its minimum).
         const wanted = charging ? 'charge' : 'discharge';
         const ordered = this.sortBySoc(status, charging).filter(i => possible(i) > 0);
-        const candidates = [
-            ...ordered.filter(i => status[i]?.direction === wanted),
-            ...ordered.filter(i => status[i]?.direction !== wanted),
-        ];
+        const socOf = (i: number | undefined): number => (i === undefined ? 0 : (status[i]?.soc ?? 0));
+        const best = socOf(ordered[0]);
+        const preferred = ordered.filter(
+            i => status[i]?.direction === wanted && Math.abs(best - socOf(i)) <= this.params.directionSocWindow,
+        );
+        const candidates = [...preferred, ...ordered.filter(i => !preferred.includes(i))];
         if (!candidates.length) {
             this.active = 0;
             return target;

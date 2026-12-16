@@ -50,6 +50,7 @@ const DEFAULT_PARAMS = {
   stageOn: 0.8,
   stageOff: 0.5,
   socOrderHysteresis: 5,
+  directionSocWindow: 10,
   deviceSilentMs: 10 * 60 * 1e3,
   feedbackMs: 30 * 1e3,
   writeThresholdW: 25,

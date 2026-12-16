@@ -46,6 +46,11 @@ export interface ControlParams {
     stageOff: number;
     /** Re-order the devices by SoC only from this difference on [%-points]. */
     socOrderHysteresis: number;
+    /**
+     * A device already in the needed direction goes first only while its SoC is at most this far behind the best
+     * one [%-points]; beyond that the SoC order wins and the other device switches its direction.
+     */
+    directionSocWindow: number;
     /** A device counts as failed if it reports no value at all for this long while under load. */
     deviceSilentMs: number;
     /** Actor watchdog: if the feedback differs from the command for this long, the command is sent again. */
@@ -94,6 +99,7 @@ export const DEFAULT_PARAMS: ControlParams = {
     stageOn: 0.8,
     stageOff: 0.5,
     socOrderHysteresis: 5,
+    directionSocWindow: 10,
     deviceSilentMs: 10 * 60 * 1000,
     feedbackMs: 30 * 1000,
     writeThresholdW: 25,
