@@ -2188,13 +2188,13 @@ class BatteryControl extends utils.Adapter {
       type = obj ? (_b = (_a = obj.common) == null ? void 0 : _a.type) != null ? _b : "mixed" : "missing";
       this.foreignObjectKnown.set(id, type);
     }
-    const m = type === "missing" ? null : /^(mqtt\.\d+)\.(.+)$/.exec(id);
-    if (!(m == null ? void 0 : m[1]) || !m[2]) {
+    const target = (0, import_stateCache.mqttPublishTarget)(id, type);
+    if (!target) {
       await this.setForeignStateAsync(id, (0, import_stateCache.asStateType)(val, type), false);
       return;
     }
-    this.sendTo(m[1], "sendMessage2Client", {
-      topic: m[2].replace(/\./g, "/"),
+    this.sendTo(target.instance, "sendMessage2Client", {
+      topic: target.topic,
       message: String(val),
       retain: false
     });

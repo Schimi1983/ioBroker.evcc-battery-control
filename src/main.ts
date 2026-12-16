@@ -63,7 +63,7 @@ import {
 } from './lib/drivers/zendureControls';
 import { DEFAULT_STEPS, iotTopics, type PowerSteps, reportStateId, ZendureIotDriver } from './lib/drivers/zendureIot';
 import { type ControlParams, DEFAULT_PARAMS, SWITCH_THRESHOLD_MAX_W, SWITCH_THRESHOLD_MIN_W } from './lib/params';
-import { asStateType, type ControlIo, type ControlLog, StateCache } from './lib/stateCache';
+import { asStateType, type ControlIo, type ControlLog, mqttPublishTarget, StateCache } from './lib/stateCache';
 
 /** Object name, plain or translated. */
 type Name = ioBroker.StringOrTranslated;
@@ -2319,13 +2319,13 @@ class BatteryControl extends utils.Adapter {
             type = obj ? ((obj.common as { type?: ioBroker.CommonType } | undefined)?.type ?? 'mixed') : 'missing';
             this.foreignObjectKnown.set(id, type);
         }
-        const m = type === 'missing' ? null : /^(mqtt\.\d+)\.(.+)$/.exec(id);
-        if (!m?.[1] || !m[2]) {
+        const target = mqttPublishTarget(id, type);
+        if (!target) {
             await this.setForeignStateAsync(id, asStateType(val, type), false);
             return;
         }
-        this.sendTo(m[1], 'sendMessage2Client', {
-            topic: m[2].replace(/\./g, '/'),
+        this.sendTo(target.instance, 'sendMessage2Client', {
+            topic: target.topic,
             message: String(val),
             retain: false,
         });

@@ -200,3 +200,19 @@ export function asStateType(val: ioBroker.StateValue, type: string): ioBroker.St
     }
     return val;
 }
+
+/**
+ * Decides how a command for a foreign state goes out: if the object of an MQTT adapter state is missing, the MQTT
+ * adapter would not publish a written value, so the value is sent as MQTT message with the topic taken from the id.
+ *
+ * @param id full state id
+ * @param type common.type of the target object, or 'missing' if the object does not exist
+ * @returns MQTT instance and topic for sendMessage2Client, or null to write the state normally
+ */
+export function mqttPublishTarget(id: string, type: string): { instance: string; topic: string } | null {
+    if (type !== 'missing') {
+        return null;
+    }
+    const m = /^(mqtt\.\d+)\.(.+)$/.exec(id);
+    return m?.[1] && m[2] ? { instance: m[1], topic: m[2].replace(/\./g, '/') } : null;
+}

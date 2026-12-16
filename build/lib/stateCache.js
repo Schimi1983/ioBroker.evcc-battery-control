@@ -19,7 +19,8 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var stateCache_exports = {};
 __export(stateCache_exports, {
   StateCache: () => StateCache,
-  asStateType: () => asStateType
+  asStateType: () => asStateType,
+  mqttPublishTarget: () => mqttPublishTarget
 });
 module.exports = __toCommonJS(stateCache_exports);
 const MAX_QUEUE = 50;
@@ -160,9 +161,17 @@ function asStateType(val, type) {
   }
   return val;
 }
+function mqttPublishTarget(id, type) {
+  if (type !== "missing") {
+    return null;
+  }
+  const m = /^(mqtt\.\d+)\.(.+)$/.exec(id);
+  return (m == null ? void 0 : m[1]) && m[2] ? { instance: m[1], topic: m[2].replace(/\./g, "/") } : null;
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   StateCache,
-  asStateType
+  asStateType,
+  mqttPublishTarget
 });
 //# sourceMappingURL=stateCache.js.map
