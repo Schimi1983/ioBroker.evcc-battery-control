@@ -276,7 +276,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.10.0 (2026-12-16)
 
 - (Schimi1983) Own data points ("Other"): the measured power can also come as two data points, one for charging and one for discharging (like for observed batteries).
 
@@ -298,14 +298,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 
 - (Schimi1983) Fixed: the state of charge of a Fronius/SunSpec battery was scaled a second time when the modbus adapter already scales it with a formula (the formula is kept in the modbus instance settings, not in the state object): 100 % became 1 %.
 - (Schimi1983) Values are written in the type of the target state (e.g. 0 as number to Zendure's `inputLimit.set`), so js-controller no longer warns about a wrong type.
-
-### 0.9.0 (2026-12-15)
-
-- (Schimi1983) Settings: button "Start self test" in every battery entry, so the self test no longer needs the object tree. Clearer help for the IP address of Zendure devices.
-- (Schimi1983) Fixed: a second self test requested while one was running (or within the same cycle) was dropped. Self tests are queued now and run one after the other.
-- (Schimi1983) Zendure: the control keeps one step above the smallest power measured by the self test (e.g. 40 W at 30 W) - a SolarFlow 3000 Mix starts discharging at 30 W from 0 W, but stops at 30 W when the power is lowered from above.
-- (Schimi1983) The self test also measures how restless the grid meter is and how often it reports. With "Tune automatically" the dead band (15–50 W, also at least half the smallest battery power) and the control cycle (1–5 s) follow these values; `status.tuning`, `status.deadband` and `status.interval` show what is used.
-- (Schimi1983) German manual brought up to date (battery that regulates itself, Zendure energy counters, self test, evcc hints).
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 

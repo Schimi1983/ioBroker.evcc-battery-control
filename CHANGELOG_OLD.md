@@ -20,6 +20,14 @@
 ### 0.0.1 (2026-12-01)
 
 - (Schimi1983) initial release
+## 0.9.0 (2026-12-15)
+
+- (Schimi1983) Settings: button "Start self test" in every battery entry, so the self test no longer needs the object tree. Clearer help for the IP address of Zendure devices.
+- (Schimi1983) Fixed: a second self test requested while one was running (or within the same cycle) was dropped. Self tests are queued now and run one after the other.
+- (Schimi1983) Zendure: the control keeps one step above the smallest power measured by the self test (e.g. 40 W at 30 W) - a SolarFlow 3000 Mix starts discharging at 30 W from 0 W, but stops at 30 W when the power is lowered from above.
+- (Schimi1983) The self test also measures how restless the grid meter is and how often it reports. With "Tune automatically" the dead band (15–50 W, also at least half the smallest battery power) and the control cycle (1–5 s) follow these values; `status.tuning`, `status.deadband` and `status.interval` show what is used.
+- (Schimi1983) German manual brought up to date (battery that regulates itself, Zendure energy counters, self test, evcc hints).
+
 ## 0.8.0 (2026-12-15)
 
 - (Schimi1983) Zendure via the app's MQTT connection: powers below the smallest power the device delivers are sent as 0 or as that power, whichever is nearer. Below it some devices simply stay at 0 W (measured: SolarFlow 3000 Mix charges from 30 W and discharges from 40 W, SolarFlow 2400 AC does 10 W).
