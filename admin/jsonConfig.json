@@ -249,22 +249,7 @@
                             "sm": 12,
                             "md": 12,
                             "lg": 12,
-                            "xl": 12,
-                            "hidden": "data.type === 'observe'"
-                        },
-                        {
-                            "type": "checkbox",
-                            "attr": "enabled",
-                            "label": "label_observeEnabled",
-                            "help": "help_observeEnabled",
-                            "default": true,
-                            "newLine": true,
-                            "xs": 12,
-                            "sm": 12,
-                            "md": 12,
-                            "lg": 12,
-                            "xl": 12,
-                            "hidden": "data.type !== 'observe'"
+                            "xl": 12
                         },
                         {
                             "type": "text",
@@ -497,7 +482,7 @@
                             "type": "objectId",
                             "attr": "socId",
                             "label": "col_socId",
-                            "help": "tip_socId",
+                            "help": "help_socId",
                             "default": "",
                             "xs": 12,
                             "sm": 12,
@@ -505,21 +490,7 @@
                             "lg": 6,
                             "xl": 6,
                             "newLine": true,
-                            "hidden": "data.type !== 'custom'"
-                        },
-                        {
-                            "type": "objectId",
-                            "attr": "socId",
-                            "label": "col_socId",
-                            "help": "help_observeSocId",
-                            "default": "",
-                            "xs": 12,
-                            "sm": 12,
-                            "md": 8,
-                            "lg": 6,
-                            "xl": 6,
-                            "newLine": true,
-                            "hidden": "data.type !== 'observe'"
+                            "hidden": "data.type !== 'custom' && data.type !== 'observe'"
                         },
                         {
                             "type": "select",
@@ -635,23 +606,8 @@
                             "lg": 6,
                             "xl": 6,
                             "newLine": true,
-                            "hidden": "data.type !== 'custom'",
+                            "hidden": "data.type !== 'custom' && (data.type !== 'observe' || data.powerMode === 'split')",
                             "tooltip": "tip_powerId"
-                        },
-                        {
-                            "type": "objectId",
-                            "attr": "powerId",
-                            "label": "col_observePowerId",
-                            "help": "help_powerId",
-                            "default": "",
-                            "xs": 12,
-                            "sm": 8,
-                            "md": 8,
-                            "lg": 6,
-                            "xl": 6,
-                            "newLine": true,
-                            "hidden": "data.type !== 'observe' || data.powerMode === 'split'",
-                            "tooltip": "tip_observePowerId"
                         },
                         {
                             "type": "checkbox",

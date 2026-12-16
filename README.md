@@ -55,7 +55,7 @@ One entry per battery – create it with **+**:
    With a device from a list, data points, sign and units are filled in for you. The adapter templates are marked *untested* until a user with the device has confirmed them.
 3. **Power and capacity:** maximum charge/discharge power (Zendure: 0 = what the device can do), **capacity** (usable, e.g. `8.04` kWh – comma or point), and for all except Zendure **min./max. charge** in %.
 4. **Priority** (only with several batteries): batteries with *first* take the power first, the next ones only get what is left – e.g. when the first one is full or empty. All the same = balanced by state of charge.
-5. **Control this battery:** untick to leave a battery alone (e.g. for maintenance) – the entry stays.
+5. **Include this battery:** untick to leave a battery out (e.g. for maintenance) – the entry stays.
 
 > Coming from 0.4.x? Your entries from the old tabs "Zendure" and "Other batteries" are moved to "Batteries" automatically at the first start – names and values stay the same.
 
@@ -275,6 +275,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 -->
 ### **WORK IN PROGRESS**
 
+- (Schimi1983) Fixed: the settings of a battery did not show the fields "state of charge", "measured power" and "include this battery" (each was defined twice, for normal and observed batteries) - a battery with own states could not be set up.
 - (Schimi1983) Zendure: warns at the start if the MQTT adapter has no state for a command topic (e.g. `acMode/set`) and names the topics to enter under "Create topics at start" - without it a device stayed in "Input mode".
 
 ### 0.9.2 (2026-12-15)

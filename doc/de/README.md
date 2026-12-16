@@ -44,7 +44,7 @@ Je Akku ein Eintrag – mit **+** anlegen:
    Bei einem Gerät aus einer Liste werden Datenpunkte, Vorzeichen und Einheiten automatisch eingetragen. Die Vorlagen für andere Adapter sind als *ungetestet* markiert, bis jemand mit dem Gerät sie bestätigt hat.
 3. **Leistung und Kapazität:** höchste Lade-/Entladeleistung (Zendure: 0 = was das Gerät kann), **Kapazität** (nutzbar, z. B. `8,04` kWh – Komma oder Punkt) und außer bei Zendure **Min./Max. Ladestand** in %.
 4. **Vorrang** (nur bei mehreren Akkus): Akkus mit *zuerst* bekommen die Leistung zuerst, die nächsten nur, was übrig bleibt – z. B. wenn der erste voll oder leer ist. Alle gleich = Ausgleich nach Ladestand.
-5. **Diesen Akku regeln:** Haken weg = der Adapter lässt den Akku in Ruhe (z. B. bei Wartung) – der Eintrag bleibt.
+5. **Diesen Akku einbeziehen:** Haken weg = der Adapter lässt den Akku außen vor (z. B. bei Wartung) – der Eintrag bleibt.
 
 > Du kommst von 0.4.x? Deine Einträge aus den alten Reitern „Zendure“ und „Andere Akkus“ landen beim ersten Start automatisch unter „Akkus“ – Namen und Werte bleiben gleich.
 
