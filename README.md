@@ -276,7 +276,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.11.0 (2026-12-17)
 
 - (Schimi1983) Battery that regulates itself: optional check whether its values are still updated ("Values outdated after", 0 = off) - if not, the other batteries go to 0 W until fresh values arrive.
 
@@ -296,11 +296,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 
 - (Schimi1983) Fixed: the settings of a battery did not show the fields "state of charge", "measured power" and "include this battery" (each was defined twice, for normal and observed batteries) - a battery with own states could not be set up.
 - (Schimi1983) Zendure: warns at the start if the MQTT adapter has no state for a command topic (e.g. `acMode/set`) and names the topics to enter under "Create topics at start" - without it a device stayed in "Input mode".
-
-### 0.9.2 (2026-12-15)
-
-- (Schimi1983) Fixed: the formula of a modbus register was still not found - the instance settings store its address as `_address` (with aliases the address of the state differs, then the register name is used).
-- (Schimi1983) Removed the states `status.deadband` and `status.interval` again: `status.tuning` already shows both values, fewer states keep the object tree clear.
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
