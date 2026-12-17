@@ -277,7 +277,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.12.0 (2026-12-17)
 
 - (Schimi1983) New device type "Marstek Venus via modbus adapter" (untested): the adapter enables the RS485 control and sets the force mode before the charge or discharge power, and gives the battery its own control back when the control is switched off.
 
@@ -296,11 +296,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 ### 0.9.4 (2026-12-16)
 
 - (Schimi1983) Fixed: a command to an MQTT state without object (e.g. Zendure `acMode/set` with the MQTT adapter as client) was written to the missing state instead of being published directly, so the device stayed in "Input mode" (since 0.9.1).
-
-### 0.9.3 (2026-12-16)
-
-- (Schimi1983) Fixed: the settings of a battery did not show the fields "state of charge", "measured power" and "include this battery" (each was defined twice, for normal and observed batteries) - a battery with own states could not be set up.
-- (Schimi1983) Zendure: warns at the start if the MQTT adapter has no state for a command topic (e.g. `acMode/set`) and names the topics to enter under "Create topics at start" - without it a device stayed in "Input mode".
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
