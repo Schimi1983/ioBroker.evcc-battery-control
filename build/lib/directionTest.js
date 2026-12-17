@@ -27,6 +27,9 @@ __export(directionTest_exports, {
   testWrites: () => testWrites
 });
 module.exports = __toCommonJS(directionTest_exports);
+function opt(id, value) {
+  return id && value !== void 0 && Number.isFinite(value) ? [[id, value]] : [];
+}
 function toDevice(cfg, w) {
   var _a;
   const ref = cfg.setpointUnit === "percent" && ((_a = cfg.setpointRefW) != null ? _a : 0) > 0 ? Number(cfg.setpointRefW) : 0;
@@ -37,23 +40,22 @@ const TEST_DURATION_MS = 3e4;
 const TEST_REACTION_W = 30;
 function testWrites(cfg, direction) {
   const w = direction === "charge" ? TEST_POWER_W : -TEST_POWER_W;
+  const before = [
+    ...opt(cfg.enableId, cfg.enableOn),
+    ...opt(cfg.modeId, direction === "charge" ? cfg.modeCharge : cfg.modeDischarge)
+  ];
   if (cfg.setpointMode === "signed") {
-    return [[cfg.setpointId, toDevice(cfg, cfg.setpointInvert ? -w : w)]];
+    return [...before, [cfg.setpointId, toDevice(cfg, cfg.setpointInvert ? -w : w)]];
   }
   const p = toDevice(cfg, TEST_POWER_W);
-  return direction === "charge" ? [
-    [cfg.dischargeId, 0],
-    [cfg.chargeId, p]
-  ] : [
-    [cfg.chargeId, 0],
-    [cfg.dischargeId, p]
-  ];
+  return direction === "charge" ? [[cfg.dischargeId, 0], ...before, [cfg.chargeId, p]] : [[cfg.chargeId, 0], ...before, [cfg.dischargeId, p]];
 }
 function stopWrites(cfg) {
-  return cfg.setpointMode === "signed" ? [[cfg.setpointId, 0]] : [
+  const zero = cfg.setpointMode === "signed" ? [[cfg.setpointId, 0]] : [
     [cfg.chargeId, 0],
     [cfg.dischargeId, 0]
   ];
+  return [...zero, ...opt(cfg.modeId, cfg.modeStop), ...opt(cfg.enableId, cfg.enableOff)];
 }
 function missingSetpoint(cfg) {
   if (cfg.setpointMode === "signed") {

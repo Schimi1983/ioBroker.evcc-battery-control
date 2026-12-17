@@ -27,7 +27,7 @@ Connects your home batteries with [evcc](https://evcc.io) and keeps the power at
 - A **grid meter** in ioBroker that shows the power at the house connection in watts: **positive = drawing from the grid, negative = feeding in** – e.g. a Shelly 3EM, a Tibber Pulse (local) or a reading head on the electricity meter (smartmeter adapter).
 - One or more **batteries whose power can be set in ioBroker**, for example:
     - **Zendure** (SolarFlow 2400 AC / AC+, 800 Pro, Hyper 2000 …) with Zendure's official local MQTT connection: switch it on in the Zendure app and let it point to an MQTT broker in ioBroker (e.g. the MQTT adapter as server). No cloud, no Zendure account. Zendure can change this interface with a firmware update. If the log reports missing command topics (e.g. `Zendure/select/<serial>/acMode/set`), enter them in the MQTT instance under "Create topics at start".
-    - a battery that **another adapter** already integrates: zendure-solarflow, victron-gx or Fronius GEN24 via the modbus adapter,
+    - a battery that **another adapter** already integrates: zendure-solarflow, victron-gx, Fronius GEN24 or Marstek Venus via the modbus adapter,
     - **any other battery** whose state of charge you can read and whose power you can set in ioBroker.
 - Optional: **evcc** connected to ioBroker via MQTT.
 
@@ -52,6 +52,7 @@ One entry per battery – create it with **+**:
    | Zendure via adapter **zendure-solarflow** | the device from the list; switch off that adapter's own automation for the device |
    | Victron GX via adapter **victron-gx** | the device from the list; ESS mode 3 (external control), "Modbus control" on in victron-gx; single-phase systems |
    | Fronius GEN24 via the **modbus** adapter | the device from the list; storage control enabled, Fronius GEN24 template of the modbus adapter, `StorCtl_Mod` = 3; evcc must not control this battery. The SunSpec scale factors (`…_SF` registers) are applied automatically if they are polled, so no factor needs to be entered in the modbus adapter |
+   | Marstek Venus via the **modbus** adapter (untested) | the device from the list. Connect the Marstek by LAN cable (Modbus TCP, port 502; not via WLAN, only one Modbus connection at a time). In the modbus adapter: registers 42000, 42010, 42020, 42021 (writable) and the state of charge – 34002 for generation 3 (Venus E 3.0), 32104 for Venus E / E Gen 2.0 / Venus C; optionally the power (30006 or 32202). They are found by their address. While the control runs, the adapter takes over the battery (RS485 control, force mode); when you switch the control off, the battery goes back to its own mode. evcc must not control this battery |
    | Other – choose data points yourself | the data points, see [Own data points](#own-data-points) |
    | Regulates itself - only observe | a battery that its own inverter already controls, e.g. Fronius GEN24 with BYD controlled by evcc; see [Battery that regulates itself](#battery-that-regulates-itself) |
 
@@ -276,6 +277,10 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) New device type "Marstek Venus via modbus adapter" (untested): the adapter enables the RS485 control and sets the force mode before the charge or discharge power, and gives the battery its own control back when the control is switched off.
+
 ### 0.11.0 (2026-12-17)
 
 - (Schimi1983) Battery that regulates itself: optional check whether its values are still updated ("Values outdated after", 0 = off) - if not, the other batteries go to 0 W until fresh values arrive.

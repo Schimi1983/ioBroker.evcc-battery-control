@@ -64,6 +64,12 @@ export interface BatteryDriver {
     zero(): void;
 
     /**
+     * Sets the device to 0 W and gives it back to its own control, if it has one (control switched off, adapter
+     * stops). Missing = zero().
+     */
+    release?(): void;
+
+    /**
      * @returns the commands that set the device to 0 W, for an external watchdog that takes over when the adapter
      *   (or ioBroker) stops. Every driver must provide them, so a new battery type is covered automatically.
      */

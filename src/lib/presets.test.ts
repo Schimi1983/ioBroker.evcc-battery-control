@@ -157,4 +157,63 @@ describe('modbus formulas', () => {
         expect(hasModbusFormula('modbus.0.holdingRegisters.40351_ChaState', obj, regs)).to.equal(false);
         expect(modbusFormulaRegisters(undefined)).to.deep.equal([]);
     });
+
+    it('lists Marstek devices by the address of the force mode register', () => {
+        expect(
+            presetChoices('marstek-modbus', {
+                'modbus.2.holdingRegisters.42010_My Battery Force Charge/Discharge Mode': null,
+                'modbus.2.holdingRegisters.420100_other': null,
+            }),
+        ).to.deep.equal([{ label: 'modbus.2.holdingRegisters (Marstek Venus)', value: 'modbus.2.holdingRegisters' }]);
+    });
+
+    it('fills the Marstek Venus gen 3: control, mode, split power, SoC in 0.1 %', () => {
+        const f = 'modbus.2.holdingRegisters';
+        const v: Values = {
+            [`${f}.42000_RS485`]: st(21947),
+            [`${f}.42010_Mode`]: st(0),
+            [`${f}.42020_Charge`]: st(0),
+            [`${f}.42021_Discharge`]: st(0),
+            [`${f}.34002_SOC`]: st(563),
+            [`${f}.30006_ACPower`]: st(0),
+        };
+        const r = resolvePreset('marstek-modbus', f, v);
+        expect(r.error).to.equal(undefined);
+        expect(r.warnings).to.deep.equal([]);
+        expect(r.settings).to.include({
+            setpointMode: 'split',
+            chargeId: `${f}.42020_Charge`,
+            dischargeId: `${f}.42021_Discharge`,
+            socId: `${f}.34002_SOC`,
+            socScale: 0.1,
+            powerId: `${f}.30006_ACPower`,
+            powerInvert: true,
+            modeId: `${f}.42010_Mode`,
+            modeCharge: 1,
+            modeDischarge: 2,
+            modeStop: 0,
+            enableId: `${f}.42000_RS485`,
+            enableOn: 21930,
+            enableOff: 21947,
+        });
+        // A factor entered in the modbus adapter already scales the SoC.
+        expect(resolvePreset('marstek-modbus', f, v, { [`${f}.34002_SOC`]: 0.1 }).settings?.socScale).to.equal(1);
+    });
+
+    it('fills the Marstek Venus gen 2 and warns about an invalid SoC', () => {
+        const f = 'modbus.2.holdingRegisters';
+        const base: Values = {
+            [`${f}.42000_RS485`]: st(0),
+            [`${f}.42010_Mode`]: st(0),
+            [`${f}.42020_Charge`]: st(0),
+            [`${f}.42021_Discharge`]: st(0),
+            [`${f}.32102_BatPower`]: st(-100),
+        };
+        const ok = resolvePreset('marstek-modbus', f, { ...base, [`${f}.32104_SOC`]: st(45) });
+        expect(ok.settings).to.include({ socScale: 1, powerId: `${f}.32102_BatPower`, powerInvert: false });
+        expect(ok.warnings).to.deep.equal([]);
+        const bad = resolvePreset('marstek-modbus', f, { ...base, [`${f}.32104_SOC`]: st(0) });
+        expect(bad.warnings[0]).to.include('34002');
+        expect(resolvePreset('marstek-modbus', f, base).error).to.include('34002 or 32104');
+    });
 });

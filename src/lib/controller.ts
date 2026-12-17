@@ -329,7 +329,9 @@ export class BatteryController {
                 const external = this.settings.enabled;
                 if (!this.wasDisabled) {
                     this.wasDisabled = true;
-                    this.drivers.forEach(d => d.zero());
+                    // Switched off by the user: devices with their own control get it back. An external watchdog
+                    // wants 0 W, so the devices stay under control there.
+                    this.drivers.forEach(d => (external || !d.release ? d.zero() : d.release()));
                     this.lastAppliedW = 0;
                     this.io.log.info(
                         external
@@ -1168,9 +1170,9 @@ export class BatteryController {
         }
     }
 
-    /** Sets all batteries to 0 W (the devices have no dead man's switch). */
+    /** Sets all batteries to 0 W (the devices have no dead man's switch) and gives back their own control. */
     public shutdown(): void {
-        this.drivers.forEach(d => d.zero());
+        this.drivers.forEach(d => (d.release ? d.release() : d.zero()));
         this.io.log.info('Control stopped. Batteries set to 0 W.');
     }
 }

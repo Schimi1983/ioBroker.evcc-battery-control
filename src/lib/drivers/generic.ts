@@ -11,6 +11,9 @@ const NO_MEASUREMENT_SWITCH_MS = 15_000;
 /** Split setpoints: how long a fresh 0 W of the unused direction waits for the confirmation (ack) [ms]. */
 const SPLIT_CONFIRM_MS = 5_000;
 
+/** Mode / control state: a value the device does not show yet is written again after this time [ms]. */
+const MODE_REWRITE_MS = 10_000;
+
 /**
  * Any battery whose power can be set via ioBroker states of another adapter, e.g. one setpoint
  * (+ charge / − discharge) or one state each for charge and discharge power. The device itself must follow the
@@ -38,6 +41,8 @@ export class GenericDriver implements BatteryDriver {
     private switchWarned = false;
     /** Split setpoints: since when the unused direction is commanded to 0 and not yet confirmed (0 = not waiting). */
     private splitWaitSince = 0;
+    /** Last writes of the mode and control states: value and time [ms], see writeOnce. */
+    private readonly lastExtra = new Map<string, { value: number; ms: number }>();
 
     /** @inheritdoc */
     public readonly capacityWh: number;
@@ -118,7 +123,49 @@ export class GenericDriver implements BatteryDriver {
         } else {
             ids.push(this.cfg.chargeId, this.cfg.dischargeId);
         }
+        ids.push(this.cfg.modeId ?? '', this.cfg.enableId ?? '');
         return ids.filter(id => !!id);
+    }
+
+    /**
+     * Writes a mode or control state unless it already shows the value; a value the device does not show yet is
+     * written again only after MODE_REWRITE_MS (polled adapters show it only after their next read).
+     *
+     * @param id state id (nothing happens if empty)
+     * @param value value to set
+     * @param force write even if the state shows the value
+     */
+    private writeOnce(id: string | undefined, value: number | undefined, force = false): void {
+        if (!id || value === undefined || !Number.isFinite(value)) {
+            return;
+        }
+        const now = Date.now();
+        const last = this.lastExtra.get(id);
+        const shown = this.io.cache.num(id, NaN) === value;
+        if (!force && (shown || (last?.value === value && now - last.ms < MODE_REWRITE_MS))) {
+            return;
+        }
+        this.io.write(id, value);
+        this.lastExtra.set(id, { value, ms: now });
+    }
+
+    /**
+     * Devices with a mode state (e.g. Marstek): takes over the control and sets the mode before the power. The
+     * control is also taken at 0 W, otherwise the device would keep running its own control next to this one.
+     *
+     * @param w power that follows [W] (+ charge / − discharge / 0)
+     * @param force write even if the states show the values
+     * @param takeOver false: only the mode (the control is given back right after)
+     */
+    private prepare(w: number, force = false, takeOver = true): void {
+        if (takeOver) {
+            this.writeOnce(this.cfg.enableId, this.cfg.enableOn, force);
+        }
+        this.writeOnce(
+            this.cfg.modeId,
+            w > 0 ? this.cfg.modeCharge : w < 0 ? this.cfg.modeDischarge : this.cfg.modeStop,
+            force,
+        );
     }
 
     /** @inheritdoc */
@@ -326,6 +373,7 @@ export class GenericDriver implements BatteryDriver {
         if (this.signed) {
             const raw = this.read(this.cfg.setpointId);
             const current = Number.isFinite(raw) ? (this.cfg.setpointInvert ? -raw : raw) : NaN;
+            this.prepare(w);
             if (needsWrite(current, w)) {
                 this.write(this.cfg.setpointId, this.cfg.setpointInvert ? -w : w);
                 this.appliedW = w;
@@ -379,12 +427,14 @@ export class GenericDriver implements BatteryDriver {
             if (needsWrite(curDischarge, 0)) {
                 this.write(this.cfg.dischargeId, 0);
             }
+            this.prepare(0);
             this.appliedW = 0;
             return { blocked: false, appliedW: 0 };
         }
         const id = charge > 0 ? this.cfg.chargeId : this.cfg.dischargeId;
         const current = charge > 0 ? curCharge : curDischarge;
         const wanted = charge > 0 ? charge : discharge;
+        this.prepare(w);
         if (needsWrite(current, wanted)) {
             this.write(id, wanted);
             this.appliedW = w;
@@ -404,18 +454,38 @@ export class GenericDriver implements BatteryDriver {
     /** @inheritdoc */
     public failsafeCommands(): FailsafeCommand[] {
         const ids = this.signed ? [this.cfg.setpointId] : [this.cfg.chargeId, this.cfg.dischargeId];
-        return ids.filter(id => !!id).map(id => ({ stateId: id, value: this.toDevice(0) }));
+        const out: FailsafeCommand[] = ids.filter(id => !!id).map(id => ({ stateId: id, value: this.toDevice(0) }));
+        if (this.cfg.modeId && this.cfg.modeStop !== undefined) {
+            out.push({ stateId: this.cfg.modeId, value: this.cfg.modeStop });
+        }
+        return out;
     }
 
     /** @inheritdoc */
     public zero(): void {
+        this.zeroAll(true);
+    }
+
+    /**
+     * @param takeOver true: the device stays under this control (at 0 W), false: it is given back right after
+     */
+    private zeroAll(takeOver: boolean): void {
         if (this.signed) {
             this.write(this.cfg.setpointId, 0);
         } else {
             this.write(this.cfg.chargeId, 0);
             this.write(this.cfg.dischargeId, 0);
         }
+        this.prepare(0, true, takeOver);
         this.appliedW = 0;
+    }
+
+    /** @inheritdoc */
+    public release(): void {
+        this.zeroAll(false);
+        if (this.cfg.enableId && this.cfg.enableOff !== undefined) {
+            this.writeOnce(this.cfg.enableId, this.cfg.enableOff, true);
+        }
     }
 
     /** @inheritdoc */

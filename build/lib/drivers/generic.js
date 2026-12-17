@@ -25,6 +25,7 @@ var import_capacity = require("../capacity");
 var import_config = require("../config");
 const NO_MEASUREMENT_SWITCH_MS = 15e3;
 const SPLIT_CONFIRM_MS = 5e3;
+const MODE_REWRITE_MS = 1e4;
 class GenericDriver {
   /**
    * @param cfg device configuration
@@ -59,6 +60,8 @@ class GenericDriver {
   switchWarned = false;
   /** Split setpoints: since when the unused direction is commanded to 0 and not yet confirmed (0 = not waiting). */
   splitWaitSince = 0;
+  /** Last writes of the mode and control states: value and time [ms], see writeOnce. */
+  lastExtra = /* @__PURE__ */ new Map();
   /** @inheritdoc */
   capacityWh;
   /** Power that corresponds to 100 % when the setpoint is a percentage, 0 when it is in watts. */
@@ -106,13 +109,54 @@ class GenericDriver {
   }
   /** @inheritdoc */
   stateIds() {
+    var _a, _b;
     const ids = [this.cfg.socId, ...(0, import_config.measuredPowerIds)(this.cfg)];
     if (this.signed) {
       ids.push(this.cfg.setpointId);
     } else {
       ids.push(this.cfg.chargeId, this.cfg.dischargeId);
     }
+    ids.push((_a = this.cfg.modeId) != null ? _a : "", (_b = this.cfg.enableId) != null ? _b : "");
     return ids.filter((id) => !!id);
+  }
+  /**
+   * Writes a mode or control state unless it already shows the value; a value the device does not show yet is
+   * written again only after MODE_REWRITE_MS (polled adapters show it only after their next read).
+   *
+   * @param id state id (nothing happens if empty)
+   * @param value value to set
+   * @param force write even if the state shows the value
+   */
+  writeOnce(id, value, force = false) {
+    if (!id || value === void 0 || !Number.isFinite(value)) {
+      return;
+    }
+    const now = Date.now();
+    const last = this.lastExtra.get(id);
+    const shown = this.io.cache.num(id, NaN) === value;
+    if (!force && (shown || (last == null ? void 0 : last.value) === value && now - last.ms < MODE_REWRITE_MS)) {
+      return;
+    }
+    this.io.write(id, value);
+    this.lastExtra.set(id, { value, ms: now });
+  }
+  /**
+   * Devices with a mode state (e.g. Marstek): takes over the control and sets the mode before the power. The
+   * control is also taken at 0 W, otherwise the device would keep running its own control next to this one.
+   *
+   * @param w power that follows [W] (+ charge / − discharge / 0)
+   * @param force write even if the states show the values
+   * @param takeOver false: only the mode (the control is given back right after)
+   */
+  prepare(w, force = false, takeOver = true) {
+    if (takeOver) {
+      this.writeOnce(this.cfg.enableId, this.cfg.enableOn, force);
+    }
+    this.writeOnce(
+      this.cfg.modeId,
+      w > 0 ? this.cfg.modeCharge : w < 0 ? this.cfg.modeDischarge : this.cfg.modeStop,
+      force
+    );
   }
   /** @inheritdoc */
   refresh() {
@@ -282,6 +326,7 @@ class GenericDriver {
     if (this.signed) {
       const raw = this.read(this.cfg.setpointId);
       const current2 = Number.isFinite(raw) ? this.cfg.setpointInvert ? -raw : raw : NaN;
+      this.prepare(w);
       if (needsWrite(current2, w)) {
         this.write(this.cfg.setpointId, this.cfg.setpointInvert ? -w : w);
         this.appliedW = w;
@@ -327,12 +372,14 @@ class GenericDriver {
       if (needsWrite(curDischarge, 0)) {
         this.write(this.cfg.dischargeId, 0);
       }
+      this.prepare(0);
       this.appliedW = 0;
       return { blocked: false, appliedW: 0 };
     }
     const id = charge > 0 ? this.cfg.chargeId : this.cfg.dischargeId;
     const current = charge > 0 ? curCharge : curDischarge;
     const wanted = charge > 0 ? charge : discharge;
+    this.prepare(w);
     if (needsWrite(current, wanted)) {
       this.write(id, wanted);
       this.appliedW = w;
@@ -350,17 +397,35 @@ class GenericDriver {
   /** @inheritdoc */
   failsafeCommands() {
     const ids = this.signed ? [this.cfg.setpointId] : [this.cfg.chargeId, this.cfg.dischargeId];
-    return ids.filter((id) => !!id).map((id) => ({ stateId: id, value: this.toDevice(0) }));
+    const out = ids.filter((id) => !!id).map((id) => ({ stateId: id, value: this.toDevice(0) }));
+    if (this.cfg.modeId && this.cfg.modeStop !== void 0) {
+      out.push({ stateId: this.cfg.modeId, value: this.cfg.modeStop });
+    }
+    return out;
   }
   /** @inheritdoc */
   zero() {
+    this.zeroAll(true);
+  }
+  /**
+   * @param takeOver true: the device stays under this control (at 0 W), false: it is given back right after
+   */
+  zeroAll(takeOver) {
     if (this.signed) {
       this.write(this.cfg.setpointId, 0);
     } else {
       this.write(this.cfg.chargeId, 0);
       this.write(this.cfg.dischargeId, 0);
     }
+    this.prepare(0, true, takeOver);
     this.appliedW = 0;
+  }
+  /** @inheritdoc */
+  release() {
+    this.zeroAll(false);
+    if (this.cfg.enableId && this.cfg.enableOff !== void 0) {
+      this.writeOnce(this.cfg.enableId, this.cfg.enableOff, true);
+    }
   }
   /** @inheritdoc */
   debugText() {

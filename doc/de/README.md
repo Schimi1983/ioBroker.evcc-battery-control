@@ -16,7 +16,7 @@ Verbindet deine Hausakkus mit [evcc](https://evcc.io) und hält die Leistung an 
 - Einen **Netzzähler** in ioBroker, der die Leistung am Hausanschluss in Watt zeigt: **positiv = Bezug, negativ = Einspeisung** – z. B. ein Shelly 3EM, ein Tibber Pulse (lokal) oder ein Lesekopf am Stromzähler (Smartmeter-Adapter).
 - Einen oder mehrere **Akkus, deren Leistung sich in ioBroker einstellen lässt**, zum Beispiel:
     - **Zendure** (SolarFlow 2400 AC / AC+, 800 Pro, Hyper 2000 …) mit dem offiziellen lokalen MQTT von Zendure: in der Zendure-App einschalten und auf einen MQTT-Broker in ioBroker zeigen lassen (z. B. den MQTT-Adapter als Server). Keine Cloud, kein Zendure-Konto. Zendure kann diese Schnittstelle mit einem Firmware-Update ändern. Meldet das Log fehlende Befehls-Topics (z. B. `Zendure/select/<Seriennummer>/acMode/set`), trage sie in der MQTT-Instanz unter „Topics beim Start anlegen“ ein.
-    - einen Akku, den **ein anderer Adapter** schon einbindet: zendure-solarflow, victron-gx oder Fronius GEN24 über den modbus-Adapter,
+    - einen Akku, den **ein anderer Adapter** schon einbindet: zendure-solarflow, victron-gx, Fronius GEN24 oder Marstek Venus über den modbus-Adapter,
     - **jeden anderen Akku**, dessen Ladestand du in ioBroker lesen und dessen Leistung du einstellen kannst.
 - Optional: **evcc**, per MQTT mit ioBroker verbunden.
 
@@ -41,6 +41,7 @@ Je Akku ein Eintrag – mit **+** anlegen:
    | Zendure über Adapter **zendure-solarflow** | das Gerät aus der Liste; dessen eigene Automatik für das Gerät ausschalten |
    | Victron GX über Adapter **victron-gx** | das Gerät aus der Liste; ESS-Modus 3 (externe Steuerung), „Modbus-Steuerung“ in victron-gx an; einphasige Anlagen |
    | Fronius GEN24 über den **modbus**-Adapter | das Gerät aus der Liste; Speichersteuerung freigeschaltet, Vorlage Fronius GEN24 des modbus-Adapters, `StorCtl_Mod` = 3; evcc darf diesen Akku nicht steuern. Die SunSpec-Skalierungsfaktoren (Register `…_SF`) werden automatisch berücksichtigt, wenn sie abgefragt werden; im modbus-Adapter muss kein Faktor eingetragen werden |
+   | Marstek Venus über den **modbus**-Adapter (ungetestet) | das Gerät aus der Liste. Marstek per LAN-Kabel anschließen (Modbus TCP, Port 502; nicht über WLAN, nur eine Modbus-Verbindung gleichzeitig). Im modbus-Adapter: Register 42000, 42010, 42020, 42021 (beschreibbar) und der Ladestand – 34002 bei Generation 3 (Venus E 3.0), 32104 bei Venus E / E Gen 2.0 / Venus C; optional die Leistung (30006 bzw. 32202). Sie werden über ihre Adresse gefunden. Solange die Regelung läuft, übernimmt der Adapter den Akku (RS485-Steuerung, Force-Modus); schaltest du die Regelung aus, kehrt der Akku in seinen eigenen Modus zurück. evcc darf diesen Akku nicht steuern |
    | Andere – Datenpunkte selbst wählen | die Datenpunkte, siehe [Eigene Datenpunkte](#eigene-datenpunkte) |
    | Regelt sich selbst – nur beobachten | ein Hausakku, den sein eigener Wechselrichter schon regelt, z. B. Fronius GEN24 mit BYD, von evcc gesteuert; siehe [Akku, der sich selbst regelt](#akku-der-sich-selbst-regelt) |
 

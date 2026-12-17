@@ -212,4 +212,63 @@ describe('GenericDriver', () => {
         io.cache.update('b.0.out', { val: 350, ts: t, lc: t, ack: true, from: 'test', q: 0 });
         expect(d.debugText()).to.contain('actual -350W');
     });
+
+    it('mode device (Marstek): takes over the control and sets the mode before the power, gives it back on release', () => {
+        const writes: [string, unknown][] = [];
+        const d = driverWith(
+            50,
+            0,
+            {
+                setpointMode: 'split',
+                setpointId: '',
+                chargeId: 'm.0.in',
+                dischargeId: 'm.0.out',
+                modeId: 'm.0.mode',
+                modeCharge: 1,
+                modeDischarge: 2,
+                modeStop: 0,
+                enableId: 'm.0.rs485',
+                enableOn: 21930,
+                enableOff: 21947,
+            },
+            writes,
+        );
+        expect(d.stateIds()).to.include.members(['m.0.mode', 'm.0.rs485']);
+        d.apply(300, true);
+        expect(writes).to.deep.equal([
+            ['m.0.out', 0],
+            ['m.0.rs485', 21930],
+            ['m.0.mode', 1],
+            ['m.0.in', 300],
+        ]);
+        writes.length = 0;
+        d.apply(400, true);
+        // Control and mode already shown: only the power.
+        expect(writes).to.deep.equal([['m.0.in', 400]]);
+        writes.length = 0;
+        d.apply(0, true);
+        expect(writes).to.deep.equal([
+            ['m.0.in', 0],
+            ['m.0.mode', 0],
+        ]);
+        expect(d.failsafeCommands()).to.deep.include({ stateId: 'm.0.mode', value: 0 });
+        writes.length = 0;
+        d.release();
+        expect(writes.slice(-2)).to.deep.equal([
+            ['m.0.mode', 0],
+            ['m.0.rs485', 21947],
+        ]);
+        expect(writes.map(w => w[1])).to.not.include(21930);
+    });
+
+    it('mode device: writes a mode the device does not show again only after a while', () => {
+        const writes: [string, unknown][] = [];
+        const d = driverWith(50, 0, { modeId: 'm.0.mode', modeCharge: 1, modeDischarge: 2, modeStop: 0 }, writes);
+        const cache = (d as unknown as { io: ControlIo }).io.cache;
+        d.apply(200, true);
+        // The device (polled) still reports the stop mode.
+        cache.update('m.0.mode', { val: 0, ts: Date.now(), lc: Date.now(), ack: true, from: 't', q: 0 });
+        d.apply(250, true);
+        expect(writes.filter(w => w[0] === 'm.0.mode')).to.deep.equal([['m.0.mode', 1]]);
+    });
 });

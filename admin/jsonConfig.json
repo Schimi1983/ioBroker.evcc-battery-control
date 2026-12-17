@@ -321,6 +321,10 @@
                                     "value": "fronius-modbus"
                                 },
                                 {
+                                    "label": "opt_presetMarstek",
+                                    "value": "marstek-modbus"
+                                },
+                                {
                                     "label": "opt_typeCustom",
                                     "value": "custom"
                                 },
@@ -411,6 +415,21 @@
                                 "fontStyle": "italic"
                             },
                             "hidden": "data.type !== 'fronius-modbus'",
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        },
+                        {
+                            "type": "staticText",
+                            "text": "text_presetMarstek",
+                            "newLine": true,
+                            "attr": "_presetMarstek",
+                            "style": {
+                                "fontStyle": "italic"
+                            },
+                            "hidden": "data.type !== 'marstek-modbus'",
                             "xs": 12,
                             "sm": 12,
                             "md": 12,

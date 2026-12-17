@@ -40,6 +40,31 @@ describe('directionTest', () => {
         ]);
     });
 
+    it('hands over the control and sets the mode first for a mode device, gives the control back after', () => {
+        const m: DirectionTestConfig = {
+            ...split,
+            modeId: 'a.0.mode',
+            modeCharge: 1,
+            modeDischarge: 2,
+            modeStop: 0,
+            enableId: 'a.0.rs485',
+            enableOn: 21930,
+            enableOff: 21947,
+        };
+        expect(testWrites(m, 'discharge')).to.deep.equal([
+            ['a.0.c', 0],
+            ['a.0.rs485', 21930],
+            ['a.0.mode', 2],
+            ['a.0.d', 100],
+        ]);
+        expect(stopWrites(m)).to.deep.equal([
+            ['a.0.c', 0],
+            ['a.0.d', 0],
+            ['a.0.mode', 0],
+            ['a.0.rs485', 21947],
+        ]);
+    });
+
     it('writes percent of the reference power if asked', () => {
         const pct: DirectionTestConfig = { ...split, setpointUnit: 'percent', setpointRefW: 5000 };
         expect(testWrites(pct, 'charge')).to.deep.equal([

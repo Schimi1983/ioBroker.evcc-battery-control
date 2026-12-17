@@ -77,6 +77,22 @@ export interface GenericDeviceConfig {
     advanced?: boolean;
     /** Direction changes only via 0 W, after the measured power has dropped (devices with a relay). */
     safeSwitch?: boolean;
+    /**
+     * Set by a preset: state that selects the operating mode of the device (e.g. Marstek force mode), written before
+     * the power - modeCharge before charging, modeDischarge before discharging, modeStop at 0 W.
+     */
+    modeId?: string;
+    modeCharge?: number;
+    modeDischarge?: number;
+    modeStop?: number;
+    /**
+     * Set by a preset: state that hands the device over to external control (e.g. Marstek RS485 control mode).
+     * enableOn is kept while the adapter controls; enableOff gives the control back when the control is switched off
+     * or the adapter stops.
+     */
+    enableId?: string;
+    enableOn?: number;
+    enableOff?: number;
 }
 
 /**

@@ -15,10 +15,10 @@ import type { Choice } from './discovery';
  * 4. README (en/de): a row in the table of device types, and a test in presets.test.ts.
  * The generic driver does the rest: control, direction test, safe direction switch, failsafe for the watchdog.
  */
-export type PresetId = 'zendure-solarflow' | 'victron-gx' | 'fronius-modbus';
+export type PresetId = 'zendure-solarflow' | 'victron-gx' | 'fronius-modbus' | 'marstek-modbus';
 
 /** All presets (the empty value of the settings is "own data points"). */
-export const PRESETS: PresetId[] = ['zendure-solarflow', 'victron-gx', 'fronius-modbus'];
+export const PRESETS: PresetId[] = ['zendure-solarflow', 'victron-gx', 'fronius-modbus', 'marstek-modbus'];
 
 /** Foreign states read for a preset, id -> value. */
 export type Values = Record<string, ioBroker.State | null | undefined>;
@@ -40,6 +40,13 @@ export type PresetSettings = Pick<
     | 'safeSwitch'
     | 'socScale'
     | 'setpointScale'
+    | 'modeId'
+    | 'modeCharge'
+    | 'modeDischarge'
+    | 'modeStop'
+    | 'enableId'
+    | 'enableOn'
+    | 'enableOff'
 >;
 
 /** Result of resolving a preset: the settings, or an error, plus warnings for the log. */
@@ -54,6 +61,51 @@ const SUFFIX = {
     victron: '.Hub4.L1.AcPowerSetpoint',
     froniusIn: '_InWRte',
 } as const;
+
+/**
+ * Marstek Venus (modbus registers as in the evcc template marstek-venus-e): the power is only taken after the RS485
+ * control was enabled (42000 = 0x55AA, 0x55BB gives it back) and the force mode is set (42010: 1 charge,
+ * 2 discharge, 0 stop); then 42020 / 42021 set the charge / discharge power in W.
+ * Generation 3 reads SoC and power from other registers than generation 2 (Venus E, E Gen 2.0, Venus C).
+ */
+const MARSTEK = {
+    control: 42000,
+    mode: 42010,
+    charge: 42020,
+    discharge: 42021,
+    controlOn: 0x55aa,
+    controlOff: 0x55bb,
+    /** Gen 3: SoC in 0.1 %, AC power (+ discharge). */
+    socGen3: 34002,
+    powerGen3: 30006,
+    /** Gen 2: SoC in %, AC power (+ discharge), battery power (− discharge). */
+    socGen2: 32104,
+    powerGen2: 32202,
+    batteryPowerGen2: 32102,
+} as const;
+
+/**
+ * @param id state id
+ * @param address register address
+ * @returns true if the last part of the id is "<address>" or "<address>_<name>" (modbus adapter naming)
+ */
+function isAddress(id: string, address: number): boolean {
+    const last = id.slice(id.lastIndexOf('.') + 1);
+    return last === String(address) || last.startsWith(`${address}_`);
+}
+
+/**
+ * @param values states of the instance
+ * @param folder folder of the device
+ * @param address register address
+ * @returns the id of "<folder>.<address>[_<name>]", undefined if missing
+ */
+function registerAt(values: Values, folder: string, address: number): string | undefined {
+    const prefix = `${folder}.`;
+    return Object.keys(values).find(
+        id => id.startsWith(prefix) && !id.slice(prefix.length).includes('.') && isAddress(id, address),
+    );
+}
 
 /**
  * @param preset preset id
@@ -83,6 +135,8 @@ export function presetPattern(preset: PresetId): string {
             return `victron-gx.*.devices.vebus.*${SUFFIX.victron}`;
         case 'fronius-modbus':
             return `modbus.*.*${SUFFIX.froniusIn}`;
+        case 'marstek-modbus':
+            return `modbus.*.*${MARSTEK.mode}*`;
     }
 }
 
@@ -105,6 +159,10 @@ export function presetChoices(preset: PresetId, found: Values): Choice[] {
             // folder is the device, the address part differs with the addressing mode, so only the name counts.
             const base = id.slice(0, id.lastIndexOf('.'));
             out.push({ label: `${base} (Fronius GEN24)`, value: base });
+        } else if (preset === 'marstek-modbus' && /^modbus\.\d+\./.test(id) && isAddress(id, MARSTEK.mode)) {
+            // Register names are free in the modbus adapter, so the address finds the device (force mode 42010).
+            const base = id.slice(0, id.lastIndexOf('.'));
+            out.push({ label: `${base} (Marstek Venus)`, value: base });
         }
     }
     return out;
@@ -355,6 +413,63 @@ export function resolvePreset(
                     safeSwitch: false,
                     socScale,
                     setpointScale,
+                },
+                warnings,
+            };
+        }
+        case 'marstek-modbus': {
+            const at = (a: number): string | undefined => registerAt(values, device, a);
+            const control = at(MARSTEK.control);
+            const mode = at(MARSTEK.mode);
+            const charge = at(MARSTEK.charge);
+            const discharge = at(MARSTEK.discharge);
+            const socGen3 = at(MARSTEK.socGen3);
+            const soc = socGen3 ?? at(MARSTEK.socGen2);
+            const missing = [
+                [MARSTEK.control, control],
+                [MARSTEK.mode, mode],
+                [MARSTEK.charge, charge],
+                [MARSTEK.discharge, discharge],
+                [`${MARSTEK.socGen3} or ${MARSTEK.socGen2}`, soc],
+            ]
+                .filter(([, id]) => !id)
+                .map(([a]) => String(a));
+            if (missing.length || !control || !mode || !charge || !discharge || !soc) {
+                return { error: `${device}: register(s) ${missing.join(', ')} not found`, warnings };
+            }
+            // Gen 3 reports the SoC in 0.1 % - unless the user already entered a factor in the modbus adapter.
+            const socScale = socGen3 && (factors[socGen3] ?? 1) === 1 ? 0.1 : 1;
+            const socVal = Number(values[soc]?.val) * socScale;
+            if (values[soc]?.val !== undefined && values[soc]?.val !== null && !(socVal > 0 && socVal <= 100)) {
+                warnings.push(
+                    `Marstek: ${soc} shows ${String(values[soc]?.val)} - no valid state of charge. Generation 3 (Venus E 3.0) needs register ${MARSTEK.socGen3}, generation 2 register ${MARSTEK.socGen2}.`,
+                );
+            }
+            // AC power: + discharge (evcc convention), so inverted; the battery power of gen 2 is − discharge.
+            const acPower = at(MARSTEK.powerGen3) ?? at(MARSTEK.powerGen2);
+            const batteryPower = acPower ? undefined : at(MARSTEK.batteryPowerGen2);
+            return {
+                settings: {
+                    socId: soc,
+                    setpointMode: 'split',
+                    setpointId: '',
+                    setpointInvert: false,
+                    chargeId: charge,
+                    dischargeId: discharge,
+                    powerId: acPower ?? batteryPower ?? '',
+                    powerInvert: !!acPower,
+                    setpointUnit: 'W',
+                    setpointRefW: 0,
+                    rewriteSec: 0,
+                    safeSwitch: false,
+                    socScale,
+                    modeId: mode,
+                    modeCharge: 1,
+                    modeDischarge: 2,
+                    modeStop: 0,
+                    enableId: control,
+                    enableOn: MARSTEK.controlOn,
+                    enableOff: MARSTEK.controlOff,
                 },
                 warnings,
             };

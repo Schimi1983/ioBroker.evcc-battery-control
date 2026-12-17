@@ -20,6 +20,23 @@ export interface DirectionTestConfig {
     /** "percent": the setpoint is written in % of setpointRefW. */
     setpointUnit?: 'W' | 'percent';
     setpointRefW?: number;
+    /** Mode and control states of a template (e.g. Marstek), see GenericDeviceConfig. */
+    modeId?: string;
+    modeCharge?: number;
+    modeDischarge?: number;
+    modeStop?: number;
+    enableId?: string;
+    enableOn?: number;
+    enableOff?: number;
+}
+
+/**
+ * @param id state id
+ * @param value value
+ * @returns the write as a list, empty if the state or value is missing
+ */
+function opt(id: string | undefined, value: number | undefined): [string, number][] {
+    return id && value !== undefined && Number.isFinite(value) ? [[id, value]] : [];
 }
 
 /**
@@ -52,32 +69,34 @@ export type TestVerdict = 'ok' | 'reversed' | 'none';
  */
 export function testWrites(cfg: DirectionTestConfig, direction: TestDirection): [string, number][] {
     const w = direction === 'charge' ? TEST_POWER_W : -TEST_POWER_W;
+    // Devices with a mode (e.g. Marstek) take a power only after the control was handed over and the mode is set.
+    const before = [
+        ...opt(cfg.enableId, cfg.enableOn),
+        ...opt(cfg.modeId, direction === 'charge' ? cfg.modeCharge : cfg.modeDischarge),
+    ];
     if (cfg.setpointMode === 'signed') {
-        return [[cfg.setpointId, toDevice(cfg, cfg.setpointInvert ? -w : w)]];
+        return [...before, [cfg.setpointId, toDevice(cfg, cfg.setpointInvert ? -w : w)]];
     }
     const p = toDevice(cfg, TEST_POWER_W);
     return direction === 'charge'
-        ? [
-              [cfg.dischargeId, 0],
-              [cfg.chargeId, p],
-          ]
-        : [
-              [cfg.chargeId, 0],
-              [cfg.dischargeId, p],
-          ];
+        ? [[cfg.dischargeId, 0], ...before, [cfg.chargeId, p]]
+        : [[cfg.chargeId, 0], ...before, [cfg.dischargeId, p]];
 }
 
 /**
  * @param cfg battery settings
- * @returns the writes that end the test (0 W on every setpoint)
+ * @returns the writes that end the test (0 W on every setpoint, stop mode, own control back)
  */
 export function stopWrites(cfg: DirectionTestConfig): [string, number][] {
-    return cfg.setpointMode === 'signed'
-        ? [[cfg.setpointId, 0]]
-        : [
-              [cfg.chargeId, 0],
-              [cfg.dischargeId, 0],
-          ];
+    const zero: [string, number][] =
+        cfg.setpointMode === 'signed'
+            ? [[cfg.setpointId, 0]]
+            : [
+                  [cfg.chargeId, 0],
+                  [cfg.dischargeId, 0],
+              ];
+    // The test runs while the control is off: the device gets its own control back afterwards.
+    return [...zero, ...opt(cfg.modeId, cfg.modeStop), ...opt(cfg.enableId, cfg.enableOff)];
 }
 
 /**

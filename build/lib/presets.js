@@ -29,12 +29,37 @@ __export(presets_exports, {
   sunSpecScale: () => sunSpecScale
 });
 module.exports = __toCommonJS(presets_exports);
-const PRESETS = ["zendure-solarflow", "victron-gx", "fronius-modbus"];
+const PRESETS = ["zendure-solarflow", "victron-gx", "fronius-modbus", "marstek-modbus"];
 const SUFFIX = {
   zendure: ".control.setDeviceAutomationInOutLimit",
   victron: ".Hub4.L1.AcPowerSetpoint",
   froniusIn: "_InWRte"
 };
+const MARSTEK = {
+  control: 42e3,
+  mode: 42010,
+  charge: 42020,
+  discharge: 42021,
+  controlOn: 21930,
+  controlOff: 21947,
+  /** Gen 3: SoC in 0.1 %, AC power (+ discharge). */
+  socGen3: 34002,
+  powerGen3: 30006,
+  /** Gen 2: SoC in %, AC power (+ discharge), battery power (− discharge). */
+  socGen2: 32104,
+  powerGen2: 32202,
+  batteryPowerGen2: 32102
+};
+function isAddress(id, address) {
+  const last = id.slice(id.lastIndexOf(".") + 1);
+  return last === String(address) || last.startsWith(`${address}_`);
+}
+function registerAt(values, folder, address) {
+  const prefix = `${folder}.`;
+  return Object.keys(values).find(
+    (id) => id.startsWith(prefix) && !id.slice(prefix.length).includes(".") && isAddress(id, address)
+  );
+}
 function presetExtraPatterns(preset, device) {
   const instance = device.split(".").slice(0, 2).join(".");
   switch (preset) {
@@ -52,6 +77,8 @@ function presetPattern(preset) {
       return `victron-gx.*.devices.vebus.*${SUFFIX.victron}`;
     case "fronius-modbus":
       return `modbus.*.*${SUFFIX.froniusIn}`;
+    case "marstek-modbus":
+      return `modbus.*.*${MARSTEK.mode}*`;
   }
 }
 function presetChoices(preset, found) {
@@ -66,6 +93,9 @@ function presetChoices(preset, found) {
     } else if (preset === "fronius-modbus" && /^modbus\.\d+\./.test(id) && id.endsWith(SUFFIX.froniusIn)) {
       const base = id.slice(0, id.lastIndexOf("."));
       out.push({ label: `${base} (Fronius GEN24)`, value: base });
+    } else if (preset === "marstek-modbus" && /^modbus\.\d+\./.test(id) && isAddress(id, MARSTEK.mode)) {
+      const base = id.slice(0, id.lastIndexOf("."));
+      out.push({ label: `${base} (Marstek Venus)`, value: base });
     }
   }
   return out;
@@ -118,7 +148,7 @@ function hasModbusFormula(id, native, regs) {
   );
 }
 function resolvePreset(preset, device, values, factors = {}) {
-  var _a, _b, _c, _d;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
   const warnings = [];
   const has = (id) => !!id && id in values;
   switch (preset) {
@@ -238,6 +268,59 @@ function resolvePreset(preset, device, values, factors = {}) {
           safeSwitch: false,
           socScale,
           setpointScale
+        },
+        warnings
+      };
+    }
+    case "marstek-modbus": {
+      const at = (a) => registerAt(values, device, a);
+      const control = at(MARSTEK.control);
+      const mode = at(MARSTEK.mode);
+      const charge = at(MARSTEK.charge);
+      const discharge = at(MARSTEK.discharge);
+      const socGen3 = at(MARSTEK.socGen3);
+      const soc = socGen3 != null ? socGen3 : at(MARSTEK.socGen2);
+      const missing = [
+        [MARSTEK.control, control],
+        [MARSTEK.mode, mode],
+        [MARSTEK.charge, charge],
+        [MARSTEK.discharge, discharge],
+        [`${MARSTEK.socGen3} or ${MARSTEK.socGen2}`, soc]
+      ].filter(([, id]) => !id).map(([a]) => String(a));
+      if (missing.length || !control || !mode || !charge || !discharge || !soc) {
+        return { error: `${device}: register(s) ${missing.join(", ")} not found`, warnings };
+      }
+      const socScale = socGen3 && ((_e = factors[socGen3]) != null ? _e : 1) === 1 ? 0.1 : 1;
+      const socVal = Number((_f = values[soc]) == null ? void 0 : _f.val) * socScale;
+      if (((_g = values[soc]) == null ? void 0 : _g.val) !== void 0 && ((_h = values[soc]) == null ? void 0 : _h.val) !== null && !(socVal > 0 && socVal <= 100)) {
+        warnings.push(
+          `Marstek: ${soc} shows ${String((_i = values[soc]) == null ? void 0 : _i.val)} - no valid state of charge. Generation 3 (Venus E 3.0) needs register ${MARSTEK.socGen3}, generation 2 register ${MARSTEK.socGen2}.`
+        );
+      }
+      const acPower = (_j = at(MARSTEK.powerGen3)) != null ? _j : at(MARSTEK.powerGen2);
+      const batteryPower = acPower ? void 0 : at(MARSTEK.batteryPowerGen2);
+      return {
+        settings: {
+          socId: soc,
+          setpointMode: "split",
+          setpointId: "",
+          setpointInvert: false,
+          chargeId: charge,
+          dischargeId: discharge,
+          powerId: (_k = acPower != null ? acPower : batteryPower) != null ? _k : "",
+          powerInvert: !!acPower,
+          setpointUnit: "W",
+          setpointRefW: 0,
+          rewriteSec: 0,
+          safeSwitch: false,
+          socScale,
+          modeId: mode,
+          modeCharge: 1,
+          modeDischarge: 2,
+          modeStop: 0,
+          enableId: control,
+          enableOn: MARSTEK.controlOn,
+          enableOff: MARSTEK.controlOff
         },
         warnings
       };
