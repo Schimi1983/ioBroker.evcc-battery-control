@@ -44,8 +44,11 @@ class ObservedBattery {
     const c = this.cfg;
     return c.powerMode === "split" ? !!c.powerChargeId && !!c.powerDischargeId : !!c.powerId;
   }
-  /** @returns the readings of this cycle */
-  read() {
+  /**
+   * @param now current time [ms]
+   * @returns the readings of this cycle
+   */
+  read(now = Date.now()) {
     const c = this.cfg;
     const scale = Number(c.socScale) > 0 ? Number(c.socScale) : 1;
     const soc = this.cache.num(c.socId, NaN) * scale;
@@ -54,8 +57,15 @@ class ObservedBattery {
       powerW = c.powerMode === "split" ? Math.abs(this.cache.num(c.powerChargeId, NaN)) - Math.abs(this.cache.num(c.powerDischargeId, NaN)) : this.cache.num(c.powerId, NaN) * (c.powerInvert ? -1 : 1);
     }
     const connected = !c.connectionId || !this.cache.exists(c.connectionId) || this.cache.bool(c.connectionId, true);
-    const online = connected && Number.isFinite(soc) && soc >= 0 && soc <= 100 && (!this.measuresPower || Number.isFinite(powerW));
-    return { name: c.name, online, soc, powerW };
+    const staleMs = Number(c.staleSec) > 0 ? Number(c.staleSec) * 1e3 : 0;
+    const values = [
+      c.socId,
+      ...this.measuresPower ? c.powerMode === "split" ? [c.powerChargeId, c.powerDischargeId] : [c.powerId] : []
+    ];
+    const newest = Math.max(0, ...values.map((id) => this.cache.ts(id)));
+    const stale = staleMs > 0 && now - newest > staleMs;
+    const online = connected && !stale && Number.isFinite(soc) && soc >= 0 && soc <= 100 && (!this.measuresPower || Number.isFinite(powerW));
+    return { name: c.name, online, stale, soc, powerW };
   }
 }
 class Coordinator {
@@ -78,22 +88,26 @@ class Coordinator {
   readings() {
     return this.last;
   }
-  /** @returns the gate for this cycle */
-  update() {
+  /**
+   * @param now current time [ms]
+   * @returns the gate for this cycle
+   */
+  update(now = Date.now()) {
     if (!this.observed.length) {
       return { charge: true, discharge: true, gridCorrectionW: 0, note: "" };
     }
-    this.last = this.observed.map((o) => o.read());
+    this.last = this.observed.map((o) => o.read(now));
     const offline = this.last.filter((r) => !r.online);
     if (offline.length) {
       this.chargeOpen = false;
       this.dischargeOpen = false;
-      return {
-        charge: false,
-        discharge: false,
-        gridCorrectionW: 0,
-        note: `no current values of ${offline.map((r) => r.name).join(", ")} - batteries stay at 0 W`
-      };
+      const stale = offline.filter((r) => r.stale).map((r) => r.name);
+      const missing = offline.filter((r) => !r.stale).map((r) => r.name);
+      const why = [
+        ...missing.length ? [`no current values of ${missing.join(", ")}`] : [],
+        ...stale.length ? [`values of ${stale.join(", ")} not updated in time`] : []
+      ].join(", ");
+      return { charge: false, discharge: false, gridCorrectionW: 0, note: `${why} - batteries stay at 0 W` };
     }
     const all = (f) => this.last.every((r, i) => f(r, this.observed[i].cfg));
     const any = (f) => this.last.some((r, i) => f(r, this.observed[i].cfg));

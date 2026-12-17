@@ -201,5 +201,8 @@
     "result_selfTestRequested": "Autotest zlecony. Postęp i wynik: devices.%s.test.state (obiekty). Jeśli się nie uruchomi, powód jest tam i w logu.",
     "result_selfTestUnknown": "Adapter jeszcze nie zna tego akumulatora: najpierw zapisz i poczekaj na restart instancji.",
     "result_selfTestControlOff": "Regulacja jest wyłączona (control.enabled) lub zatrzymana przez watchdog – najpierw ją włącz.",
-    "help_socId": "w %; Fronius GEN24 przez modbus: rejestr …_ChaState"
+    "help_socId": "w %; Fronius GEN24 przez modbus: rejestr …_ChaState",
+    "label_staleSec": "Wartości nieaktualne po ⓘ",
+    "help_staleSec": "s, 0 = bez sprawdzania",
+    "tip_staleSec": "Tylko dla adapterów, które raportują regularnie (także bez zmian). Jeśli żadna wartość tego akumulatora nie została zaktualizowana przez ten czas, pozostałe akumulatory przechodzą na 0 W, aż pojawią się świeże wartości. Ustaw wyraźnie powyżej interwału odpytywania, np. 60 s przy interwale 10 s."
 }

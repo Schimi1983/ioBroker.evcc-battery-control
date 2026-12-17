@@ -201,5 +201,8 @@
     "result_selfTestRequested": "Zelftest aangevraagd. Voortgang en resultaat: devices.%s.test.state (objecten). Start hij niet, dan staat de reden daar en in het log.",
     "result_selfTestUnknown": "De adapter kent deze accu nog niet: eerst opslaan en wachten tot de instantie opnieuw is gestart.",
     "result_selfTestControlOff": "De regeling is uitgeschakeld (control.enabled) of door een watchdog gestopt – eerst inschakelen.",
-    "help_socId": "in %; Fronius GEN24 via modbus: het register …_ChaState"
+    "help_socId": "in %; Fronius GEN24 via modbus: het register …_ChaState",
+    "label_staleSec": "Waarden verouderd na ⓘ",
+    "help_staleSec": "s, 0 = geen controle",
+    "tip_staleSec": "Alleen voor adapters die regelmatig melden (ook zonder wijziging). Is geen enkele waarde van deze batterij zo lang bijgewerkt, dan gaan de andere batterijen naar 0 W tot er weer verse waarden zijn. Duidelijk boven het pollinginterval instellen, bijv. 60 s bij 10 s interval."
 }

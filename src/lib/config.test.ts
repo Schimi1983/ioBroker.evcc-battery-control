@@ -124,6 +124,7 @@ describe('config', () => {
                 chargeFromSoc: 95,
                 dischargeAtSoc: 10,
                 hysteresis: 3,
+                staleSec: 0,
                 connectionId: '',
             },
         ]);

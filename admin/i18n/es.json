@@ -201,5 +201,8 @@
     "result_selfTestRequested": "Autoprueba solicitada. Progreso y resultado: devices.%s.test.state (objetos). Si no arranca, el motivo aparece allí y en el registro.",
     "result_selfTestUnknown": "El adaptador aún no conoce esta batería: guarda primero y espera a que la instancia se reinicie.",
     "result_selfTestControlOff": "El control está desactivado (control.enabled) o detenido por un watchdog: actívalo primero.",
-    "help_socId": "en %; Fronius GEN24 vía modbus: el registro …_ChaState"
+    "help_socId": "en %; Fronius GEN24 vía modbus: el registro …_ChaState",
+    "label_staleSec": "Valores obsoletos tras ⓘ",
+    "help_staleSec": "s, 0 = sin comprobación",
+    "tip_staleSec": "Solo para adaptadores que informan con regularidad (también sin cambios). Si ningún valor de esta batería se actualiza durante este tiempo, las demás baterías pasan a 0 W hasta que lleguen valores nuevos. Ajústelo claramente por encima del intervalo de consulta, p. ej. 60 s con un intervalo de 10 s."
 }

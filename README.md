@@ -92,7 +92,7 @@ For a house battery that already has its own control (e.g. a BYD on a Fronius GE
 - **Hysteresis** (default 3 %) keeps them from switching on and off all the time around these values.
 - Between these values the house battery does everything on its own and the other batteries stay at 0 W.
 - Energy is never moved from one battery into the other: while this battery discharges, the others do not charge, and vice versa. For this, enter its **measured power** (one value +/− or one value each for charging and discharging).
-- If its values are missing or its adapter loses the connection, the other batteries go to 0 W.
+- If its values are missing or its adapter loses the connection, the other batteries go to 0 W. Optionally also if its values were not updated for a while (**Values outdated after**, 0 = off) – only for adapters that report regularly, e.g. modbus.
 - A fixed evcc mode (charge from the grid, hold …) applies to the other batteries in any case.
 
 | Field | What to enter |
@@ -276,6 +276,10 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) Battery that regulates itself: optional check whether its values are still updated ("Values outdated after", 0 = off) - if not, the other batteries go to 0 W until fresh values arrive.
+
 ### 0.10.1 (2026-12-16)
 
 - (Schimi1983) Several batteries: a battery already set to the needed direction (charging/discharging) only goes first while its state of charge is close to the others (10 %) - before, one battery could discharge down to its minimum while the other stayed full all evening.

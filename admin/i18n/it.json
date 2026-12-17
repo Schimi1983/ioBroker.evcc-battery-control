@@ -201,5 +201,8 @@
     "result_selfTestRequested": "Autotest richiesto. Avanzamento e risultato: devices.%s.test.state (oggetti). Se non parte, il motivo è indicato lì e nel log.",
     "result_selfTestUnknown": "L'adattatore non conosce ancora questa batteria: prima salva e attendi il riavvio dell'istanza.",
     "result_selfTestControlOff": "La regolazione è disattivata (control.enabled) o fermata da un watchdog – attivala prima.",
-    "help_socId": "in %; Fronius GEN24 tramite modbus: il registro …_ChaState"
+    "help_socId": "in %; Fronius GEN24 tramite modbus: il registro …_ChaState",
+    "label_staleSec": "Valori obsoleti dopo ⓘ",
+    "help_staleSec": "s, 0 = nessun controllo",
+    "tip_staleSec": "Solo per adattatori che inviano regolarmente (anche senza variazioni). Se nessun valore di questa batteria è stato aggiornato per questo tempo, le altre batterie vanno a 0 W finché non arrivano valori nuovi. Impostare ben sopra l'intervallo di lettura, ad es. 60 s con intervallo di 10 s."
 }

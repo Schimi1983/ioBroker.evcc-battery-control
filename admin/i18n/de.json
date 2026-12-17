@@ -201,5 +201,8 @@
     "result_selfTestRequested": "Einmessen angefordert. Fortschritt und Ergebnis: devices.%s.test.state (Objekte). Startet es nicht, steht der Grund dort und im Log.",
     "result_selfTestUnknown": "Der Adapter kennt diesen Akku noch nicht: Erst speichern und warten, bis die Instanz neu gestartet ist.",
     "result_selfTestControlOff": "Die Regelung ist ausgeschaltet (control.enabled) oder von einem Watchdog gestoppt – zuerst einschalten.",
-    "help_socId": "in %; Fronius GEN24 über modbus: das Register …_ChaState"
+    "help_socId": "in %; Fronius GEN24 über modbus: das Register …_ChaState",
+    "label_staleSec": "Werte veraltet nach ⓘ",
+    "help_staleSec": "s, 0 = keine Prüfung",
+    "tip_staleSec": "Nur für Adapter, die regelmäßig melden (auch ohne Änderung). Kam so lange kein neuer Wert dieses Akkus, gehen die anderen Akkus auf 0 W, bis wieder frische Werte da sind. Deutlich über dem Abfrageintervall einstellen, z. B. 60 s bei 10 s Intervall."
 }

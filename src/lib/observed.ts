@@ -26,13 +26,20 @@ export interface ObservedConfig {
     hysteresis: number;
     /** info.connection of the adapter instance that delivers the values ("" = none known). */
     connectionId: string;
+    /**
+     * Values count as outdated if none of them was updated for this long [s], 0 or missing = no check. Based on
+     * the update time, not the last change - only useful for adapters that report regularly.
+     */
+    staleSec?: number;
 }
 
 /** Readings of an observed battery in one cycle. */
 export interface ObservedReading {
     name: string;
-    /** False if the values are missing or the delivering adapter is disconnected. */
+    /** False if the values are missing or outdated or the delivering adapter is disconnected. */
     online: boolean;
+    /** True if the values are older than staleSec (then also offline). */
+    stale: boolean;
     soc: number;
     /** + charge / − discharge [W], NaN if not measured. */
     powerW: number;
@@ -67,8 +74,11 @@ export class ObservedBattery {
         return c.powerMode === 'split' ? !!c.powerChargeId && !!c.powerDischargeId : !!c.powerId;
     }
 
-    /** @returns the readings of this cycle */
-    public read(): ObservedReading {
+    /**
+     * @param now current time [ms]
+     * @returns the readings of this cycle
+     */
+    public read(now = Date.now()): ObservedReading {
         const c = this.cfg;
         const scale = Number(c.socScale) > 0 ? Number(c.socScale) : 1;
         const soc = this.cache.num(c.socId, NaN) * scale;
@@ -81,13 +91,25 @@ export class ObservedBattery {
         }
         const connected =
             !c.connectionId || !this.cache.exists(c.connectionId) || this.cache.bool(c.connectionId, true);
+        const staleMs = Number(c.staleSec) > 0 ? Number(c.staleSec) * 1000 : 0;
+        const values = [
+            c.socId,
+            ...(this.measuresPower
+                ? c.powerMode === 'split'
+                    ? [c.powerChargeId, c.powerDischargeId]
+                    : [c.powerId]
+                : []),
+        ];
+        const newest = Math.max(0, ...values.map(id => this.cache.ts(id)));
+        const stale = staleMs > 0 && now - newest > staleMs;
         const online =
             connected &&
+            !stale &&
             Number.isFinite(soc) &&
             soc >= 0 &&
             soc <= 100 &&
             (!this.measuresPower || Number.isFinite(powerW));
-        return { name: c.name, online, soc, powerW };
+        return { name: c.name, online, stale, soc, powerW };
     }
 }
 
@@ -134,22 +156,26 @@ export class Coordinator {
         return this.last;
     }
 
-    /** @returns the gate for this cycle */
-    public update(): Gate {
+    /**
+     * @param now current time [ms]
+     * @returns the gate for this cycle
+     */
+    public update(now = Date.now()): Gate {
         if (!this.observed.length) {
             return { charge: true, discharge: true, gridCorrectionW: 0, note: '' };
         }
-        this.last = this.observed.map(o => o.read());
+        this.last = this.observed.map(o => o.read(now));
         const offline = this.last.filter(r => !r.online);
         if (offline.length) {
             this.chargeOpen = false;
             this.dischargeOpen = false;
-            return {
-                charge: false,
-                discharge: false,
-                gridCorrectionW: 0,
-                note: `no current values of ${offline.map(r => r.name).join(', ')} - batteries stay at 0 W`,
-            };
+            const stale = offline.filter(r => r.stale).map(r => r.name);
+            const missing = offline.filter(r => !r.stale).map(r => r.name);
+            const why = [
+                ...(missing.length ? [`no current values of ${missing.join(', ')}`] : []),
+                ...(stale.length ? [`values of ${stale.join(', ')} not updated in time`] : []),
+            ].join(', ');
+            return { charge: false, discharge: false, gridCorrectionW: 0, note: `${why} - batteries stay at 0 W` };
         }
         const all = (f: (r: ObservedReading, c: ObservedConfig) => boolean): boolean =>
             this.last.every((r, i) => f(r, this.observed[i].cfg));

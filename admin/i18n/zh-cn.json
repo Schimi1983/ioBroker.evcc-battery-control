@@ -201,5 +201,8 @@
     "result_selfTestRequested": "已请求自检。进度和结果：devices.%s.test.state（对象）。如未启动，原因会显示在那里和日志中。",
     "result_selfTestUnknown": "适配器尚不认识此电池：请先保存，并等待实例重启。",
     "result_selfTestControlOff": "控制已关闭（control.enabled）或被看门狗停止——请先开启。",
-    "help_socId": "单位 %；Fronius GEN24 通过 modbus：寄存器 …_ChaState"
+    "help_socId": "单位 %；Fronius GEN24 通过 modbus：寄存器 …_ChaState",
+    "label_staleSec": "数值过期时间 ⓘ",
+    "help_staleSec": "秒，0 = 不检查",
+    "tip_staleSec": "仅适用于定期上报（即使数值未变化）的适配器。如果此电池的所有数值在这段时间内都没有更新，其他电池将保持 0 W，直到有新的数值。请设置为明显高于轮询间隔，例如间隔 10 秒时设为 60 秒。"
 }

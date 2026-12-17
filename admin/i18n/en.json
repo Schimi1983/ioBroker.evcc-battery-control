@@ -201,5 +201,8 @@
     "result_selfTestRequested": "Self test requested. Progress and result: devices.%s.test.state (objects). If it does not start, the reason is shown there and in the log.",
     "result_selfTestUnknown": "The adapter does not know this battery yet: save the settings first and wait until the instance has restarted.",
     "result_selfTestControlOff": "The control is switched off (control.enabled) or stopped by a watchdog - switch it on first.",
-    "help_socId": "in %; Fronius GEN24 via modbus: the register …_ChaState"
+    "help_socId": "in %; Fronius GEN24 via modbus: the register …_ChaState",
+    "label_staleSec": "Values outdated after ⓘ",
+    "help_staleSec": "s, 0 = no check",
+    "tip_staleSec": "Only for adapters that report regularly (also without a change). If none of the values of this battery was updated for this long, the other batteries go to 0 W until fresh values arrive. Set it clearly above the polling interval, e.g. 60 s at a 10 s interval."
 }

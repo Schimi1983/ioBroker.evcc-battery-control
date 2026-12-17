@@ -815,6 +815,23 @@
                             "unit": "%"
                         },
                         {
+                            "type": "number",
+                            "attr": "staleSec",
+                            "label": "label_staleSec",
+                            "help": "help_staleSec",
+                            "tooltip": "tip_staleSec",
+                            "default": 0,
+                            "min": 0,
+                            "max": 3600,
+                            "xs": 6,
+                            "sm": 6,
+                            "md": 3,
+                            "lg": 3,
+                            "xl": 3,
+                            "hidden": "data.type !== 'observe'",
+                            "unit": "s"
+                        },
+                        {
                             "type": "staticText",
                             "text": "header_power",
                             "newLine": true,

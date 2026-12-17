@@ -112,6 +112,7 @@ function splitBatteries(list) {
         chargeFromSoc: num(b.chargeFromSoc, import_observed.OBSERVED_DEFAULTS.chargeFromSoc),
         dischargeAtSoc: num(b.dischargeAtSoc, import_observed.OBSERVED_DEFAULTS.dischargeAtSoc),
         hysteresis: Math.max(0, num(b.hysteresis, import_observed.OBSERVED_DEFAULTS.hysteresis)),
+        staleSec: Math.max(0, num(b.staleSec, 0)),
         connectionId: ""
       });
     } else if (type === "zendure") {

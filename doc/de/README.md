@@ -81,7 +81,7 @@ Für einen Hausakku mit eigener Regelung (z. B. ein BYD an einem Fronius GEN24 o
 - **Hysterese** (Standard 3 %) verhindert ständiges Ein und Aus um diese Werte.
 - Dazwischen macht der Hausakku alles allein, die anderen Akkus stehen auf 0 W.
 - Es wird nie Energie von einem Akku in den anderen geschoben: Solange dieser Akku entlädt, laden die anderen nicht, und umgekehrt. Dafür seine **gemessene Leistung** eintragen (ein Wert +/− oder je ein Wert für Laden und Entladen).
-- Fehlen seine Werte oder verliert sein Adapter die Verbindung, gehen die anderen Akkus auf 0 W.
+- Fehlen seine Werte oder verliert sein Adapter die Verbindung, gehen die anderen Akkus auf 0 W. Auf Wunsch auch, wenn seine Werte eine Weile nicht aktualisiert wurden (**Werte veraltet nach**, 0 = aus) – nur für Adapter, die regelmäßig melden, z. B. modbus.
 - Ein fester evcc-Modus (Netzladen, Halten …) gilt für die anderen Akkus in jedem Fall.
 
 | Feld | Was eintragen |

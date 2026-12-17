@@ -108,6 +108,8 @@ export interface BatteryConfig extends Omit<GenericDeviceConfig, 'preset' | 'pre
     chargeFromSoc?: number;
     dischargeAtSoc?: number;
     hysteresis?: number;
+    /** Observe only: values count as outdated after this many seconds without update (0 = no check). */
+    staleSec?: number;
 }
 
 /**
@@ -217,6 +219,7 @@ export function splitBatteries(list: BatteryConfig[] | undefined): {
                 chargeFromSoc: num(b.chargeFromSoc, OBSERVED_DEFAULTS.chargeFromSoc),
                 dischargeAtSoc: num(b.dischargeAtSoc, OBSERVED_DEFAULTS.dischargeAtSoc),
                 hysteresis: Math.max(0, num(b.hysteresis, OBSERVED_DEFAULTS.hysteresis)),
+                staleSec: Math.max(0, num(b.staleSec, 0)),
                 connectionId: '',
             });
         } else if (type === 'zendure') {

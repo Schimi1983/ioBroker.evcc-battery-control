@@ -34,6 +34,7 @@ describe('ObservedBattery', () => {
         expect(new ObservedBattery(cfg({ socScale: 0.01 }), cache).read()).to.deep.equal({
             name: 'BYD',
             online: true,
+            stale: false,
             soc: 7.9,
             powerW: -448,
         });
@@ -158,5 +159,40 @@ describe('Coordinator', () => {
         });
         set('m.info.connection', true);
         expect(c.update().charge).to.equal(true);
+    });
+});
+
+describe('ObservedBattery (outdated values)', () => {
+    const at = (cache: StateCache, id: string, val: ioBroker.StateValue, ts: number): void =>
+        cache.update(id, { val, ts, lc: 1, ack: true, from: 'x', q: 0 });
+    const setup = (ts: number): StateCache => {
+        const cache = new StateCache();
+        at(cache, 'm.soc', 50, ts);
+        at(cache, 'm.power', 0, ts);
+        at(cache, 'm.info.connection', true, ts);
+        return cache;
+    };
+
+    it('ignores the age without a timeout', () => {
+        const r = new ObservedBattery(cfg(), setup(1000)).read(10_000_000);
+        expect(r.online).to.equal(true);
+        expect(r.stale).to.equal(false);
+    });
+
+    it('goes offline when no value was updated within the timeout (update time, not change)', () => {
+        const b = new ObservedBattery(cfg({ staleSec: 60 }), setup(1_000_000));
+        expect(b.read(1_050_000).online).to.equal(true);
+        const r = b.read(1_061_000);
+        expect(r).to.include({ online: false, stale: true });
+    });
+
+    it('comes back with a fresh value and lets the coordinator name the reason', () => {
+        const cache = setup(1_000_000);
+        const co = new Coordinator([new ObservedBattery(cfg({ staleSec: 60 }), cache)]);
+        const g = co.update(1_100_000);
+        expect(g).to.include({ charge: false, discharge: false });
+        expect(g.note).to.contain('BYD not updated in time');
+        at(cache, 'm.power', 0, 1_100_000);
+        expect(co.update(1_100_500).note).to.not.contain('not updated');
     });
 });
