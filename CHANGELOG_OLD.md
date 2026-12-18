@@ -20,6 +20,10 @@
 ### 0.0.1 (2026-12-01)
 
 - (Schimi1983) initial release
+## 0.9.4 (2026-12-16)
+
+- (Schimi1983) Fixed: a command to an MQTT state without object (e.g. Zendure `acMode/set` with the MQTT adapter as client) was written to the missing state instead of being published directly, so the device stayed in "Input mode" (since 0.9.1).
+
 ## 0.9.3 (2026-12-16)
 
 - (Schimi1983) Fixed: the settings of a battery did not show the fields "state of charge", "measured power" and "include this battery" (each was defined twice, for normal and observed batteries) - a battery with own states could not be set up.

@@ -277,7 +277,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.12.1 (2026-12-18)
 
 - (Schimi1983) Marstek Venus: the device list now also finds the Marstek if the modbus adapter does not put the address into the object IDs (registers are found by the address of their objects); a wrong entry in "Device" gets a clear log message.
 - (Schimi1983) Marstek Venus: removed the hint that Modbus only works by LAN cable (not confirmed for all models).
@@ -297,10 +297,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 ### 0.10.0 (2026-12-16)
 
 - (Schimi1983) Own data points ("Other"): the measured power can also come as two data points, one for charging and one for discharging (like for observed batteries).
-
-### 0.9.4 (2026-12-16)
-
-- (Schimi1983) Fixed: a command to an MQTT state without object (e.g. Zendure `acMode/set` with the MQTT adapter as client) was written to the missing state instead of being published directly, so the device stayed in "Input mode" (since 0.9.1).
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
