@@ -216,4 +216,32 @@ describe('modbus formulas', () => {
         expect(bad.warnings[0]).to.include('34002');
         expect(resolvePreset('marstek-modbus', f, base).error).to.include('34002 or 32104');
     });
+
+    it('finds Marstek registers by the object address when the id has none or another form', () => {
+        const f = 'modbus.1.holdingRegisters';
+        const v: Values = {
+            [`${f}._RS485_Control_Mode`]: st(21947),
+            [`${f}._Force_Mode`]: null,
+            [`${f}.42020Set_Charging_Power`]: st(0),
+            [`${f}.042021_Set_Discharging_Power`]: st(0),
+            [`${f}._SOC`]: st(55),
+        };
+        const addresses = {
+            [`${f}._RS485_Control_Mode`]: 42000,
+            [`${f}._Force_Mode`]: 42010,
+            [`${f}._SOC`]: 32104,
+        };
+        expect(presetChoices('marstek-modbus', v, addresses)).to.deep.equal([
+            { label: `${f} (Marstek Venus)`, value: f },
+        ]);
+        const r = resolvePreset('marstek-modbus', f, v, {}, addresses);
+        expect(r.settings).to.include({
+            enableId: `${f}._RS485_Control_Mode`,
+            modeId: `${f}._Force_Mode`,
+            chargeId: `${f}.42020Set_Charging_Power`,
+            dischargeId: `${f}.042021_Set_Discharging_Power`,
+            socId: `${f}._SOC`,
+        });
+        expect(resolvePreset('marstek-modbus', '0', v).error).to.include('choose the Marstek from the list');
+    });
 });

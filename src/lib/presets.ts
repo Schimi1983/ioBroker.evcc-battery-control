@@ -84,26 +84,54 @@ const MARSTEK = {
     batteryPowerGen2: 32102,
 } as const;
 
+/** Register address per modbus state id, from the object (native.address), see modbusAddresses. */
+export type Addresses = Record<string, number>;
+
 /**
+ * @param objs state objects of a modbus instance
+ * @returns the register address of each state (native.address, the address the adapter really reads)
+ */
+export function modbusAddresses(
+    objs: Record<string, { native?: Record<string, unknown> } | null | undefined>,
+): Addresses {
+    const out: Addresses = {};
+    for (const [id, o] of Object.entries(objs)) {
+        const a = Number(o?.native?.address);
+        if (Number.isInteger(a) && a >= 0) {
+            out[id] = a;
+        }
+    }
+    return out;
+}
+
+/**
+ * The modbus adapter names a register "<address>_<name>" by default, optionally with leading zeros, without the
+ * "_" or without the address at all - so the address of the object counts first, the id only without it.
+ *
  * @param id state id
  * @param address register address
- * @returns true if the last part of the id is "<address>" or "<address>_<name>" (modbus adapter naming)
+ * @param addresses addresses from the objects
+ * @returns true if the state is the register at this address
  */
-function isAddress(id: string, address: number): boolean {
-    const last = id.slice(id.lastIndexOf('.') + 1);
-    return last === String(address) || last.startsWith(`${address}_`);
+function isAddress(id: string, address: number, addresses: Addresses): boolean {
+    if (id in addresses) {
+        return addresses[id] === address;
+    }
+    const m = /^0*(\d+)(?!\d)/.exec(id.slice(id.lastIndexOf('.') + 1));
+    return !!m && Number(m[1]) === address;
 }
 
 /**
  * @param values states of the instance
  * @param folder folder of the device
  * @param address register address
- * @returns the id of "<folder>.<address>[_<name>]", undefined if missing
+ * @param addresses addresses from the objects
+ * @returns the id of the register directly in the folder, undefined if missing
  */
-function registerAt(values: Values, folder: string, address: number): string | undefined {
+function registerAt(values: Values, folder: string, address: number, addresses: Addresses): string | undefined {
     const prefix = `${folder}.`;
     return Object.keys(values).find(
-        id => id.startsWith(prefix) && !id.slice(prefix.length).includes('.') && isAddress(id, address),
+        id => id.startsWith(prefix) && !id.slice(prefix.length).includes('.') && isAddress(id, address, addresses),
     );
 }
 
@@ -136,16 +164,18 @@ export function presetPattern(preset: PresetId): string {
         case 'fronius-modbus':
             return `modbus.*.*${SUFFIX.froniusIn}`;
         case 'marstek-modbus':
-            return `modbus.*.*${MARSTEK.mode}*`;
+            // Register names are free and the address may be missing in the id: all modbus states, see modbusAddresses.
+            return 'modbus.*';
     }
 }
 
 /**
  * @param preset preset id
  * @param found states matching presetPattern
+ * @param addresses register address per state (modbus objects), for presets that find registers by address
  * @returns devices for the settings page (value = the device's base id)
  */
-export function presetChoices(preset: PresetId, found: Values): Choice[] {
+export function presetChoices(preset: PresetId, found: Values, addresses: Addresses = {}): Choice[] {
     const out: Choice[] = [];
     for (const id of Object.keys(found).sort()) {
         if (preset === 'zendure-solarflow' && id.endsWith(SUFFIX.zendure)) {
@@ -159,7 +189,7 @@ export function presetChoices(preset: PresetId, found: Values): Choice[] {
             // folder is the device, the address part differs with the addressing mode, so only the name counts.
             const base = id.slice(0, id.lastIndexOf('.'));
             out.push({ label: `${base} (Fronius GEN24)`, value: base });
-        } else if (preset === 'marstek-modbus' && /^modbus\.\d+\./.test(id) && isAddress(id, MARSTEK.mode)) {
+        } else if (preset === 'marstek-modbus' && /^modbus\.\d+\./.test(id) && isAddress(id, MARSTEK.mode, addresses)) {
             // Register names are free in the modbus adapter, so the address finds the device (force mode 42010).
             const base = id.slice(0, id.lastIndexOf('.'));
             out.push({ label: `${base} (Marstek Venus)`, value: base });
@@ -280,6 +310,7 @@ export function hasModbusFormula(
  * @param values states of the device's adapter instance (all ids below it the preset needs)
  * @param factors factor the device's adapter applies per state id (modbus: native.factor; NaN = scaled by a
  *   formula), missing = 1
+ * @param addresses register address per state (modbus objects), for presets that find registers by address
  * @returns settings, or an error key text for the log
  */
 export function resolvePreset(
@@ -287,6 +318,7 @@ export function resolvePreset(
     device: string,
     values: Values,
     factors: Record<string, number> = {},
+    addresses: Addresses = {},
 ): PresetResult {
     const warnings: string[] = [];
     const has = (id: string | undefined): boolean => !!id && id in values;
@@ -418,7 +450,13 @@ export function resolvePreset(
             };
         }
         case 'marstek-modbus': {
-            const at = (a: number): string | undefined => registerAt(values, device, a);
+            if (!/^modbus\.\d+\./.test(device)) {
+                return {
+                    error: `"${device}" is not a folder of a modbus instance - choose the Marstek from the list (e.g. modbus.1.holdingRegisters)`,
+                    warnings,
+                };
+            }
+            const at = (a: number): string | undefined => registerAt(values, device, a, addresses);
             const control = at(MARSTEK.control);
             const mode = at(MARSTEK.mode);
             const charge = at(MARSTEK.charge);

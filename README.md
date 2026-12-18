@@ -279,6 +279,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 -->
 ### **WORK IN PROGRESS**
 
+- (Schimi1983) Marstek Venus: the device list now also finds the Marstek if the modbus adapter does not put the address into the object IDs (registers are found by the address of their objects); a wrong entry in "Device" gets a clear log message.
 - (Schimi1983) Marstek Venus: removed the hint that Modbus only works by LAN cable (not confirmed for all models).
 
 ### 0.12.0 (2026-12-17)

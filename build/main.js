@@ -2326,7 +2326,7 @@ class BatteryControl extends utils.Adapter {
           break;
         case "getDevices": {
           const type = (0, import_config.asBatteryType)((_c = obj.message) == null ? void 0 : _c.type);
-          result = type === "zendure" ? await this.zendureDevices() : type === "custom" || type === "observe" ? [] : (0, import_presets.presetChoices)(type, await this.findForeignObjectIds((0, import_presets.presetPattern)(type)));
+          result = type === "zendure" ? await this.zendureDevices() : type === "custom" || type === "observe" ? [] : type === "marstek-modbus" ? await this.marstekChoices() : (0, import_presets.presetChoices)(type, await this.findForeignObjectIds((0, import_presets.presetPattern)(type)));
           break;
         }
         case "selfTest":
@@ -2409,6 +2409,15 @@ class BatteryControl extends utils.Adapter {
       },
       Date.now()
     );
+  }
+  /**
+   * @returns Marstek devices for the settings page, found by the register addresses of the modbus objects
+   */
+  async marstekChoices() {
+    const objs = await this.getForeignObjectsAsync("modbus.*", "state");
+    const found = {};
+    Object.keys(objs).forEach((id) => found[id] = null);
+    return (0, import_presets.presetChoices)("marstek-modbus", found, (0, import_presets.modbusAddresses)(objs));
   }
   /**
    * Reads the states a preset needs.
@@ -2503,7 +2512,8 @@ class BatteryControl extends utils.Adapter {
       preset,
       device,
       await this.presetValues(preset, device),
-      await this.stateFactors(device)
+      await this.stateFactors(device),
+      /^modbus\.\d+\./.test(device) ? (0, import_presets.modbusAddresses)(await this.getForeignObjectsAsync(`${device}.*`, "state")) : {}
     );
     return r.settings ? { config: { ...d, ...r.settings }, warnings: r.warnings } : { config: d, error: r.error, warnings: r.warnings };
   }

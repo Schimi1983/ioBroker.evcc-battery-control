@@ -21,6 +21,7 @@ __export(presets_exports, {
   PRESETS: () => PRESETS,
   asPreset: () => asPreset,
   hasModbusFormula: () => hasModbusFormula,
+  modbusAddresses: () => modbusAddresses,
   modbusFormulaRegisters: () => modbusFormulaRegisters,
   presetChoices: () => presetChoices,
   presetExtraPatterns: () => presetExtraPatterns,
@@ -50,14 +51,28 @@ const MARSTEK = {
   powerGen2: 32202,
   batteryPowerGen2: 32102
 };
-function isAddress(id, address) {
-  const last = id.slice(id.lastIndexOf(".") + 1);
-  return last === String(address) || last.startsWith(`${address}_`);
+function modbusAddresses(objs) {
+  var _a;
+  const out = {};
+  for (const [id, o] of Object.entries(objs)) {
+    const a = Number((_a = o == null ? void 0 : o.native) == null ? void 0 : _a.address);
+    if (Number.isInteger(a) && a >= 0) {
+      out[id] = a;
+    }
+  }
+  return out;
 }
-function registerAt(values, folder, address) {
+function isAddress(id, address, addresses) {
+  if (id in addresses) {
+    return addresses[id] === address;
+  }
+  const m = /^0*(\d+)(?!\d)/.exec(id.slice(id.lastIndexOf(".") + 1));
+  return !!m && Number(m[1]) === address;
+}
+function registerAt(values, folder, address, addresses) {
   const prefix = `${folder}.`;
   return Object.keys(values).find(
-    (id) => id.startsWith(prefix) && !id.slice(prefix.length).includes(".") && isAddress(id, address)
+    (id) => id.startsWith(prefix) && !id.slice(prefix.length).includes(".") && isAddress(id, address, addresses)
   );
 }
 function presetExtraPatterns(preset, device) {
@@ -78,10 +93,10 @@ function presetPattern(preset) {
     case "fronius-modbus":
       return `modbus.*.*${SUFFIX.froniusIn}`;
     case "marstek-modbus":
-      return `modbus.*.*${MARSTEK.mode}*`;
+      return "modbus.*";
   }
 }
-function presetChoices(preset, found) {
+function presetChoices(preset, found, addresses = {}) {
   const out = [];
   for (const id of Object.keys(found).sort()) {
     if (preset === "zendure-solarflow" && id.endsWith(SUFFIX.zendure)) {
@@ -93,7 +108,7 @@ function presetChoices(preset, found) {
     } else if (preset === "fronius-modbus" && /^modbus\.\d+\./.test(id) && id.endsWith(SUFFIX.froniusIn)) {
       const base = id.slice(0, id.lastIndexOf("."));
       out.push({ label: `${base} (Fronius GEN24)`, value: base });
-    } else if (preset === "marstek-modbus" && /^modbus\.\d+\./.test(id) && isAddress(id, MARSTEK.mode)) {
+    } else if (preset === "marstek-modbus" && /^modbus\.\d+\./.test(id) && isAddress(id, MARSTEK.mode, addresses)) {
       const base = id.slice(0, id.lastIndexOf("."));
       out.push({ label: `${base} (Marstek Venus)`, value: base });
     }
@@ -147,7 +162,7 @@ function hasModbusFormula(id, native, regs) {
     (r.addresses.includes(text(native == null ? void 0 : native.address)) || r.name !== "" && id.endsWith(`_${r.name}`))
   );
 }
-function resolvePreset(preset, device, values, factors = {}) {
+function resolvePreset(preset, device, values, factors = {}, addresses = {}) {
   var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
   const warnings = [];
   const has = (id) => !!id && id in values;
@@ -273,7 +288,13 @@ function resolvePreset(preset, device, values, factors = {}) {
       };
     }
     case "marstek-modbus": {
-      const at = (a) => registerAt(values, device, a);
+      if (!/^modbus\.\d+\./.test(device)) {
+        return {
+          error: `"${device}" is not a folder of a modbus instance - choose the Marstek from the list (e.g. modbus.1.holdingRegisters)`,
+          warnings
+        };
+      }
+      const at = (a) => registerAt(values, device, a, addresses);
       const control = at(MARSTEK.control);
       const mode = at(MARSTEK.mode);
       const charge = at(MARSTEK.charge);
@@ -335,6 +356,7 @@ function asPreset(v) {
   PRESETS,
   asPreset,
   hasModbusFormula,
+  modbusAddresses,
   modbusFormulaRegisters,
   presetChoices,
   presetExtraPatterns,
