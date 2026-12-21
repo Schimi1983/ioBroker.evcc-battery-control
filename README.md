@@ -277,6 +277,10 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) evcc optimizer automatic: when the plan ends grid charging/discharging a few seconds before evcc changes its battery mode, the planned power is kept instead of jumping to full power for a moment (avoids a short grid peak).
+
 ### 0.12.1 (2026-12-18)
 
 - (Schimi1983) Marstek Venus: the device list now also finds the Marstek if the modbus adapter does not put the address into the object IDs (registers are found by the address of their objects); a wrong entry in "Device" gets a clear log message.

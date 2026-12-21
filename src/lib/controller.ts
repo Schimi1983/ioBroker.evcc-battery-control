@@ -112,6 +112,8 @@ export class BatteryController {
     /** Last valid suggestion and when it was seen (bridges short gaps, see suggestionGraceMs). */
     private lastSuggestion: Suggestion | null = null;
     private lastSuggestionMs = 0;
+    /** Last suggestion with grid charging/discharging and when it was seen (bridges evcc's delayed mode change). */
+    private lastPlan: { mode: BatteryMode; w: number; ms: number } | null = null;
 
     /**
      * @param drivers the batteries (order = priority at equal SoC)
@@ -270,7 +272,23 @@ export class BatteryController {
             gridW: Number.isFinite(grid) ? grid : null,
         };
         this.lastSuggestionMs = now;
+        const sg = this.lastSuggestion;
+        if (sg.action === BatteryMode.CHARGE && sg.chargeW > this.params.planThresholdW) {
+            this.lastPlan = { mode: BatteryMode.CHARGE, w: sg.chargeW, ms: now };
+        } else if (sg.action === BatteryMode.DISCHARGE && sg.dischargeW > this.params.planThresholdW) {
+            this.lastPlan = { mode: BatteryMode.DISCHARGE, w: sg.dischargeW, ms: now };
+        }
         return this.lastSuggestion;
+    }
+
+    /** @returns planned grid charge/discharge power of the last matching suggestion within the grace time */
+    private recentPlanW(): { charge: number; discharge: number } {
+        const p = this.lastPlan;
+        const fresh = p && Date.now() - p.ms < this.params.suggestionGraceMs;
+        return {
+            charge: fresh && p.mode === BatteryMode.CHARGE ? p.w : 0,
+            discharge: fresh && p.mode === BatteryMode.DISCHARGE ? p.w : 0,
+        };
     }
 
     /** @returns the target of this cycle */
@@ -286,6 +304,7 @@ export class BatteryController {
             maxChargeTotalW: this.maxChargeTotal,
             maxDischargeTotalW: this.maxDischargeTotal,
             planThresholdW: this.params.planThresholdW,
+            recentPlanW: this.recentPlanW(),
         });
         this.io.log.warn('action', unknownAction);
         if (target.mode === BatteryMode.DISCHARGE) {

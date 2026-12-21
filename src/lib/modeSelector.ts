@@ -18,6 +18,11 @@ export interface ModeInput {
     maxDischargeTotalW: number;
     /** Threshold for solver noise in suggestions [W]. */
     planThresholdW: number;
+    /**
+     * Planned grid charge/discharge power of the last suggestion with that action, if it is recent (0 = none).
+     * evcc switches its mode a few seconds after the suggestion changes; meanwhile this keeps the planned power.
+     */
+    recentPlanW?: { charge: number; discharge: number };
 }
 
 /** Result of the mode selection. */
@@ -149,11 +154,19 @@ function targetForMode(mode: BatteryMode, s: Suggestion | null, source: TargetSo
     const plan = s ? `(plan: charge ${Math.round(s.chargeW)} W, discharge ${Math.round(s.dischargeW)} W)` : '';
     switch (mode) {
         case BatteryMode.CHARGE: {
-            // evcc transfers no power with the mode change; the suggestion knows it (suggestion.charge). Without a
-            // matching suggestion full power.
-            const w =
+            // evcc transfers no power with the mode change; the suggestion knows it (suggestion.charge). Under
+            // optimizer automatic the suggestion changes a few seconds before evcc's mode (field case: plan already
+            // "hold", mode still "charge" -> 15 s at full power instead of the planned 282 W): the last planned power
+            // still applies. Without any plan (charging below a price limit) full power.
+            const planned =
                 s && s.action === BatteryMode.CHARGE && s.chargeW > input.planThresholdW
-                    ? Math.min(input.maxChargeTotalW, Math.round(s.chargeW))
+                    ? s.chargeW
+                    : input.evccAutomatic
+                      ? (input.recentPlanW?.charge ?? 0)
+                      : 0;
+            const w =
+                planned > input.planThresholdW
+                    ? Math.min(input.maxChargeTotalW, Math.round(planned))
                     : input.maxChargeTotalW;
             t.minChargeW = w;
             t.maxChargeW = w;
@@ -162,9 +175,15 @@ function targetForMode(mode: BatteryMode, s: Suggestion | null, source: TargetSo
             break;
         }
         case BatteryMode.DISCHARGE: {
-            const w =
+            const planned =
                 s && s.action === BatteryMode.DISCHARGE && s.dischargeW > input.planThresholdW
-                    ? Math.min(input.maxDischargeTotalW, Math.round(s.dischargeW))
+                    ? s.dischargeW
+                    : input.evccAutomatic
+                      ? (input.recentPlanW?.discharge ?? 0)
+                      : 0;
+            const w =
+                planned > input.planThresholdW
+                    ? Math.min(input.maxDischargeTotalW, Math.round(planned))
                     : input.maxDischargeTotalW;
             t.minDischargeW = w;
             t.maxChargeW = 0;

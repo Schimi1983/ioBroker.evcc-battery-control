@@ -777,3 +777,90 @@ describe('Scenarios (benchmark)', () => {
         }
     });
 });
+
+describe('Scenarios (optimizer automatic, "reduce grid peaks")', () => {
+    let clock: sinon.SinonFakeTimers;
+    let site: Site;
+    let a: SimZendure;
+    let b: SimZendure;
+    const sug = `${EVCC}.site.battery.devices.1.suggestion`;
+    const set = (k: string, v: ioBroker.StateValue): void => {
+        const t = Date.now();
+        site.cache.update(k, { val: v, ts: t, lc: t, ack: true, from: 'sim', q: 0 });
+    };
+    /**
+     * Sets the suggestion of the current slot and evcc's battery mode.
+     *
+     * @param action suggested action
+     * @param chargeW planned charge [W]
+     * @param gridW planned grid power [W] (+ import, - feed-in)
+     * @param evccMode evcc battery mode number
+     */
+    const plan = (action: string, chargeW: number, gridW: number, evccMode: number): void => {
+        set(`${sug}.action`, action);
+        set(`${sug}.charge`, chargeW);
+        set(`${sug}.discharge`, 0);
+        set(`${sug}.grid`, gridW);
+        site.settings.evccMode = evccMode;
+    };
+    const battery = (): number => a.actualW + b.actualW;
+    const mean = (values: number[]): number => values.reduce((s, v) => s + v, 0) / values.length;
+
+    beforeEach(() => {
+        clock = sinon.useFakeTimers({ now: 10_000_000, toFake: ['Date'] });
+        site = new Site();
+        a = new SimZendure(site.cache, 'a', 20);
+        b = new SimZendure(site.cache, 'b', 20);
+        site.devices.push(a, b);
+        site.start([a.driver(site.io), b.driver(site.io)], true);
+        set(`${EVCC}.site.optimizerAutomatic`, 'full');
+    });
+    afterEach(() => clock.restore());
+
+    it('summer day: holds the planned feed-in plateau and puts the rest into the batteries', () => {
+        // Morning: 2000 W surplus, plan charge 500 W / feed in 1500 W.
+        site.loadW = -2000;
+        plan('normal', 500, -1500, 1);
+        site.run(clock, 120);
+        expect(mean(site.run(clock, 60)), 'morning feed-in').to.be.closeTo(-1500, 60);
+        // Midday: 5500 W surplus, plan charge 4000 W / feed in 1500 W.
+        site.loadW = -5500;
+        plan('normal', 4000, -1500, 1);
+        site.run(clock, 120);
+        expect(mean(site.run(clock, 60)), 'midday feed-in').to.be.closeTo(-1500, 60);
+        expect(battery(), 'midday charge').to.be.closeTo(4000, 60);
+        // More sun than forecast: the batteries take what they can, the rest is fed in.
+        site.loadW = -7000;
+        site.run(clock, 120);
+        expect(battery(), 'more sun: full charge').to.be.closeTo(4800, 60);
+        // Less sun than forecast: at least the planned charge, so the batteries take all and nothing is fed in.
+        site.loadW = -3000;
+        site.run(clock, 120);
+        expect(mean(site.run(clock, 60)), 'less sun: no feed-in').to.be.closeTo(0, 60);
+        // A cloud and a kettle: discharging stays free.
+        site.loadW = 800;
+        site.run(clock, 120);
+        expect(mean(site.run(clock, 60)), 'cloud: zero feed-in').to.be.closeTo(0, 60);
+        // Plan: export only (evcc sets holdcharge).
+        site.loadW = -3000;
+        plan('holdcharge', 0, -3000, 4);
+        site.run(clock, 120);
+        expect(battery(), 'holdcharge: no charging').to.be.at.most(20);
+        expect(site.violations()).to.deep.equal([]);
+    });
+
+    it('does not jump to full power when the plan already moved on and evcc still reports grid charging', () => {
+        site.loadW = 1000;
+        plan('charge', 282, 1282, 3);
+        site.run(clock, 120);
+        expect(battery(), 'planned grid charge').to.be.closeTo(282, 40);
+        // The optimizer switches to hold; evcc changes its mode about 15 s later.
+        plan('holddischarge', 0, 1000, 3);
+        const peak = Math.max(...site.run(clock, 15));
+        expect(peak, 'no peak while evcc lags').to.be.below(1500);
+        site.settings.evccMode = 2;
+        site.run(clock, 30);
+        expect(battery(), 'hold').to.be.closeTo(0, 30);
+        expect(site.violations()).to.deep.equal([]);
+    });
+});

@@ -91,6 +91,7 @@ function selectTarget(input) {
   return { target, unknownAction: "" };
 }
 function targetForMode(mode, s, source, input) {
+  var _a, _b, _c, _d;
   const t = {
     source,
     mode,
@@ -103,7 +104,8 @@ function targetForMode(mode, s, source, input) {
   const plan = s ? `(plan: charge ${Math.round(s.chargeW)} W, discharge ${Math.round(s.dischargeW)} W)` : "";
   switch (mode) {
     case import_types.BatteryMode.CHARGE: {
-      const w = s && s.action === import_types.BatteryMode.CHARGE && s.chargeW > input.planThresholdW ? Math.min(input.maxChargeTotalW, Math.round(s.chargeW)) : input.maxChargeTotalW;
+      const planned = s && s.action === import_types.BatteryMode.CHARGE && s.chargeW > input.planThresholdW ? s.chargeW : input.evccAutomatic ? (_b = (_a = input.recentPlanW) == null ? void 0 : _a.charge) != null ? _b : 0 : 0;
+      const w = planned > input.planThresholdW ? Math.min(input.maxChargeTotalW, Math.round(planned)) : input.maxChargeTotalW;
       t.minChargeW = w;
       t.maxChargeW = w;
       t.maxDischargeW = 0;
@@ -111,7 +113,8 @@ function targetForMode(mode, s, source, input) {
       break;
     }
     case import_types.BatteryMode.DISCHARGE: {
-      const w = s && s.action === import_types.BatteryMode.DISCHARGE && s.dischargeW > input.planThresholdW ? Math.min(input.maxDischargeTotalW, Math.round(s.dischargeW)) : input.maxDischargeTotalW;
+      const planned = s && s.action === import_types.BatteryMode.DISCHARGE && s.dischargeW > input.planThresholdW ? s.dischargeW : input.evccAutomatic ? (_d = (_c = input.recentPlanW) == null ? void 0 : _c.discharge) != null ? _d : 0 : 0;
+      const w = planned > input.planThresholdW ? Math.min(input.maxDischargeTotalW, Math.round(planned)) : input.maxDischargeTotalW;
       t.minDischargeW = w;
       t.maxChargeW = 0;
       t.info = `Grid discharging at least ${w} W, charging blocked`;

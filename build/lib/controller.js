@@ -119,6 +119,8 @@ class BatteryController {
   /** Last valid suggestion and when it was seen (bridges short gaps, see suggestionGraceMs). */
   lastSuggestion = null;
   lastSuggestionMs = 0;
+  /** Last suggestion with grid charging/discharging and when it was seen (bridges evcc's delayed mode change). */
+  lastPlan = null;
   /** @returns the cycle time in use (settings or automatic tuning) [ms] */
   get intervalMs() {
     return this.params.intervalMs;
@@ -222,7 +224,22 @@ class BatteryController {
       gridW: Number.isFinite(grid) ? grid : null
     };
     this.lastSuggestionMs = now;
+    const sg = this.lastSuggestion;
+    if (sg.action === import_types.BatteryMode.CHARGE && sg.chargeW > this.params.planThresholdW) {
+      this.lastPlan = { mode: import_types.BatteryMode.CHARGE, w: sg.chargeW, ms: now };
+    } else if (sg.action === import_types.BatteryMode.DISCHARGE && sg.dischargeW > this.params.planThresholdW) {
+      this.lastPlan = { mode: import_types.BatteryMode.DISCHARGE, w: sg.dischargeW, ms: now };
+    }
     return this.lastSuggestion;
+  }
+  /** @returns planned grid charge/discharge power of the last matching suggestion within the grace time */
+  recentPlanW() {
+    const p = this.lastPlan;
+    const fresh = p && Date.now() - p.ms < this.params.suggestionGraceMs;
+    return {
+      charge: fresh && p.mode === import_types.BatteryMode.CHARGE ? p.w : 0,
+      discharge: fresh && p.mode === import_types.BatteryMode.DISCHARGE ? p.w : 0
+    };
   }
   /** @returns the target of this cycle */
   determineTarget() {
@@ -236,7 +253,8 @@ class BatteryController {
       followOptimizer: this.settings.followOptimizer,
       maxChargeTotalW: this.maxChargeTotal,
       maxDischargeTotalW: this.maxDischargeTotal,
-      planThresholdW: this.params.planThresholdW
+      planThresholdW: this.params.planThresholdW,
+      recentPlanW: this.recentPlanW()
     });
     this.io.log.warn("action", unknownAction);
     if (target.mode === import_types.BatteryMode.DISCHARGE) {
