@@ -876,8 +876,9 @@ describe('Scenarios (optimizer automatic, "reduce grid peaks")', () => {
         site.loadW = 1500;
         plan('holddischarge', 0, 1500, 2);
         const seen: number[] = [];
-        for (let i = 0; i < 30; i++) {
-            site.run(clock, 1);
+        // site.run() runs a control cycle every second second.
+        for (let i = 0; i < 15; i++) {
+            site.run(clock, 2);
             seen.push(...commands());
         }
         expect(Math.min(...seen), 'discharging blocked').to.be.at.least(0);
