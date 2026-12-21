@@ -1,5 +1,13 @@
 import { expect } from 'chai';
-import { type DirectionTestConfig, judgeTest, missingSetpoint, stopWrites, testWrites } from './directionTest';
+import {
+    controlBlocksTest,
+    type DirectionTestConfig,
+    judgeTest,
+    missingSetpoint,
+    setpointToDevice,
+    stopWrites,
+    testWrites,
+} from './directionTest';
 
 const signed: DirectionTestConfig = {
     setpointMode: 'signed',
@@ -71,6 +79,37 @@ describe('directionTest', () => {
             ['a.0.d', 0],
             ['a.0.c', 2],
         ]);
+    });
+
+    it('writes the raw register value if the preset found a scale factor (e.g. Fronius SunSpec, SF -2)', () => {
+        const fronius: DirectionTestConfig = {
+            ...split,
+            setpointUnit: 'percent',
+            setpointRefW: 5000,
+            setpointScale: 0.01,
+        };
+        // 100 W of 5000 W = 2 % = raw 200 with scale factor -2.
+        expect(testWrites(fronius, 'charge')).to.deep.equal([
+            ['a.0.d', 0],
+            ['a.0.c', 200],
+        ]);
+        expect(testWrites({ ...signed, setpointScale: 0.1 }, 'discharge')).to.deep.equal([['a.0.set', -1000]]);
+    });
+
+    it('converts like the generic driver', () => {
+        expect(setpointToDevice(100, 'W')).to.equal(100);
+        expect(setpointToDevice(100, 'percent', 5000)).to.equal(2);
+        expect(setpointToDevice(100, 'percent', 5000, 0.01)).to.equal(200);
+        expect(setpointToDevice(100, 'W', 0, 10)).to.equal(10);
+        expect(setpointToDevice(100, 'percent', 0, 0)).to.equal(100);
+    });
+
+    it('is blocked only while the control writes or is about to', () => {
+        expect(controlBlocksTest('running', true)).to.equal(true);
+        expect(controlBlocksTest('running', false)).to.equal(false);
+        expect(controlBlocksTest('starting', true)).to.equal(true);
+        // Saved settings incomplete: nothing is controlled, so the test can help to complete them.
+        expect(controlBlocksTest('idle', true)).to.equal(false);
     });
 
     it('reports a missing setpoint', () => {

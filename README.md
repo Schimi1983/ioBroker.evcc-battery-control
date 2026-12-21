@@ -277,6 +277,15 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) A battery whose "Include this battery" is unticked keeps its data points (incl. the self-test results); only batteries removed from the settings are deleted.
+- (Schimi1983) When no battery is reachable, evcc keeps the last state of charge instead of 0 %.
+- (Schimi1983) Fewer write commands: full batteries during grid charging, Zendure with own MQTT broker, own data points in percent or with a scale factor.
+- (Schimi1983) Own data points: a battery that stops reporting stays marked offline until it reports again.
+- (Schimi1983) Direction test: correct test power for Fronius, works before the settings are complete, test power is stopped on a restart.
+- (Schimi1983) Device templates: each template is defined in one place; a test checks settings page, translations and README for every template.
+
 ### 0.12.2 (2026-12-21)
 
 - (Schimi1983) evcc optimizer automatic: when the plan ends grid charging/discharging a few seconds before evcc changes its battery mode, the planned power is kept instead of jumping to full power for a moment (avoids a short grid peak).

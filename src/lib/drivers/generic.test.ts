@@ -1,4 +1,5 @@
 import { expect } from 'chai';
+import * as sinon from 'sinon';
 import type { GenericDeviceConfig } from '../config';
 import { DEFAULT_PARAMS } from '../params';
 import { type ControlIo, StateCache } from '../stateCache';
@@ -270,5 +271,59 @@ describe('GenericDriver', () => {
         cache.update('m.0.mode', { val: 0, ts: Date.now(), lc: Date.now(), ack: true, from: 't', q: 0 });
         d.apply(250, true);
         expect(writes.filter(w => w[0] === 'm.0.mode')).to.deep.equal([['m.0.mode', 1]]);
+    });
+
+    // 1000 W of 3000 W = 33.3 %, read back as 999 W; scale 10: 1005 W -> 101 (raw) -> 1010 W.
+    for (const [label, extra, target] of [
+        ['percent', { setpointUnit: 'percent', setpointRefW: 3000 }, 1000],
+        ['scale', { setpointScale: 10 }, 1005],
+    ] as [string, Partial<GenericDeviceConfig>, number][]) {
+        it(`does not rewrite a fixed target the device holds after the ${label} round trip`, () => {
+            const writes: [string, unknown][] = [];
+            const d = driverWith(50, 0, { ...extra, maxChargeW: 3000 }, writes);
+            for (let i = 0; i < 5; i++) {
+                expect(d.apply(target, true).appliedW).to.equal(target);
+            }
+            expect(writes).to.have.length(1);
+        });
+    }
+
+    it('a silent device stays offline after zero() until it reports again', () => {
+        const clock = sinon.useFakeTimers({ now: 10_000_000, toFake: ['Date'] });
+        try {
+            const d = driverWith(50, 0);
+            const cache = (d as unknown as { io: ControlIo }).io.cache;
+            const step = 2000;
+            let offline = 0;
+            // Controller pattern: offline devices are set to 0 W, online ones get a power.
+            for (let t = 0; t < 3 * DEFAULT_PARAMS.deviceSilentMs; t += step) {
+                if (d.status().online) {
+                    expect(offline, 'flapped back online without a new value').to.equal(0);
+                    d.apply(500, false);
+                } else {
+                    offline++;
+                    d.zero();
+                }
+                clock.tick(step);
+            }
+            expect(offline).to.be.greaterThan(0);
+            // A new measured value ends the silence.
+            cache.update('b.0.power', { val: 0, ts: Date.now(), lc: Date.now(), ack: true, from: 'test', q: 0 });
+            expect(d.status().online).to.equal(true);
+        } finally {
+            clock.restore();
+        }
+    });
+
+    it('a device that reports on change only is not offline while it is at 0 W', () => {
+        const clock = sinon.useFakeTimers({ now: 10_000_000, toFake: ['Date'] });
+        try {
+            const d = driverWith(50, 0);
+            d.apply(0, false);
+            clock.tick(10 * DEFAULT_PARAMS.deviceSilentMs);
+            expect(d.status().online).to.equal(true);
+        } finally {
+            clock.restore();
+        }
     });
 });

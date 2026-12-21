@@ -3,6 +3,10 @@
  * with the measured power whether the battery went the expected way. It catches the most common setup error,
  * a wrong sign (setpoint or measured power inverted), before the control runs with it.
  */
+import { toDevice } from './setpoint';
+
+// Kept here for callers and tests that import it from the direction test.
+export { setpointToDevice } from './setpoint';
 
 /** The settings of one battery the test needs (taken from the unsaved form of the settings page). */
 export interface DirectionTestConfig {
@@ -20,6 +24,8 @@ export interface DirectionTestConfig {
     /** "percent": the setpoint is written in % of setpointRefW. */
     setpointUnit?: 'W' | 'percent';
     setpointRefW?: number;
+    /** Set by a preset: factor from the setpoint state's raw value to its unit (e.g. 0.01 for SunSpec scale factor -2). */
+    setpointScale?: number;
     /** Mode and control states of a template (e.g. Marstek), see GenericDeviceConfig. */
     modeId?: string;
     modeCharge?: number;
@@ -39,16 +45,6 @@ function opt(id: string | undefined, value: number | undefined): [string, number
     return id && value !== undefined && Number.isFinite(value) ? [[id, value]] : [];
 }
 
-/**
- * @param cfg battery settings
- * @param w power [W]
- * @returns the value to write (watts, or percent of the reference power in 0.1 % steps)
- */
-function toDevice(cfg: DirectionTestConfig, w: number): number {
-    const ref = cfg.setpointUnit === 'percent' && (cfg.setpointRefW ?? 0) > 0 ? Number(cfg.setpointRefW) : 0;
-    return ref ? Math.round((w / ref) * 1000) / 10 : w;
-}
-
 /** Charge or discharge. */
 export type TestDirection = 'charge' | 'discharge';
 
@@ -58,6 +54,24 @@ export const TEST_POWER_W = 100;
 export const TEST_DURATION_MS = 30_000;
 /** Measured power that counts as a reaction [W]. */
 export const TEST_REACTION_W = 30;
+
+/**
+ * State of the control when a direction test is asked for.
+ * "running": the control was started; "starting": the adapter is still starting and will start it;
+ * "idle": the saved settings are incomplete, so the adapter does not control anything.
+ */
+export type ControlPhase = 'running' | 'starting' | 'idle';
+
+/**
+ * Two writers must never meet on one battery: the test only runs while nothing else writes to the batteries.
+ *
+ * @param phase state of the control
+ * @param enabled value of control.enabled (true if the state does not exist yet: the default)
+ * @returns true if the test has to wait until the control is switched off
+ */
+export function controlBlocksTest(phase: ControlPhase, enabled: boolean): boolean {
+    return phase !== 'idle' && enabled;
+}
 
 /** Result of the test, a key of admin/i18n (result_test...). */
 export type TestVerdict = 'ok' | 'reversed' | 'none';

@@ -1,11 +1,13 @@
 import { expect } from 'chai';
 import {
     asBatteryType,
+    disabledBatteryNames,
     type GenericDeviceConfig,
     measuredPowerIds,
     measuredPowerW,
     migrateBatteries,
     splitBatteries,
+    unusedDevices,
     type ZendureDeviceConfig,
 } from './config';
 
@@ -145,6 +147,17 @@ describe('config', () => {
         expect(asBatteryType('victron-gx')).to.equal('victron-gx');
         expect(asBatteryType('foo')).to.equal('custom');
         expect(asBatteryType(undefined)).to.equal('custom');
+    });
+
+    it('keeps the objects of a switched-off battery, removes only deleted ones', () => {
+        const list = migrateBatteries([zendure], [generic, { ...generic, name: 'Dach', enabled: true }]);
+        expect(disabledBatteryNames(list)).to.deep.equal(['Keller']);
+        const active = splitBatteries(list)
+            .generic.filter(b => b.enabled)
+            .map(b => b.name);
+        expect(
+            unusedDevices(['Garage', 'Keller', 'Dach', 'Alt'], ['Garage', ...active, ...disabledBatteryNames(list)]),
+        ).to.deep.equal(['Alt']);
     });
 });
 

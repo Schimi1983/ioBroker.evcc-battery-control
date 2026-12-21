@@ -9,11 +9,13 @@ import { chooseDeviceIdName } from './lib/objectNames';
 import { Coordinator, ObservedBattery, type ObservedConfig } from './lib/observed';
 import {
     asBatteryType,
+    disabledBatteryNames,
     type GenericDeviceConfig,
     measuredPowerIds,
     measuredPowerW,
     migrateBatteries,
     splitBatteries,
+    unusedDevices,
     type ZendureDeviceConfig,
 } from './lib/config';
 import { isOwnConfirmation, parseEvccMode, parseSwitch, parseSwitchThreshold } from './lib/controlStates';
@@ -26,12 +28,15 @@ import {
     modbusAddresses,
     presetChoices,
     presetExtraPatterns,
+    presetNeedsAddresses,
     presetPattern,
     resolvePreset,
     sunSpecScale,
     type Values,
 } from './lib/presets';
 import {
+    type ControlPhase,
+    controlBlocksTest,
     type DirectionTestConfig,
     judgeTest,
     missingSetpoint,
@@ -1350,6 +1355,10 @@ class BatteryControl extends utils.Adapter {
     private readonly warnLast = new Map<string, string>();
     /** A direction test of the settings page is running. */
     private testRunning = false;
+    /** Writes that end the running direction test (sent on unload if the test cannot finish). */
+    private testStop: [string, number][] | undefined;
+    /** The saved settings are incomplete: the adapter runs without control (direction tests are allowed). */
+    private configIncomplete = false;
     private readonly settings: RuntimeSettings = {
         enabled: true,
         followOptimizer: true,
@@ -1408,6 +1417,7 @@ class BatteryControl extends utils.Adapter {
         if (problems.length) {
             problems.forEach(p => this.log.error(`Settings: ${p}`));
             this.log.error('Please complete the settings of the instance - the adapter does not control anything yet.');
+            this.configIncomplete = true;
             return;
         }
 
@@ -1482,10 +1492,15 @@ class BatteryControl extends utils.Adapter {
                 );
             }
         }
+        // Switched-off batteries are not controlled, but keep their objects (e.g. self test results) for later.
+        const parked = disabledBatteryNames(cfg.batteries).map(n =>
+            chooseDeviceIdName(n, this.FORBIDDEN_CHARS, keep, used),
+        );
         await this.createObjects(
             drivers.map(d => d.name),
             cfg.useEvcc,
             observed.map(o => o.cfg.name),
+            parked,
         );
         await this.loadSettings();
 
@@ -1724,8 +1739,14 @@ class BatteryControl extends utils.Adapter {
      * @param names device names
      * @param useEvcc whether the evcc states are needed
      * @param observedNames names of the batteries that regulate themselves
+     * @param parkedNames names of switched-off batteries: their objects are kept, but not created
      */
-    private async createObjects(names: string[], useEvcc: boolean, observedNames: string[] = []): Promise<void> {
+    private async createObjects(
+        names: string[],
+        useEvcc: boolean,
+        observedNames: string[] = [],
+        parkedNames: string[] = [],
+    ): Promise<void> {
         const channels: [string, Name][] = [
             [
                 'control',
@@ -1845,11 +1866,11 @@ class BatteryControl extends utils.Adapter {
                 startkey: `${this.namespace}.devices.`,
                 endkey: `${this.namespace}.devices.\u9999`,
             });
-            for (const row of existing.rows) {
-                const name = row.id.substring(`${this.namespace}.devices.`.length);
-                if (!name.includes('.') && !names.includes(name) && !observedNames.includes(name)) {
-                    await this.removeUnused(`devices.${name}`, `battery "${name}" (no longer in the settings)`);
-                }
+            const found = existing.rows
+                .map(row => row.id.substring(`${this.namespace}.devices.`.length))
+                .filter(name => !name.includes('.'));
+            for (const name of unusedDevices(found, [...names, ...observedNames, ...parkedNames])) {
+                await this.removeUnused(`devices.${name}`, `battery "${name}" (no longer in the settings)`);
             }
         }
         if (!useEvcc && (await this.getObjectAsync('evcc'))) {
@@ -2417,6 +2438,7 @@ class BatteryControl extends utils.Adapter {
     private createLog(): ControlLog {
         return {
             info: msg => this.log.info(msg),
+            debugEnabled: () => this.log.level === 'debug' || this.log.level === 'silly',
             debug: (key, msg) => {
                 if (this.log.level !== 'debug' && this.log.level !== 'silly') {
                     return;
@@ -2472,9 +2494,7 @@ class BatteryControl extends utils.Adapter {
                             ? await this.zendureDevices()
                             : type === 'custom' || type === 'observe'
                               ? []
-                              : type === 'marstek-modbus'
-                                ? await this.marstekChoices()
-                                : presetChoices(type, await this.findForeignObjectIds(presetPattern(type)));
+                              : await this.presetDevices(type);
                     break;
                 }
                 case 'selfTest':
@@ -2509,7 +2529,9 @@ class BatteryControl extends utils.Adapter {
                     break;
                 }
                 default:
-                    return;
+                    // Every message with a callback gets an answer, otherwise the sender waits for nothing.
+                    result = { error: `Unknown command: ${obj.command}` };
+                    break;
             }
         } catch (e) {
             this.log.debug(`${obj.command} failed: ${e instanceof Error ? e.message : String(e)}`);
@@ -2564,13 +2586,19 @@ class BatteryControl extends utils.Adapter {
     }
 
     /**
-     * @returns Marstek devices for the settings page, found by the register addresses of the modbus objects
+     * @param preset preset id
+     * @returns the devices of the preset for the settings page
      */
-    private async marstekChoices(): Promise<Choice[]> {
-        const objs = await this.getForeignObjectsAsync('modbus.*', 'state');
+    private async presetDevices(preset: PresetId): Promise<Choice[]> {
+        const pattern = presetPattern(preset);
+        if (!presetNeedsAddresses(preset)) {
+            return presetChoices(preset, await this.findForeignObjectIds(pattern));
+        }
+        // Registers found by their address: the objects carry it (native.address), the ids may not.
+        const objs = await this.getForeignObjectsAsync(pattern, 'state');
         const found: Values = {};
         Object.keys(objs).forEach(id => (found[id] = null));
-        return presetChoices('marstek-modbus', found, modbusAddresses(objs));
+        return presetChoices(preset, found, modbusAddresses(objs));
     }
 
     /**
@@ -2578,11 +2606,18 @@ class BatteryControl extends utils.Adapter {
      *
      * @param preset preset id
      * @param device base id chosen on the settings page
+     * @param objs state objects below the device, if already read
      * @returns the states, id -> state
      */
-    private async presetValues(preset: PresetId, device: string): Promise<Values> {
+    private async presetValues(
+        preset: PresetId,
+        device: string,
+        objs?: Record<string, ioBroker.Object>,
+    ): Promise<Values> {
         // Objects first (states without a value yet count, e.g. a setpoint never written), then the values.
-        const values: Values = { ...(await this.findForeignObjectIds(`${device}.*`)) };
+        const values: Values = objs
+            ? Object.fromEntries(Object.keys(objs).map(id => [id, null]))
+            : { ...(await this.findForeignObjectIds(`${device}.*`)) };
         Object.assign(values, await this.findForeignStates(`${device}.*`));
         for (const pattern of presetExtraPatterns(preset, device)) {
             Object.assign(values, await this.findForeignStates(pattern));
@@ -2592,10 +2627,14 @@ class BatteryControl extends utils.Adapter {
 
     /**
      * @param device base id of a preset device
+     * @param read state objects below the device, if already read
      * @returns the factor the device's adapter applies per state (modbus: native.factor), only where it is not 1
      */
-    private async stateFactors(device: string): Promise<Record<string, number>> {
-        const objs = await this.getForeignObjectsAsync(`${device}.*`, 'state');
+    private async stateFactors(
+        device: string,
+        read?: Record<string, ioBroker.Object>,
+    ): Promise<Record<string, number>> {
+        const objs = read ?? (await this.getForeignObjectsAsync(`${device}.*`, 'state'));
         const formulas = await this.modbusFormulas(device);
         const out: Record<string, number> = {};
         for (const [id, o] of Object.entries(objs)) {
@@ -2676,14 +2715,14 @@ class BatteryControl extends utils.Adapter {
         if (!device) {
             return { config: d, error: 'no device chosen for the template', warnings: [] };
         }
+        // The state objects below the device are read once for values, factors and modbus addresses.
+        const objs = await this.getForeignObjectsAsync(`${device}.*`, 'state');
         const r = resolvePreset(
             preset,
             device,
-            await this.presetValues(preset, device),
-            await this.stateFactors(device),
-            /^modbus\.\d+\./.test(device)
-                ? modbusAddresses(await this.getForeignObjectsAsync(`${device}.*`, 'state'))
-                : {},
+            await this.presetValues(preset, device, objs),
+            await this.stateFactors(device, objs),
+            presetNeedsAddresses(preset) ? modbusAddresses(objs) : {},
         );
         return r.settings
             ? { config: { ...d, ...r.settings }, warnings: r.warnings }
@@ -2720,7 +2759,12 @@ class BatteryControl extends utils.Adapter {
             setpointUnit: str('setpointUnit') === 'percent' ? 'percent' : 'W',
             setpointRefW: Number(str('setpointRefW')) || 0,
         };
-        if (this.settings.enabled) {
+        // Before the control has started, settings.enabled is only the default: the state tells the real value.
+        const phase: ControlPhase = this.controller ? 'running' : this.configIncomplete ? 'idle' : 'starting';
+        const enabled = this.controller
+            ? this.settings.enabled
+            : (await this.getStateAsync('control.enabled'))?.val !== false;
+        if (controlBlocksTest(phase, enabled)) {
             return { result: 'result_testControlOn', args: [] };
         }
         const preset = asPreset(str('type'));
@@ -2749,6 +2793,7 @@ class BatteryControl extends utils.Adapter {
             return measuredPowerW(cfg, id => vals.get(id) ?? NaN);
         };
         this.testRunning = true;
+        this.testStop = stopWrites(cfg);
         const samples: number[] = [];
         try {
             const before = await readPower();
@@ -2774,6 +2819,7 @@ class BatteryControl extends utils.Adapter {
             for (const [id, val] of stopWrites(cfg)) {
                 await this.setForeignStateAsync(id, val, false).catch(() => undefined);
             }
+            this.testStop = undefined;
             this.testRunning = false;
         }
     }
@@ -2886,6 +2932,17 @@ class BatteryControl extends utils.Adapter {
             }
             // The devices have no dead man's switch: without 0 W they would keep the last power.
             this.controller?.shutdown();
+            // A running direction test does not finish any more (adapter timers stop), so it is ended here.
+            const testStop = this.testStop;
+            this.testStop = undefined;
+            if (testStop) {
+                const writes = (async (): Promise<void> => {
+                    for (const [id, val] of testStop) {
+                        await this.setForeignStateAsync(id, val, false).catch(() => undefined);
+                    }
+                })();
+                await Promise.race([writes, sleep(2000)]);
+            }
             // Lets the commands of the own-broker devices go out before their timers stop. Adapter timers
             // (this.delay) no longer run while the adapter stops, so a plain promise timer is used here.
             await sleep(50);

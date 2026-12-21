@@ -284,6 +284,26 @@ export function splitBatteries(list: BatteryConfig[] | undefined): {
     return { zendure, generic, observed };
 }
 
+/**
+ * @param list batteries as saved
+ * @returns names of the batteries that are switched off ("Include this battery" unticked), in the order of
+ * splitBatteries. They are not controlled, but their objects (e.g. self test results) stay for later.
+ */
+export function disabledBatteryNames(list: BatteryConfig[] | undefined): string[] {
+    const all = splitBatteries(list);
+    return [...all.zendure, ...all.generic, ...all.observed].filter(b => !b.enabled).map(b => b.name);
+}
+
+/**
+ * @param existing id parts of the battery objects in the object tree (devices.<id>)
+ * @param keep id parts of all configured batteries, the switched-off ones included
+ * @returns the id parts whose objects can be removed (battery deleted in the settings)
+ */
+export function unusedDevices(existing: Iterable<string>, keep: Iterable<string>): string[] {
+    const k = new Set(keep);
+    return [...existing].filter(n => !k.has(n));
+}
+
 /** The settings that describe where the measured power of a battery comes from. */
 export type MeasuredPowerConfig = Pick<
     GenericDeviceConfig,

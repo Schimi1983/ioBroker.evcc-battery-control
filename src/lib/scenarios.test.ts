@@ -99,6 +99,8 @@ class SimZendure extends SimDevice {
     private readonly b = 'mqtt.0.Zendure';
     private mode = 'Output mode';
     public readonly d: string;
+    /** Measurement noise added to gridInputPower [W] (field: a full device reports 0-40 W while idle). */
+    public noiseW: () => number = () => 0;
 
     /**
      * @param cache state cache
@@ -170,7 +172,7 @@ class SimZendure extends SimDevice {
         const s = (k: string, v: ioBroker.StateValue): void => this.set(`${this.b}.${k}`, v, t);
         s(`sensor.${this.d}.electricLevel`, Math.round(this.soc));
         s(`sensor.${this.d}.outputHomePower`, Math.round(Math.max(0, -this.actualW)));
-        s(`sensor.${this.d}.gridInputPower`, Math.round(Math.max(0, this.actualW)));
+        s(`sensor.${this.d}.gridInputPower`, Math.round(Math.max(0, this.actualW)) + this.noiseW());
         s(`number.${this.d}.inputLimit`, this.cache.num(`${this.b}.number.${this.d}.inputLimit.set`, 0));
         s(`number.${this.d}.outputLimit`, this.cache.num(`${this.b}.number.${this.d}.outputLimit.set`, 0));
     }
@@ -703,6 +705,82 @@ describe('Scenarios (battery that regulates itself + controlled battery)', () =>
         site.run(clock, 180);
         expect(Math.abs(z.actualW), 'normal: house battery in its range').to.be.below(30);
         expect(site.violations()).to.deep.equal([]);
+    });
+});
+
+describe('Scenarios (grid charging at the SoC limit)', () => {
+    let clock: sinon.SinonFakeTimers;
+    beforeEach(() => (clock = sinon.useFakeTimers({ now: 10_000_000, toFake: ['Date'] })));
+    afterEach(() => clock.restore());
+
+    /**
+     * @param soc start SoC of the Zendure
+     * @returns site, device and a counter of inputLimit writes
+     */
+    const setup = (soc: number): { site: Site; z: SimZendure; writes: () => number } => {
+        const site = new Site();
+        const z = new SimZendure(site.cache, 'z', soc);
+        // Deterministic 0-40 W noise (LCG), as reported by an idle full device.
+        let seed = 12345;
+        z.noiseW = () => {
+            seed = (seed * 1103515245 + 12345) % 2147483648;
+            return seed % 41;
+        };
+        site.devices.push(z);
+        let count = 0;
+        const write = site.io.write;
+        site.io.write = (id, val) => {
+            if (id.endsWith('inputLimit.set')) {
+                count++;
+            }
+            write(id, val);
+        };
+        site.start([z.driver(site.io)], true);
+        return { site, z, writes: () => count };
+    };
+
+    it('does not rewrite the top-up allowance of a full battery every cycle', () => {
+        const { site, writes } = setup(100);
+        site.settings.evccMode = 3; // charge from the grid
+        site.run(clock, 60);
+        const before = writes();
+        site.run(clock, 600);
+        expect(writes() - before, 'inputLimit writes in 10 min').to.be.at.most(10);
+        expect(site.violations()).to.deep.equal([]);
+    });
+
+    it('still sets the exact grid charge power on a battery below its limit', () => {
+        const { site, z } = setup(50);
+        site.cache.update(`${EVCC}.site.optimizerAutomatic`, {
+            val: 'full',
+            ts: Date.now(),
+            lc: Date.now(),
+            ack: true,
+            from: 'sim',
+            q: 0,
+        });
+        const sug = `${EVCC}.site.battery.devices.1.suggestion`;
+        const plan = (w: number): void => {
+            for (const [k, v] of [
+                ['action', 'charge'],
+                ['charge', w],
+                ['discharge', 0],
+                ['grid', w + 300],
+            ] as const) {
+                const t = Date.now();
+                site.cache.update(`${sug}.${k}`, { val: v, ts: t, lc: t, ack: true, from: 'sim', q: 0 });
+            }
+        };
+        const limit = (): number => site.cache.num(`mqtt.0.Zendure.number.${z.d}.inputLimit.set`, 0);
+        plan(777);
+        site.settings.evccMode = 3;
+        site.run(clock, 120);
+        expect(limit(), 'planned power').to.equal(777);
+        expect(z.actualW, 'device follows').to.be.closeTo(777, 1);
+        // A change below the write threshold still reaches the device (fixed target).
+        plan(790);
+        site.run(clock, 10);
+        expect(limit(), 'small plan change').to.equal(790);
     });
 });
 

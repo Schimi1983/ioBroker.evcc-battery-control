@@ -218,6 +218,35 @@ describe('ZendureIotDriver', () => {
         );
     });
 
+    it('sends a target the device rounds only once (compares in the device steps)', async () => {
+        report({
+            properties: {
+                acMode: 1,
+                electricLevel: 50,
+                outputLimit: 0,
+                inputLimit: 0,
+                smartMode: 1,
+                inverseMaxPower: 2400,
+                chargeMaxLimit: 2400,
+                outputHomePower: 0,
+                gridInputPower: 0,
+            },
+        });
+        driver.status();
+        clock.tick(600);
+        await flush();
+        sent = [];
+        // 145 W charge -> 100 W (50 W steps): without the same rounding the gap of 45 W is resent every cycle.
+        for (let i = 0; i < 5; i++) {
+            driver.checkFeedback();
+            driver.status();
+            expect(driver.apply(145, false, 100).appliedW).to.equal(100);
+            await flush();
+            clock.tick(2000);
+        }
+        expect(writesOf()).to.deep.equal([{ properties: { inputLimit: 100 } }]);
+    });
+
     it('answers a time request', () => {
         report({ properties: { electricLevel: 50 } });
         driver.status();
