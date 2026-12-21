@@ -20,6 +20,10 @@
 ### 0.0.1 (2026-12-01)
 
 - (Schimi1983) initial release
+## 0.10.0 (2026-12-16)
+
+- (Schimi1983) Own data points ("Other"): the measured power can also come as two data points, one for charging and one for discharging (like for observed batteries).
+
 ## 0.9.4 (2026-12-16)
 
 - (Schimi1983) Fixed: a command to an MQTT state without object (e.g. Zendure `acMode/set` with the MQTT adapter as client) was written to the missing state instead of being published directly, so the device stayed in "Input mode" (since 0.9.1).

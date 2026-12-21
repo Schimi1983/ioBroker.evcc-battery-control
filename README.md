@@ -277,7 +277,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.12.2 (2026-12-21)
 
 - (Schimi1983) evcc optimizer automatic: when the plan ends grid charging/discharging a few seconds before evcc changes its battery mode, the planned power is kept instead of jumping to full power for a moment (avoids a short grid peak).
 - (Schimi1983) evcc plan with feed-in: when all batteries are full, they keep their small top-up allowance while evcc allows charging (none while charging is blocked); the surplus estimate uses the measured battery power.
@@ -298,10 +298,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 ### 0.10.1 (2026-12-16)
 
 - (Schimi1983) Several batteries: a battery already set to the needed direction (charging/discharging) only goes first while its state of charge is close to the others (10 %) - before, one battery could discharge down to its minimum while the other stayed full all evening.
-
-### 0.10.0 (2026-12-16)
-
-- (Schimi1983) Own data points ("Other"): the measured power can also come as two data points, one for charging and one for discharging (like for observed batteries).
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
