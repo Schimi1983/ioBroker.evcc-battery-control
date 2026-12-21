@@ -53,6 +53,7 @@ function belowMin(w, minW) {
   return w * 2 >= minW ? minW : 0;
 }
 const FLASH_THRESHOLD_W = 30;
+const BYPASS_ON = /* @__PURE__ */ new Set(["yes", "on", "1", "true"]);
 function parseRestReport(body) {
   var _a, _b;
   const j = JSON.parse(body);
@@ -165,6 +166,19 @@ class ZendureMqttDriver {
     this.capacityWh = (0, import_capacity.parseCapacityWh)(cfg.capacity, cfg.capacityUnit);
     this.minChargeW = minW;
     this.minDischargeW = minW;
+    const i = this.id;
+    this.liveIds = [
+      i.soc,
+      i.packOut,
+      i.packIn,
+      i.gridIn,
+      i.homeOut,
+      i.temp,
+      i.input,
+      i.output,
+      i.acMode,
+      i.availability
+    ];
   }
   name;
   priority;
@@ -207,6 +221,10 @@ class ZendureMqttDriver {
   hwReported = false;
   /** Serial numbers of the packs of this device (from the MQTT discovery of the app). */
   packSns = [];
+  /** States whose timestamps show that the device still reports (see isSilent). */
+  liveIds;
+  /** Model and firmware parsed from the discovery text, kept until the text changes (see info). */
+  discovery = { text: "", model: "", firmware: "" };
   /** @inheritdoc */
   capacityWh;
   /** @inheritdoc */
@@ -531,19 +549,10 @@ class ZendureMqttDriver {
   isSilent() {
     const now = Date.now();
     const c = this.io.cache;
-    const sources = [
-      this.id.soc,
-      this.id.packOut,
-      this.id.packIn,
-      this.id.gridIn,
-      this.id.homeOut,
-      this.id.temp,
-      this.id.input,
-      this.id.output,
-      this.id.acMode,
-      this.id.availability
-    ];
-    const newest = Math.max(0, ...sources.map((id) => c.ts(id)));
+    let newest = 0;
+    for (const id of this.liveIds) {
+      newest = Math.max(newest, c.ts(id));
+    }
     const soc = c.num(this.id.soc, NaN);
     const atEdge = this.appliedW > 0 && soc >= c.num(this.id.maxSoc, 100) || this.appliedW < 0 && soc <= c.num(this.id.minSoc, 5);
     if (this.appliedW === 0 || atEdge) {
@@ -611,12 +620,24 @@ class ZendureMqttDriver {
       canDischargeW: !controllable ? 0 : soc > minSoc ? limitDischarge : Math.min(limitDischarge, isDischarging + reserve),
       capacityWh: this.capacityWh,
       temperatureC: (0, import_driver.toCelsius)(c.num(this.id.temp, NaN)),
-      note: [
-        calibrating ? `calibration (${calib})` : "",
-        c.text(this.id.heatState).toLowerCase() === "heating" ? "heating" : "",
-        ["yes", "on", "1", "true"].includes(c.text(this.id.bypass).toLowerCase()) ? "bypass" : ""
-      ].filter((n) => n).join(", ")
+      note: this.note(calibrating, calib)
     };
+  }
+  /**
+   * @param calibrating true while the device calibrates
+   * @param calib calibration state text
+   * @returns comma separated notes (calibration, heating, bypass), '' if none
+   */
+  note(calibrating, calib) {
+    const c = this.io.cache;
+    let note = calibrating ? `calibration (${calib})` : "";
+    if (c.text(this.id.heatState).toLowerCase() === "heating") {
+      note += note ? ", heating" : "heating";
+    }
+    if (BYPASS_ON.has(c.text(this.id.bypass).toLowerCase())) {
+      note += note ? ", bypass" : "bypass";
+    }
+    return note;
   }
   /**
    * Compares command and feedback and resends on a lasting difference. The device took no commands for hours in
@@ -713,14 +734,19 @@ class ZendureMqttDriver {
   /** @inheritdoc */
   info() {
     const c = this.io.cache;
-    let model = "";
-    let firmware = "";
-    try {
-      const dev = JSON.parse(c.text(this.id.haCharge) || "{}").dev;
-      model = typeof (dev == null ? void 0 : dev.mdl) === "string" ? dev.mdl : "";
-      firmware = typeof (dev == null ? void 0 : dev.sw_version) === "string" ? dev.sw_version : "";
-    } catch {
+    const text = c.text(this.id.haCharge);
+    if (text !== this.discovery.text) {
+      let model2 = "";
+      let firmware2 = "";
+      try {
+        const dev = JSON.parse(text || "{}").dev;
+        model2 = typeof (dev == null ? void 0 : dev.mdl) === "string" ? dev.mdl : "";
+        firmware2 = typeof (dev == null ? void 0 : dev.sw_version) === "string" ? dev.sw_version : "";
+      } catch {
+      }
+      this.discovery = { text, model: model2, firmware: firmware2 };
     }
+    const { model, firmware } = this.discovery;
     const now = Date.now();
     const packs = this.packSns.filter((sn) => now - c.ts(this.packId(sn, "socLevel")) < PACK_STALE_MS).map((sn) => ({
       sn,
@@ -804,6 +830,7 @@ class ZendureMqttDriver {
     if (currentMode !== targetMode) {
       return this.switchMode(currentMode, targetMode, targetVal, raw);
     }
+    targetVal = this.quantize(targetVal, targetMode === AC_INPUT);
     const id = targetMode === AC_INPUT ? this.id.inputSet : this.id.outputSet;
     const set = c.num(id, NaN);
     const mustWrite = this.flashSaving ? this.mustWriteSaving(set, targetVal) : !Number.isFinite(set) || targetVal === 0 || set === 0 || fixed || Math.abs(targetVal - set) >= p.writeThresholdW;
@@ -817,6 +844,17 @@ class ZendureMqttDriver {
     }
     this.remember(targetMode === AC_INPUT ? targetVal : -targetVal);
     return { blocked: false, appliedW: this.appliedW };
+  }
+  /**
+   * Value the device actually holds after a command; the app MQTT device takes every watt.
+   *
+   * @param w wanted limit [W], ≥ 0
+   * @param charge true for the charge limit (inputLimit), false for the discharge limit (outputLimit)
+   * @returns limit the device will hold [W]
+   */
+  quantize(w, charge) {
+    void charge;
+    return w;
   }
   /**
    * Switches the relay without load: 1. old limit to 0 W (mode stays), 2. wait until the device reports at most

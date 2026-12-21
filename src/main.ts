@@ -1872,6 +1872,17 @@ class BatteryControl extends utils.Adapter {
             for (const name of unusedDevices(found, [...names, ...observedNames, ...parkedNames])) {
                 await this.removeUnused(`devices.${name}`, `battery "${name}" (no longer in the settings)`);
             }
+            // A switched-off battery is not updated any more: no old power or "ready" that looks like a current value.
+            for (const name of found.filter(n => parkedNames.includes(n))) {
+                for (const [id, val] of [
+                    [`devices.${name}.status`, 'switched off'],
+                    [`devices.${name}.power`, 0],
+                ] as [string, ioBroker.StateValue][]) {
+                    if (await this.getObjectAsync(id)) {
+                        await this.setState(id, val, true);
+                    }
+                }
+            }
         }
         if (!useEvcc && (await this.getObjectAsync('evcc'))) {
             await this.removeUnused('evcc', 'evcc values (evcc is switched off)');

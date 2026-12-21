@@ -1271,6 +1271,10 @@ class BatteryControl extends utils.Adapter {
   warnLast = /* @__PURE__ */ new Map();
   /** A direction test of the settings page is running. */
   testRunning = false;
+  /** Writes that end the running direction test (sent on unload if the test cannot finish). */
+  testStop;
+  /** The saved settings are incomplete: the adapter runs without control (direction tests are allowed). */
+  configIncomplete = false;
   settings = {
     enabled: true,
     followOptimizer: true,
@@ -1325,6 +1329,7 @@ class BatteryControl extends utils.Adapter {
     if (problems.length) {
       problems.forEach((p) => this.log.error(`Settings: ${p}`));
       this.log.error("Please complete the settings of the instance - the adapter does not control anything yet.");
+      this.configIncomplete = true;
       return;
     }
     const io = {
@@ -1392,10 +1397,14 @@ class BatteryControl extends utils.Adapter {
         );
       }
     }
+    const parked = (0, import_config.disabledBatteryNames)(cfg.batteries).map(
+      (n) => (0, import_objectNames.chooseDeviceIdName)(n, this.FORBIDDEN_CHARS, keep, used)
+    );
     await this.createObjects(
       drivers.map((d) => d.name),
       cfg.useEvcc,
-      observed.map((o) => o.cfg.name)
+      observed.map((o) => o.cfg.name),
+      parked
     );
     await this.loadSettings();
     this.controller = new import_controller.BatteryController(
@@ -1613,8 +1622,9 @@ class BatteryControl extends utils.Adapter {
    * @param names device names
    * @param useEvcc whether the evcc states are needed
    * @param observedNames names of the batteries that regulate themselves
+   * @param parkedNames names of switched-off batteries: their objects are kept, but not created
    */
-  async createObjects(names, useEvcc, observedNames = []) {
+  async createObjects(names, useEvcc, observedNames = [], parkedNames = []) {
     var _a, _b;
     const channels = [
       [
@@ -1732,10 +1742,18 @@ class BatteryControl extends utils.Adapter {
         startkey: `${this.namespace}.devices.`,
         endkey: `${this.namespace}.devices.\u9999`
       });
-      for (const row of existing.rows) {
-        const name = row.id.substring(`${this.namespace}.devices.`.length);
-        if (!name.includes(".") && !names.includes(name) && !observedNames.includes(name)) {
-          await this.removeUnused(`devices.${name}`, `battery "${name}" (no longer in the settings)`);
+      const found = existing.rows.map((row) => row.id.substring(`${this.namespace}.devices.`.length)).filter((name) => !name.includes("."));
+      for (const name of (0, import_config.unusedDevices)(found, [...names, ...observedNames, ...parkedNames])) {
+        await this.removeUnused(`devices.${name}`, `battery "${name}" (no longer in the settings)`);
+      }
+      for (const name of found.filter((n) => parkedNames.includes(n))) {
+        for (const [id, val] of [
+          [`devices.${name}.status`, "switched off"],
+          [`devices.${name}.power`, 0]
+        ]) {
+          if (await this.getObjectAsync(id)) {
+            await this.setState(id, val, true);
+          }
         }
       }
     }
@@ -2278,6 +2296,7 @@ class BatteryControl extends utils.Adapter {
   createLog() {
     return {
       info: (msg) => this.log.info(msg),
+      debugEnabled: () => this.log.level === "debug" || this.log.level === "silly",
       debug: (key, msg) => {
         if (this.log.level !== "debug" && this.log.level !== "silly") {
           return;
@@ -2326,7 +2345,7 @@ class BatteryControl extends utils.Adapter {
           break;
         case "getDevices": {
           const type = (0, import_config.asBatteryType)((_c = obj.message) == null ? void 0 : _c.type);
-          result = type === "zendure" ? await this.zendureDevices() : type === "custom" || type === "observe" ? [] : type === "marstek-modbus" ? await this.marstekChoices() : (0, import_presets.presetChoices)(type, await this.findForeignObjectIds((0, import_presets.presetPattern)(type)));
+          result = type === "zendure" ? await this.zendureDevices() : type === "custom" || type === "observe" ? [] : await this.presetDevices(type);
           break;
         }
         case "selfTest":
@@ -2361,7 +2380,8 @@ class BatteryControl extends utils.Adapter {
           break;
         }
         default:
-          return;
+          result = { error: `Unknown command: ${obj.command}` };
+          break;
       }
     } catch (e) {
       this.log.debug(`${obj.command} failed: ${e instanceof Error ? e.message : String(e)}`);
@@ -2411,23 +2431,29 @@ class BatteryControl extends utils.Adapter {
     );
   }
   /**
-   * @returns Marstek devices for the settings page, found by the register addresses of the modbus objects
+   * @param preset preset id
+   * @returns the devices of the preset for the settings page
    */
-  async marstekChoices() {
-    const objs = await this.getForeignObjectsAsync("modbus.*", "state");
+  async presetDevices(preset) {
+    const pattern = (0, import_presets.presetPattern)(preset);
+    if (!(0, import_presets.presetNeedsAddresses)(preset)) {
+      return (0, import_presets.presetChoices)(preset, await this.findForeignObjectIds(pattern));
+    }
+    const objs = await this.getForeignObjectsAsync(pattern, "state");
     const found = {};
     Object.keys(objs).forEach((id) => found[id] = null);
-    return (0, import_presets.presetChoices)("marstek-modbus", found, (0, import_presets.modbusAddresses)(objs));
+    return (0, import_presets.presetChoices)(preset, found, (0, import_presets.modbusAddresses)(objs));
   }
   /**
    * Reads the states a preset needs.
    *
    * @param preset preset id
    * @param device base id chosen on the settings page
+   * @param objs state objects below the device, if already read
    * @returns the states, id -> state
    */
-  async presetValues(preset, device) {
-    const values = { ...await this.findForeignObjectIds(`${device}.*`) };
+  async presetValues(preset, device, objs) {
+    const values = objs ? Object.fromEntries(Object.keys(objs).map((id) => [id, null])) : { ...await this.findForeignObjectIds(`${device}.*`) };
     Object.assign(values, await this.findForeignStates(`${device}.*`));
     for (const pattern of (0, import_presets.presetExtraPatterns)(preset, device)) {
       Object.assign(values, await this.findForeignStates(pattern));
@@ -2436,10 +2462,11 @@ class BatteryControl extends utils.Adapter {
   }
   /**
    * @param device base id of a preset device
+   * @param read state objects below the device, if already read
    * @returns the factor the device's adapter applies per state (modbus: native.factor), only where it is not 1
    */
-  async stateFactors(device) {
-    const objs = await this.getForeignObjectsAsync(`${device}.*`, "state");
+  async stateFactors(device, read) {
+    const objs = read != null ? read : await this.getForeignObjectsAsync(`${device}.*`, "state");
     const formulas = await this.modbusFormulas(device);
     const out = {};
     for (const [id, o] of Object.entries(objs)) {
@@ -2508,12 +2535,13 @@ class BatteryControl extends utils.Adapter {
     if (!device) {
       return { config: d, error: "no device chosen for the template", warnings: [] };
     }
+    const objs = await this.getForeignObjectsAsync(`${device}.*`, "state");
     const r = (0, import_presets.resolvePreset)(
       preset,
       device,
-      await this.presetValues(preset, device),
-      await this.stateFactors(device),
-      /^modbus\.\d+\./.test(device) ? (0, import_presets.modbusAddresses)(await this.getForeignObjectsAsync(`${device}.*`, "state")) : {}
+      await this.presetValues(preset, device, objs),
+      await this.stateFactors(device, objs),
+      (0, import_presets.presetNeedsAddresses)(preset) ? (0, import_presets.modbusAddresses)(objs) : {}
     );
     return r.settings ? { config: { ...d, ...r.settings }, warnings: r.warnings } : { config: d, error: r.error, warnings: r.warnings };
   }
@@ -2527,6 +2555,7 @@ class BatteryControl extends utils.Adapter {
    * @returns answer for the button (a result key of admin/i18n and its arguments)
    */
   async directionTest(direction, message) {
+    var _a;
     const m = message != null ? message : {};
     const str = (k) => typeof m[k] === "string" ? m[k].trim() : "";
     const bool = (k) => m[k] === true || m[k] === "true";
@@ -2544,7 +2573,9 @@ class BatteryControl extends utils.Adapter {
       setpointUnit: str("setpointUnit") === "percent" ? "percent" : "W",
       setpointRefW: Number(str("setpointRefW")) || 0
     };
-    if (this.settings.enabled) {
+    const phase = this.controller ? "running" : this.configIncomplete ? "idle" : "starting";
+    const enabled = this.controller ? this.settings.enabled : ((_a = await this.getStateAsync("control.enabled")) == null ? void 0 : _a.val) !== false;
+    if ((0, import_directionTest.controlBlocksTest)(phase, enabled)) {
       return { result: "result_testControlOn", args: [] };
     }
     const preset = (0, import_presets.asPreset)(str("type"));
@@ -2570,11 +2601,12 @@ class BatteryControl extends utils.Adapter {
         vals.set(id, typeof (st == null ? void 0 : st.val) === "number" ? st.val : Number(st == null ? void 0 : st.val));
       }
       return (0, import_config.measuredPowerW)(cfg, (id) => {
-        var _a;
-        return (_a = vals.get(id)) != null ? _a : NaN;
+        var _a2;
+        return (_a2 = vals.get(id)) != null ? _a2 : NaN;
       });
     };
     this.testRunning = true;
+    this.testStop = (0, import_directionTest.stopWrites)(cfg);
     const samples = [];
     try {
       const before = await readPower();
@@ -2599,6 +2631,7 @@ class BatteryControl extends utils.Adapter {
       for (const [id, val] of (0, import_directionTest.stopWrites)(cfg)) {
         await this.setForeignStateAsync(id, val, false).catch(() => void 0);
       }
+      this.testStop = void 0;
       this.testRunning = false;
     }
   }
@@ -2701,6 +2734,16 @@ class BatteryControl extends utils.Adapter {
         this.clearInterval(this.packTimer);
       }
       (_a = this.controller) == null ? void 0 : _a.shutdown();
+      const testStop = this.testStop;
+      this.testStop = void 0;
+      if (testStop) {
+        const writes = (async () => {
+          for (const [id, val] of testStop) {
+            await this.setForeignStateAsync(id, val, false).catch(() => void 0);
+          }
+        })();
+        await Promise.race([writes, (0, import_promises.setTimeout)(2e3)]);
+      }
       await (0, import_promises.setTimeout)(50);
       this.zendureDrivers.forEach((d) => d instanceof import_zendureIot.ZendureIotDriver && d.dispose());
       await Promise.race([Promise.allSettled([...this.pendingWrites]), (0, import_promises.setTimeout)(2e3)]);

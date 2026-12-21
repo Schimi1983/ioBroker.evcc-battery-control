@@ -21,23 +21,25 @@ __export(directionTest_exports, {
   TEST_DURATION_MS: () => TEST_DURATION_MS,
   TEST_POWER_W: () => TEST_POWER_W,
   TEST_REACTION_W: () => TEST_REACTION_W,
+  controlBlocksTest: () => controlBlocksTest,
   judgeTest: () => judgeTest,
   missingSetpoint: () => missingSetpoint,
+  setpointToDevice: () => import_setpoint2.setpointToDevice,
   stopWrites: () => stopWrites,
   testWrites: () => testWrites
 });
 module.exports = __toCommonJS(directionTest_exports);
+var import_setpoint = require("./setpoint");
+var import_setpoint2 = require("./setpoint");
 function opt(id, value) {
   return id && value !== void 0 && Number.isFinite(value) ? [[id, value]] : [];
-}
-function toDevice(cfg, w) {
-  var _a;
-  const ref = cfg.setpointUnit === "percent" && ((_a = cfg.setpointRefW) != null ? _a : 0) > 0 ? Number(cfg.setpointRefW) : 0;
-  return ref ? Math.round(w / ref * 1e3) / 10 : w;
 }
 const TEST_POWER_W = 100;
 const TEST_DURATION_MS = 3e4;
 const TEST_REACTION_W = 30;
+function controlBlocksTest(phase, enabled) {
+  return phase !== "idle" && enabled;
+}
 function testWrites(cfg, direction) {
   const w = direction === "charge" ? TEST_POWER_W : -TEST_POWER_W;
   const before = [
@@ -45,9 +47,9 @@ function testWrites(cfg, direction) {
     ...opt(cfg.modeId, direction === "charge" ? cfg.modeCharge : cfg.modeDischarge)
   ];
   if (cfg.setpointMode === "signed") {
-    return [...before, [cfg.setpointId, toDevice(cfg, cfg.setpointInvert ? -w : w)]];
+    return [...before, [cfg.setpointId, (0, import_setpoint.toDevice)(cfg, cfg.setpointInvert ? -w : w)]];
   }
-  const p = toDevice(cfg, TEST_POWER_W);
+  const p = (0, import_setpoint.toDevice)(cfg, TEST_POWER_W);
   return direction === "charge" ? [[cfg.dischargeId, 0], ...before, [cfg.chargeId, p]] : [[cfg.chargeId, 0], ...before, [cfg.dischargeId, p]];
 }
 function stopWrites(cfg) {
@@ -81,8 +83,10 @@ function judgeTest(direction, before, samples, powerInvert) {
   TEST_DURATION_MS,
   TEST_POWER_W,
   TEST_REACTION_W,
+  controlBlocksTest,
   judgeTest,
   missingSetpoint,
+  setpointToDevice,
   stopWrites,
   testWrites
 });

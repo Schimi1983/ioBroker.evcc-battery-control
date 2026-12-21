@@ -12,6 +12,9 @@ const NO_MEASUREMENT_SWITCH_MS = 15_000;
 /** Split setpoints: how long a fresh 0 W of the unused direction waits for the confirmation (ack) [ms]. */
 const SPLIT_CONFIRM_MS = 5_000;
 
+/** Silence without a power measurement: assumed time per 1 % state of charge if the capacity is unknown [ms]. */
+const SOC_STEP_UNKNOWN_MS = 60 * 60_000;
+
 /** Mode / control state: a value the device does not show yet is written again after this time [ms]. */
 const MODE_REWRITE_MS = 10_000;
 
@@ -33,6 +36,8 @@ export class GenericDriver implements BatteryDriver {
     private activeSince = 0;
     /** Failure detection: newest value timestamp when the silence was detected (0 = device reports). */
     private silentSinceTs = 0;
+    /** Failure detection: when the silence was detected [ms]. */
+    private silentAtMs = 0;
     /** Time of the last write [ms], for the regular re-write. */
     private lastWriteMs = 0;
     /** Direction the device was last set to: 1 charge, −1 discharge, 0 not yet. */
@@ -178,6 +183,10 @@ export class GenericDriver implements BatteryDriver {
      * Once detected it is latched until SoC or measured power get a newer value; otherwise zero() would end the
      * "power set" phase and the device would flap back online for another deviceSilentMs.
      *
+     * Without a power measurement the state of charge is the only sign of life, and it changes slowly: at 200 W a
+     * 10 kWh battery needs 30 min for 1 %. So the limit follows the expected time (see silenceLimitMs), and the
+     * battery gets a new try after a while: at 0 W its state of charge never changes, it would stay offline forever.
+     *
      * @returns true while the device counts as silent
      */
     private isSilent(): boolean {
@@ -188,18 +197,33 @@ export class GenericDriver implements BatteryDriver {
             this.activeSince = now;
         }
         const newest = Math.max(this.io.cache.ts(this.cfg.socId), this.measuredTs());
+        const measures = measuredPowerIds(this.cfg).length > 0;
         if (this.silentSinceTs > 0) {
-            if (newest > this.silentSinceTs) {
+            const retry = !measures && now - this.silentAtMs >= this.params.deviceSilentMs;
+            if (newest > this.silentSinceTs || retry) {
                 this.silentSinceTs = 0;
             }
             return this.silentSinceTs > 0;
         }
-        const limit = this.params.deviceSilentMs;
+        const limit = measures ? this.params.deviceSilentMs : this.silenceLimitMs();
         if (this.activeSince > 0 && now - this.activeSince > limit && now - newest > limit) {
             this.silentSinceTs = Math.max(newest, 1);
+            this.silentAtMs = now;
             return true;
         }
         return false;
+    }
+
+    /**
+     * @returns how long a battery without power measurement may keep its state of charge while a power is set [ms]:
+     *   three times the time for 1 % at this power, at least deviceSilentMs
+     */
+    private silenceLimitMs(): number {
+        const stepMs =
+            this.capacityWh > 0
+                ? (this.capacityWh / 100 / Math.max(1, Math.abs(this.appliedW))) * 3_600_000
+                : SOC_STEP_UNKNOWN_MS;
+        return Math.max(this.params.deviceSilentMs, 3 * stepMs);
     }
 
     /** @inheritdoc */

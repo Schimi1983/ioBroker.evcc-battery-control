@@ -315,6 +315,45 @@ describe('GenericDriver', () => {
         }
     });
 
+    it('without power measurement: a slowly changing state of charge is no silence, and a silent device gets a new try', () => {
+        const clock = sinon.useFakeTimers({ now: 10_000_000, toFake: ['Date'] });
+        try {
+            // 2 kWh at 100 W: 1 % takes 12 min, longer than deviceSilentMs.
+            const d = driverWith(50, 0, { powerId: '' });
+            const cache = (d as unknown as { io: ControlIo }).io.cache;
+            const run = (ms: number, socStepMs: number): { offline: number; back: number } => {
+                let offline = 0;
+                let back = 0;
+                let was = true;
+                let soc = 50;
+                for (let t = 2000; t <= ms; t += 2000) {
+                    clock.tick(2000);
+                    if (socStepMs && t % socStepMs === 0) {
+                        soc--;
+                        cache.update('b.0.soc', { val: soc, ts: Date.now(), lc: Date.now(), ack: true } as never);
+                    }
+                    const online = d.status().online;
+                    if (online) {
+                        d.apply(-100, false);
+                    } else {
+                        offline++;
+                        d.zero();
+                    }
+                    back += online && !was ? 1 : 0;
+                    was = online;
+                }
+                return { offline, back };
+            };
+            expect(run(4 * 3_600_000, 12 * 60_000).offline).to.equal(0);
+            // The other adapter stopped: detected, but tried again.
+            const dead = run(4 * 3_600_000, 0);
+            expect(dead.offline).to.be.greaterThan(0);
+            expect(dead.back).to.be.greaterThan(0);
+        } finally {
+            clock.restore();
+        }
+    });
+
     it('a device that reports on change only is not offline while it is at 0 W', () => {
         const clock = sinon.useFakeTimers({ now: 10_000_000, toFake: ['Date'] });
         try {
