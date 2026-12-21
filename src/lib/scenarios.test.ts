@@ -867,6 +867,20 @@ describe('Scenarios (optimizer automatic, "reduce grid peaks")', () => {
         plan('holdcharge', 0, -1500, 4);
         site.run(clock, 30);
         expect(commands(), 'charging blocked').to.deep.equal([0, 0]);
+        // Empty batteries and demand: discharging blocked by evcc stays at 0 W.
+        a.soc = 10;
+        b.soc = 10;
+        for (const d of [a, b]) {
+            set(`mqtt.0.Zendure.sensor.${d.d}.electricLevel`, 10);
+        }
+        site.loadW = 1500;
+        plan('holddischarge', 0, 1500, 2);
+        const seen: number[] = [];
+        for (let i = 0; i < 30; i++) {
+            site.run(clock, 1);
+            seen.push(...commands());
+        }
+        expect(Math.min(...seen), 'discharging blocked').to.be.at.least(0);
     });
 
     it('does not jump to full power when the plan already moved on and evcc still reports grid charging', () => {
