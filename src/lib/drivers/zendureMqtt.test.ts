@@ -72,6 +72,22 @@ describe('ZendureMqttDriver', () => {
         expect(driver.status().canDischargeW).to.equal(2400);
     });
 
+    it('keeps a limited command at the SoC limits so the device can top up and balance', () => {
+        set(`${B}.number.${D}.socSet`, 100);
+        set(`${B}.number.${D}.minSoc`, 10);
+        // Full: charging stays allowed up to the measured power plus the reserve.
+        set(`${B}.sensor.${D}.electricLevel`, 100);
+        set(`${B}.sensor.${D}.gridInputPower`, 80);
+        expect(driver.status().canChargeW).to.equal(80 + DEFAULT_PARAMS.edgeReserveW);
+        expect(driver.status().canDischargeW).to.equal(2400);
+        // Empty: the same for discharging.
+        set(`${B}.sensor.${D}.electricLevel`, 10);
+        set(`${B}.sensor.${D}.gridInputPower`, 0);
+        set(`${B}.sensor.${D}.outputHomePower`, 50);
+        expect(driver.status().canDischargeW).to.equal(50 + DEFAULT_PARAMS.edgeReserveW);
+        expect(driver.status().canChargeW).to.equal(2400);
+    });
+
     it('takes the limits of the app as maximum power when the device description is missing', () => {
         cache.update(`mqtt.0.homeassistant.number.${D}_inputLimit.config`, null);
         cache.update(`mqtt.0.homeassistant.number.${D}_outputLimit.config`, null);
