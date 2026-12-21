@@ -431,7 +431,7 @@ export class BatteryController {
                 return;
             }
 
-            this.applyPlanFollowing(target, grid);
+            this.applyPlanFollowing(target, grid, status);
             const info = gate.note ? `${target.info} | ${gate.note}` : target.info;
 
             const maxCharge = Math.min(target.maxChargeW, canCharge);
@@ -803,19 +803,34 @@ export class BatteryController {
      *
      * @param t target of this cycle (maxChargeW may be lowered)
      * @param grid current grid power
+     * @param status device status of this cycle
      */
-    private applyPlanFollowing(t: Target, grid: number): void {
+    private applyPlanFollowing(t: Target, grid: number, status: DeviceStatus[]): void {
         const feedIn = t.planFeedInW ?? 0;
         if (!(feedIn > 0)) {
             this.surplusW = NaN;
             return;
         }
-        const raw = -grid + this.lastAppliedW;
+        // Surplus in front of the batteries = feed-in + what they really take at the AC side. The measured value, not
+        // the command: a full battery keeps a request it does not take, which would inflate the surplus.
+        const measuredAc = this.drivers.reduce((sum, d) => sum - d.batteryPowerW() - d.solarW(), 0);
+        const raw = -grid + (Number.isFinite(measuredAc) ? measuredAc : this.lastAppliedW);
         const dtS = this.params.intervalMs / 1000;
         const alpha = dtS / (this.params.surplusFilterS + dtS);
         this.surplusW = Number.isNaN(this.surplusW) ? raw : this.surplusW + alpha * (raw - this.surplusW);
         const rawCap = Math.max(t.planChargeW ?? 0, this.surplusW - feedIn);
-        const cap = Math.max(0, Math.floor(rawCap / this.params.capStepW) * this.params.capStepW);
+        let cap = Math.max(0, Math.floor(rawCap / this.params.capStepW) * this.params.capStepW);
+        // Charging is allowed in this mode. When every battery that could charge is full, the full ones keep their
+        // small top-up allowance (Zendure: measured power + edgeReserveW) - the BMS takes only what it wants for
+        // topping up and balancing. Not while one is still below its limit: it would take that allowance from the
+        // planned feed-in.
+        const charging = status.filter(s => s.online && s.canChargeW > 0);
+        if (charging.length > 0 && charging.every(s => s.soc >= s.maxSoc)) {
+            cap = Math.max(
+                cap,
+                charging.reduce((sum, s) => sum + s.canChargeW, 0),
+            );
+        }
         if (cap < t.maxChargeW) {
             t.maxChargeW = cap;
         }

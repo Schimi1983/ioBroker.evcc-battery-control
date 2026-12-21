@@ -353,7 +353,7 @@ class BatteryController {
         this.lastControlMs = now;
         return;
       }
-      this.applyPlanFollowing(target, grid);
+      this.applyPlanFollowing(target, grid, status);
       const info = gate.note ? `${target.info} | ${gate.note}` : target.info;
       const maxCharge = Math.min(target.maxChargeW, canCharge);
       const maxDischarge = Math.min(target.maxDischargeW, canDischarge);
@@ -672,20 +672,29 @@ class BatteryController {
    *
    * @param t target of this cycle (maxChargeW may be lowered)
    * @param grid current grid power
+   * @param status device status of this cycle
    */
-  applyPlanFollowing(t, grid) {
+  applyPlanFollowing(t, grid, status) {
     var _a, _b, _c;
     const feedIn = (_a = t.planFeedInW) != null ? _a : 0;
     if (!(feedIn > 0)) {
       this.surplusW = NaN;
       return;
     }
-    const raw = -grid + this.lastAppliedW;
+    const measuredAc = this.drivers.reduce((sum, d) => sum - d.batteryPowerW() - d.solarW(), 0);
+    const raw = -grid + (Number.isFinite(measuredAc) ? measuredAc : this.lastAppliedW);
     const dtS = this.params.intervalMs / 1e3;
     const alpha = dtS / (this.params.surplusFilterS + dtS);
     this.surplusW = Number.isNaN(this.surplusW) ? raw : this.surplusW + alpha * (raw - this.surplusW);
     const rawCap = Math.max((_b = t.planChargeW) != null ? _b : 0, this.surplusW - feedIn);
-    const cap = Math.max(0, Math.floor(rawCap / this.params.capStepW) * this.params.capStepW);
+    let cap = Math.max(0, Math.floor(rawCap / this.params.capStepW) * this.params.capStepW);
+    const charging = status.filter((s) => s.online && s.canChargeW > 0);
+    if (charging.length > 0 && charging.every((s) => s.soc >= s.maxSoc)) {
+      cap = Math.max(
+        cap,
+        charging.reduce((sum, s) => sum + s.canChargeW, 0)
+      );
+    }
     if (cap < t.maxChargeW) {
       t.maxChargeW = cap;
     }

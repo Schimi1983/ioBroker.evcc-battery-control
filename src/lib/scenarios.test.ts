@@ -849,6 +849,26 @@ describe('Scenarios (optimizer automatic, "reduce grid peaks")', () => {
         expect(site.violations()).to.deep.equal([]);
     });
 
+    it('full batteries keep their top-up allowance while charging is allowed, none while it is blocked', () => {
+        a.soc = 100;
+        b.soc = 100;
+        for (const d of [a, b]) {
+            set(`mqtt.0.Zendure.sensor.${d.d}.electricLevel`, 100);
+        }
+        site.loadW = -1500;
+        plan('normal', 0, -1500, 1);
+        site.run(clock, 120);
+        const commands = (): number[] => ['a', 'b'].map(n => Number(site.published.get(`devices.${n}.power`) ?? 0));
+        expect(
+            commands().every(w => w > 0 && w <= DEFAULT_PARAMS.edgeReserveW + 10),
+            'allowance',
+        ).to.equal(true);
+        expect(mean(site.run(clock, 30)), 'planned feed-in').to.be.closeTo(-1500, 60);
+        plan('holdcharge', 0, -1500, 4);
+        site.run(clock, 30);
+        expect(commands(), 'charging blocked').to.deep.equal([0, 0]);
+    });
+
     it('does not jump to full power when the plan already moved on and evcc still reports grid charging', () => {
         site.loadW = 1000;
         plan('charge', 282, 1282, 3);
