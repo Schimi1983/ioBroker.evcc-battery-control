@@ -675,7 +675,7 @@ class BatteryController {
    * @param status device status of this cycle
    */
   applyPlanFollowing(t, grid, status) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     const feedIn = (_a = t.planFeedInW) != null ? _a : 0;
     if (!(feedIn > 0)) {
       this.surplusW = NaN;
@@ -689,7 +689,7 @@ class BatteryController {
     const rawCap = Math.max((_b = t.planChargeW) != null ? _b : 0, this.surplusW - feedIn);
     let cap = Math.max(0, Math.floor(rawCap / this.params.capStepW) * this.params.capStepW);
     const charging = status.filter((s) => s.online && s.canChargeW > 0);
-    if (charging.length > 0 && charging.every((s) => s.soc >= s.maxSoc)) {
+    if (((_c = t.planChargeW) != null ? _c : 0) <= this.params.planThresholdW && charging.length > 0 && charging.every((s) => s.soc >= s.maxSoc)) {
       cap = Math.max(
         cap,
         charging.reduce((sum, s) => sum + s.canChargeW, 0)
@@ -700,7 +700,7 @@ class BatteryController {
     }
     this.io.log.debug(
       "plan",
-      `Plan following: surplus ${Math.round(this.surplusW)}W, plan charge ${Math.round((_c = t.planChargeW) != null ? _c : 0)}W / feed in ${Math.round(feedIn)}W -> charge cap ${t.maxChargeW}W`
+      `Plan following: surplus ${Math.round(this.surplusW)}W, plan charge ${Math.round((_d = t.planChargeW) != null ? _d : 0)}W / feed in ${Math.round(feedIn)}W -> charge cap ${t.maxChargeW}W`
     );
   }
   /**

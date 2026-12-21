@@ -822,10 +822,14 @@ export class BatteryController {
         let cap = Math.max(0, Math.floor(rawCap / this.params.capStepW) * this.params.capStepW);
         // Charging is allowed in this mode. When every battery that could charge is full, the full ones keep their
         // small top-up allowance (Zendure: measured power + edgeReserveW) - the BMS takes only what it wants for
-        // topping up and balancing. Not while one is still below its limit: it would take that allowance from the
-        // planned feed-in.
+        // topping up and balancing. Not while one is still below its limit (it would take that allowance from the
+        // planned feed-in), and not when the plan limits the charge power (the plan applies then).
         const charging = status.filter(s => s.online && s.canChargeW > 0);
-        if (charging.length > 0 && charging.every(s => s.soc >= s.maxSoc)) {
+        if (
+            (t.planChargeW ?? 0) <= this.params.planThresholdW &&
+            charging.length > 0 &&
+            charging.every(s => s.soc >= s.maxSoc)
+        ) {
             cap = Math.max(
                 cap,
                 charging.reduce((sum, s) => sum + s.canChargeW, 0),

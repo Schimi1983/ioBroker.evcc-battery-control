@@ -864,6 +864,13 @@ describe('Scenarios (optimizer automatic, "reduce grid peaks")', () => {
             'allowance',
         ).to.equal(true);
         expect(mean(site.run(clock, 30)), 'planned feed-in').to.be.closeTo(-1500, 60);
+        // A planned (limited) charge power applies as it is, without the allowance on top.
+        plan('normal', 200, -1300, 1);
+        site.run(clock, 30);
+        expect(
+            commands().reduce((sum, w) => sum + w, 0),
+            'planned charge limit',
+        ).to.be.at.most(200);
         plan('holdcharge', 0, -1500, 4);
         site.run(clock, 30);
         expect(commands(), 'charging blocked').to.deep.equal([0, 0]);
