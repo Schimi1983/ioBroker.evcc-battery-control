@@ -1192,6 +1192,18 @@
                     "lg": 12,
                     "xl": 12
                 },
+                "autoTune": {
+                    "type": "checkbox",
+                    "label": "label_autoTune",
+                    "help": "help_autoTune",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12,
+                    "tooltip": "tip_autoTune"
+                },
                 "intervalSec": {
                     "xs": 12,
                     "sm": 12,
@@ -1204,7 +1216,8 @@
                     "min": 1,
                     "max": 10,
                     "newLine": true,
-                    "tooltip": "tip_intervalSec"
+                    "tooltip": "tip_intervalSec",
+                    "hidden": "data.autoTune !== false"
                 },
                 "deadbandW": {
                     "xs": 12,
@@ -1216,19 +1229,8 @@
                     "label": "label_deadbandW",
                     "help": "help_deadbandW",
                     "min": 0,
-                    "max": 100
-                },
-                "autoTune": {
-                    "type": "checkbox",
-                    "label": "label_autoTune",
-                    "help": "help_autoTune",
-                    "newLine": true,
-                    "xs": 12,
-                    "sm": 12,
-                    "md": 12,
-                    "lg": 12,
-                    "xl": 12,
-                    "tooltip": "tip_autoTune"
+                    "max": 100,
+                    "hidden": "data.autoTune !== false"
                 },
                 "kp": {
                     "xs": 12,
@@ -1243,7 +1245,8 @@
                     "max": 2,
                     "step": 0.05,
                     "newLine": true,
-                    "tooltip": "tip_kp"
+                    "tooltip": "tip_kp",
+                    "hidden": "data.autoTune !== false"
                 },
                 "ki": {
                     "xs": 12,
@@ -1257,8 +1260,8 @@
                     "min": 0,
                     "max": 1,
                     "step": 0.01,
-                    "disabled": "data.autoTune",
-                    "tooltip": "tip_ki"
+                    "tooltip": "tip_ki",
+                    "hidden": "data.autoTune !== false"
                 },
                 "_hLocal": {
                     "type": "header",

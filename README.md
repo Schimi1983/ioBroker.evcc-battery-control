@@ -246,7 +246,7 @@ Further values for evcc: `evcc.maxChargePower`, `evcc.maxDischargePower`, `evcc.
 
 ## Expert settings
 
-Usually nothing to change: after the self test the control tunes itself ("Tune automatically", on by default: KI, dead band and cycle, see [Self test](#self-test); KP stays at the setting). The defaults (KP 0.3, KI 0.1, dead band 15 W, cycle 2 s) were tested with Zendure devices and a Shelly 3EM, where it takes 5–6 s from a command until the meter shows it.
+Usually nothing to change: after the self test the control tunes itself ("Tune automatically", on by default: KI, dead band and cycle, see [Self test](#self-test); KP stays at the setting). The values only show up on the settings page when you switch "Tune automatically" off. The defaults (KP 0.3, KI 0.1, dead band 15 W, cycle 2 s) were tested with Zendure devices and a Shelly 3EM, where it takes 5–6 s from a command until the meter shows it.
 
 ### Zendure on an own MQTT broker (experimental)
 
@@ -283,6 +283,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 
 - (Schimi1983) Marstek Venus A and Venus D: the instructions now name their registers (untested).
 - (Schimi1983) Direction test: takes over the control of the battery before anything else is written (Marstek), repeats the command once if the battery does not react, and writes the measured power to the log.
+- (Schimi1983) Settings page: cycle, dead band, KP and KI are hidden while "Tune automatically" is on.
 
 ### 0.13.0 (2026-12-22)
 
