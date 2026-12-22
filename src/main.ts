@@ -43,6 +43,8 @@ import {
     stopWrites,
     TEST_DURATION_MS,
     type TestDirection,
+    TEST_REPEAT_MS,
+    TEST_WRITE_GAP_MS,
     testPowerW,
     testWrites,
 } from './lib/directionTest';
@@ -2844,18 +2846,33 @@ class BatteryControl extends utils.Adapter {
             this.log.info(
                 `Direction test (${direction}) started: ${testPowerW(cfg, direction)} W for ${TEST_DURATION_MS / 1000} s.`,
             );
-            for (const [id, val] of testWrites(cfg, direction)) {
-                await this.setForeignStateAsync(id, val, false);
-            }
-            for (let t = 0; t < TEST_DURATION_MS; t += 1000) {
+            const write = async (): Promise<void> => {
+                for (const [id, val] of testWrites(cfg, direction)) {
+                    await this.setForeignStateAsync(id, val, false);
+                    await this.delay(TEST_WRITE_GAP_MS);
+                }
+            };
+            await write();
+            for (let t = 1000; t <= TEST_DURATION_MS; t += 1000) {
                 await this.delay(1000);
                 samples.push(await readPower());
+                // One lost command must not fail the test; the control repeats its commands as well.
+                if (
+                    t === TEST_REPEAT_MS &&
+                    powerIds.length &&
+                    judgeTest(direction, before, samples, false) === 'none'
+                ) {
+                    await write();
+                }
             }
             if (!powerIds.length) {
                 return { result: 'result_testNoPower', args: [] };
             }
             const verdict = judgeTest(direction, before, samples, false);
-            this.log.info(`Direction test (${direction}) result: ${verdict}.`);
+            const measured = samples.filter(Number.isFinite);
+            this.log.info(
+                `Direction test (${direction}) result: ${verdict}. Measured power (+ charge / - discharge): ${Number.isFinite(before) ? `${Math.round(before)} W before, ` : ''}${measured.length ? `${Math.round(Math.min(...measured))} to ${Math.round(Math.max(...measured))} W during the test` : 'no value'}.`,
+            );
             return { result: `result_test_${verdict}`, args: [] };
         } catch (e) {
             this.log.warn(`Direction test failed: ${e instanceof Error ? e.message : String(e)}`);

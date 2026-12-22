@@ -60,8 +60,8 @@ describe('directionTest', () => {
             enableOff: 21947,
         };
         expect(testWrites(m, 'discharge')).to.deep.equal([
-            ['a.0.c', 0],
             ['a.0.rs485', 21930],
+            ['a.0.c', 0],
             ['a.0.mode', 2],
             ['a.0.d', 100],
         ]);

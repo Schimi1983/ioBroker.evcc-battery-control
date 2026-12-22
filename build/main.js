@@ -2644,18 +2644,28 @@ class BatteryControl extends utils.Adapter {
       this.log.info(
         `Direction test (${direction}) started: ${(0, import_directionTest.testPowerW)(cfg, direction)} W for ${import_directionTest.TEST_DURATION_MS / 1e3} s.`
       );
-      for (const [id, val] of (0, import_directionTest.testWrites)(cfg, direction)) {
-        await this.setForeignStateAsync(id, val, false);
-      }
-      for (let t = 0; t < import_directionTest.TEST_DURATION_MS; t += 1e3) {
+      const write = async () => {
+        for (const [id, val] of (0, import_directionTest.testWrites)(cfg, direction)) {
+          await this.setForeignStateAsync(id, val, false);
+          await this.delay(import_directionTest.TEST_WRITE_GAP_MS);
+        }
+      };
+      await write();
+      for (let t = 1e3; t <= import_directionTest.TEST_DURATION_MS; t += 1e3) {
         await this.delay(1e3);
         samples.push(await readPower());
+        if (t === import_directionTest.TEST_REPEAT_MS && powerIds.length && (0, import_directionTest.judgeTest)(direction, before, samples, false) === "none") {
+          await write();
+        }
       }
       if (!powerIds.length) {
         return { result: "result_testNoPower", args: [] };
       }
       const verdict = (0, import_directionTest.judgeTest)(direction, before, samples, false);
-      this.log.info(`Direction test (${direction}) result: ${verdict}.`);
+      const measured = samples.filter(Number.isFinite);
+      this.log.info(
+        `Direction test (${direction}) result: ${verdict}. Measured power (+ charge / - discharge): ${Number.isFinite(before) ? `${Math.round(before)} W before, ` : ""}${measured.length ? `${Math.round(Math.min(...measured))} to ${Math.round(Math.max(...measured))} W during the test` : "no value"}.`
+      );
       return { result: `result_test_${verdict}`, args: [] };
     } catch (e) {
       this.log.warn(`Direction test failed: ${e instanceof Error ? e.message : String(e)}`);
