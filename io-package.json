@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "evcc-battery-control",
-    "version": "0.13.0",
+    "version": "0.13.1",
     "news": {
+      "0.13.1": {
+        "en": "Marstek Venus A and Venus D: the instructions now name their registers (untested).\nDirection test: takes over the control of the battery before anything else is written (Marstek), repeats the command once if the battery does not react, and writes the measured power to the log.",
+        "de": "Marstek Venus A und Venus D: Die Anleitung nennt jetzt ihre Register (ungetestet).\nRichtungstest: übernimmt zuerst die Steuerung des Akkus, bevor etwas anderes geschrieben wird (Marstek), wiederholt den Befehl einmal, wenn der Akku nicht reagiert, und schreibt die gemessene Leistung ins Protokoll.",
+        "ru": "Marstek Venus A и Venus D: в инструкции теперь указаны их регистры (не проверено).\nТест направления: сначала берёт на себя управление аккумулятором, прежде чем записывать что-либо ещё (Marstek), повторяет команду один раз, если аккумулятор не реагирует, и записывает измеренную мощность в журнал.",
+        "pt": "Marstek Venus A e Venus D: as instruções indicam agora os seus registos (não testado).\nTeste de direção: assume primeiro o controlo da bateria antes de escrever qualquer outra coisa (Marstek), repete o comando uma vez se a bateria não reagir e regista a potência medida no registo de eventos.",
+        "nl": "Marstek Venus A en Venus D: de handleiding noemt nu hun registers (niet getest).\nRichtingstest: neemt eerst de besturing van de accu over voordat iets anders wordt geschreven (Marstek), herhaalt het commando één keer als de accu niet reageert en schrijft het gemeten vermogen in het logboek.",
+        "fr": "Marstek Venus A et Venus D : la notice indique désormais leurs registres (non testé).\nTest de direction : prend d'abord le contrôle de la batterie avant d'écrire quoi que ce soit d'autre (Marstek), répète la commande une fois si la batterie ne réagit pas et écrit la puissance mesurée dans le journal.",
+        "it": "Marstek Venus A e Venus D: le istruzioni ora indicano i loro registri (non testato).\nTest di direzione: prende prima il controllo della batteria, prima di scrivere qualsiasi altra cosa (Marstek), ripete il comando una volta se la batteria non reagisce e scrive la potenza misurata nel log.",
+        "es": "Marstek Venus A y Venus D: las instrucciones indican ahora sus registros (sin probar).\nPrueba de dirección: toma primero el control de la batería antes de escribir cualquier otra cosa (Marstek), repite la orden una vez si la batería no reacciona y escribe la potencia medida en el registro.",
+        "pl": "Marstek Venus A i Venus D: instrukcja podaje teraz ich rejestry (nieprzetestowane).\nTest kierunku: najpierw przejmuje sterowanie akumulatorem, zanim zapisze cokolwiek innego (Marstek), powtarza polecenie raz, jeśli akumulator nie reaguje, i zapisuje zmierzoną moc w dzienniku.",
+        "uk": "Marstek Venus A і Venus D: в інструкції тепер вказано їхні регістри (не перевірено).\nТест напрямку: спочатку бере на себе керування акумулятором, перш ніж записувати щось інше (Marstek), повторює команду один раз, якщо акумулятор не реагує, і записує виміряну потужність у журнал.",
+        "zh-cn": "Marstek Venus A 和 Venus D：说明中现在列出了它们的寄存器（未经测试）。\n方向测试：在写入任何其他内容之前先接管电池的控制（Marstek），如果电池没有反应则重复一次命令，并将测得的功率写入日志。"
+      },
       "0.13.0": {
         "en": "Own data points, one each for charging and discharging: the adapter keeps to the smallest and largest power and the step they state (e.g. EcoFlow: 200-2900 W in steps of 100 W).",
         "de": "Eigene Datenpunkte, je einer für Laden und Entladen: Der Adapter hält sich an die dort angegebene kleinste und größte Leistung und die Schrittweite (z. B. EcoFlow: 200-2900 W in Schritten von 100 W).",
@@ -80,19 +93,6 @@
         "pl": "Obserwowane akumulatory: nowe opcjonalne ustawienie „Wartości nieaktualne po” – jeśli w tym czasie żadna wartość obserwowanego akumulatora (stan naładowania, moc) nie zostanie zaktualizowana, sterowane akumulatory pozostają na 0 W i automatycznie wznawiają pracę, gdy tylko pojawią się aktualne wartości.",
         "uk": "Акумулятори під спостереженням: нове необов'язкове налаштування «Значення застарілі через» – якщо за цей час не оновилося жодне значення акумулятора під спостереженням (рівень заряду, потужність), керовані акумулятори залишаються на 0 Вт і автоматично продовжують роботу, щойно знову надходять актуальні значення.",
         "zh-cn": "被观察的电池：新的可选设置“数值过期时间”——如果被观察电池的任何数值（电量、功率）在此时间内都未更新，受控电池保持 0 W，一旦收到新的数值便自动继续运行。"
-      },
-      "0.10.1": {
-        "en": "Several batteries: a battery already set to the needed direction (charging/discharging) only goes first while its state of charge is close to the others (10 %) - before, one battery could discharge down to its minimum while the other stayed full all evening.",
-        "de": "Mehrere Akkus: Ein Akku, der schon in der passenden Richtung (Laden/Entladen) steht, kommt nur noch zuerst dran, solange sein Ladestand nah an den anderen liegt (10 %) – vorher konnte ein Akku bis aufs Minimum entladen, während der andere den ganzen Abend voll blieb.",
-        "ru": "Несколько аккумуляторов: аккумулятор, уже переключённый в нужное направление (заряд/разряд), получает приоритет только пока его уровень заряда близок к остальным (10 %) — раньше один аккумулятор мог разрядиться до минимума, а другой весь вечер оставался полным.",
-        "pt": "Várias baterias: uma bateria já na direção necessária (carga/descarga) só tem prioridade enquanto o seu estado de carga estiver próximo das outras (10 %) – antes, uma bateria podia descarregar até ao mínimo enquanto a outra ficava cheia a noite toda.",
-        "nl": "Meerdere batterijen: een batterij die al in de juiste richting (laden/ontladen) staat, gaat alleen voor zolang zijn laadtoestand dicht bij die van de andere ligt (10 %) – eerder kon de ene batterij tot zijn minimum ontladen terwijl de andere de hele avond vol bleef.",
-        "fr": "Plusieurs batteries : une batterie déjà dans le bon sens (charge/décharge) n'est prioritaire que tant que son état de charge reste proche des autres (10 %) – auparavant, une batterie pouvait se décharger jusqu'à son minimum pendant que l'autre restait pleine toute la soirée.",
-        "it": "Più batterie: una batteria già nella direzione giusta (carica/scarica) ha la precedenza solo finché il suo stato di carica è vicino a quello delle altre (10 %) – prima una batteria poteva scaricarsi fino al minimo mentre l'altra restava piena per tutta la sera.",
-        "es": "Varias baterías: una batería que ya está en la dirección necesaria (carga/descarga) solo tiene prioridad mientras su estado de carga esté cerca del de las demás (10 %); antes, una batería podía descargarse hasta su mínimo mientras la otra seguía llena toda la noche.",
-        "pl": "Kilka akumulatorów: akumulator ustawiony już w potrzebnym kierunku (ładowanie/rozładowanie) ma pierwszeństwo tylko, dopóki jego stan naładowania jest zbliżony do pozostałych (10 %) – wcześniej jeden akumulator mógł rozładować się do minimum, a drugi przez cały wieczór pozostawał pełny.",
-        "uk": "Кілька акумуляторів: акумулятор, уже налаштований на потрібний напрямок (заряджання/розряджання), має пріоритет лише доки його рівень заряду близький до інших (10 %) — раніше один акумулятор міг розрядитися до мінімуму, а інший увесь вечір залишався повним.",
-        "zh-cn": "多个电池：已处于所需方向（充电/放电）的电池，只有在其电量与其他电池接近（10%）时才优先使用——此前可能出现一个电池放电到最低电量，而另一个电池整晚保持满电的情况。"
       }
     },
     "titleLang": {

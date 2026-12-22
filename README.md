@@ -279,7 +279,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.13.1 (2026-12-22)
 
 - (Schimi1983) Marstek Venus A and Venus D: the instructions now name their registers (untested).
 - (Schimi1983) Direction test: takes over the control of the battery before anything else is written (Marstek), repeats the command once if the battery does not react, and writes the measured power to the log.
@@ -307,10 +307,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 
 - (Schimi1983) Marstek Venus: the device list now also finds the Marstek if the modbus adapter does not put the address into the object IDs (registers are found by the address of their objects); a wrong entry in "Device" gets a clear log message.
 - (Schimi1983) Marstek Venus: removed the hint that Modbus only works by LAN cable (not confirmed for all models).
-
-### 0.12.0 (2026-12-17)
-
-- (Schimi1983) New device type "Marstek Venus via modbus adapter" (untested): the adapter enables the RS485 control and sets the force mode before the charge or discharge power, and gives the battery its own control back when the control is switched off.
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
