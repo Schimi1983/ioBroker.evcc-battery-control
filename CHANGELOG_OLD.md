@@ -20,6 +20,11 @@
 ### 0.0.1 (2026-12-01)
 
 - (Schimi1983) initial release
+## 0.12.1 (2026-12-18)
+
+- (Schimi1983) Marstek Venus: the device list now also finds the Marstek if the modbus adapter does not put the address into the object IDs (registers are found by the address of their objects); a wrong entry in "Device" gets a clear log message.
+- (Schimi1983) Marstek Venus: removed the hint that Modbus only works by LAN cable (not confirmed for all models).
+
 ## 0.12.0 (2026-12-17)
 
 - (Schimi1983) New device type "Marstek Venus via modbus adapter" (untested): the adapter enables the RS485 control and sets the force mode before the charge or discharge power, and gives the battery its own control back when the control is switched off.

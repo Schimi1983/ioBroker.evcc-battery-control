@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "evcc-battery-control",
-    "version": "0.13.1",
+    "version": "0.13.2",
     "news": {
+      "0.13.2": {
+        "en": "Settings page: cycle, dead band, KP and KI are hidden while \"Tune automatically\" is on.\nMarstek Venus: the instructions now use the ready-made template of the modbus adapter instead of entering the registers by hand.",
+        "de": "Einstellungsseite: Takt, Totband, KP und KI sind ausgeblendet, solange „Automatisch abstimmen“ an ist.\nMarstek Venus: Die Anleitung nutzt jetzt die fertige Vorlage des modbus-Adapters, statt die Register von Hand einzutragen.",
+        "ru": "Страница настроек: такт, зона нечувствительности, KP и KI скрыты, пока включена автоматическая настройка.\nMarstek Venus: в инструкции теперь используется готовый шаблон адаптера modbus вместо ручного ввода регистров.",
+        "pt": "Página de definições: ciclo, banda morta, KP e KI ficam ocultos enquanto o ajuste automático está ligado.\nMarstek Venus: as instruções usam agora o modelo pronto do adaptador modbus em vez de introduzir os registos à mão.",
+        "nl": "Instellingenpagina: cyclus, dode band, KP en KI zijn verborgen zolang automatisch afstemmen aan staat.\nMarstek Venus: de uitleg gebruikt nu de kant-en-klare sjabloon van de modbus-adapter in plaats van de registers met de hand in te voeren.",
+        "fr": "Page de configuration : cycle, bande morte, KP et KI sont masqués tant que le réglage automatique est activé.\nMarstek Venus : les instructions utilisent désormais le modèle tout prêt de l'adaptateur modbus au lieu de saisir les registres à la main.",
+        "it": "Pagina delle impostazioni: ciclo, banda morta, KP e KI sono nascosti finché la regolazione automatica è attiva.\nMarstek Venus: le istruzioni usano ora il modello pronto dell'adattatore modbus invece di inserire i registri a mano.",
+        "es": "Página de ajustes: ciclo, banda muerta, KP y KI están ocultos mientras el ajuste automático está activado.\nMarstek Venus: las instrucciones usan ahora la plantilla lista del adaptador modbus en lugar de introducir los registros a mano.",
+        "pl": "Strona ustawień: cykl, strefa nieczułości, KP i KI są ukryte, gdy włączone jest automatyczne dostrajanie.\nMarstek Venus: instrukcja korzysta teraz z gotowego szablonu adaptera modbus zamiast ręcznego wpisywania rejestrów.",
+        "uk": "Сторінка налаштувань: такт, зона нечутливості, KP і KI приховані, поки ввімкнено автоматичне налаштування.\nMarstek Venus: в інструкції тепер використовується готовий шаблон адаптера modbus замість ручного введення регістрів.",
+        "zh-cn": "设置页面：启用自动调节时，周期、死区、KP 和 KI 会被隐藏。\nMarstek Venus：说明现在使用 modbus 适配器的现成模板，无需手动输入寄存器。"
+      },
       "0.13.1": {
         "en": "Marstek Venus A and Venus D: the instructions now name their registers (untested).\nDirection test: takes over the control of the battery before anything else is written (Marstek), repeats the command once if the battery does not react, and writes the measured power to the log.",
         "de": "Marstek Venus A und Venus D: Die Anleitung nennt jetzt ihre Register (ungetestet).\nRichtungstest: übernimmt zuerst die Steuerung des Akkus, bevor etwas anderes geschrieben wird (Marstek), wiederholt den Befehl einmal, wenn der Akku nicht reagiert, und schreibt die gemessene Leistung ins Protokoll.",
@@ -80,19 +93,6 @@
         "pl": "Nowy typ urządzenia „Marstek Venus przez adapter modbus” (nieprzetestowane): dopóki działa regulacja, adapter przejmuje akumulator i ustawia ładowanie, rozładowanie lub stop przed mocą; po wyłączeniu regulacji akumulator wraca do własnej regulacji.",
         "uk": "Новий тип пристрою «Marstek Venus через адаптер modbus» (не перевірено): поки працює регулювання, адаптер керує акумулятором і задає заряд, розряд або зупинку перед потужністю; після вимкнення регулювання акумулятор знову керується сам.",
         "zh-cn": "新设备类型“通过 modbus 适配器连接 Marstek Venus”（未测试）：调节运行期间由适配器接管电池，并在设定功率前设置充电、放电或停止；关闭调节后电池恢复自身控制。"
-      },
-      "0.11.0": {
-        "en": "Observed batteries: new optional setting \"Values outdated after\" - if none of the values of an observed battery (state of charge, power) is updated within this time, the controlled batteries stay at 0 W and continue automatically once fresh values arrive.",
-        "de": "Beobachtete Akkus: neue optionale Einstellung „Werte veraltet nach“ – kommt in dieser Zeit kein neuer Wert eines beobachteten Akkus (Ladestand, Leistung), bleiben die geregelten Akkus auf 0 W und laufen automatisch weiter, sobald wieder aktuelle Werte da sind.",
-        "ru": "Наблюдаемые аккумуляторы: новая необязательная настройка «Значения устарели через» – если за это время не обновилось ни одно значение наблюдаемого аккумулятора (уровень заряда, мощность), управляемые аккумуляторы остаются на 0 Вт и автоматически продолжают работу, как только снова поступают актуальные значения.",
-        "pt": "Baterias observadas: nova definição opcional \"Valores desatualizados após\" – se nenhum valor de uma bateria observada (estado de carga, potência) for atualizado nesse tempo, as baterias controladas ficam em 0 W e continuam automaticamente assim que chegarem valores atuais.",
-        "nl": "Geobserveerde accu's: nieuwe optionele instelling \"Waarden verouderd na\" – als in deze tijd geen enkele waarde van een geobserveerde accu (laadtoestand, vermogen) wordt bijgewerkt, blijven de geregelde accu's op 0 W en gaan ze automatisch verder zodra er weer actuele waarden zijn.",
-        "fr": "Batteries observées : nouveau réglage optionnel « Valeurs obsolètes après » – si aucune valeur d'une batterie observée (état de charge, puissance) n'est mise à jour dans ce délai, les batteries régulées restent à 0 W et reprennent automatiquement dès que des valeurs actuelles arrivent.",
-        "it": "Batterie osservate: nuova impostazione opzionale \"Valori obsoleti dopo\" – se nessun valore di una batteria osservata (stato di carica, potenza) viene aggiornato entro questo tempo, le batterie regolate restano a 0 W e riprendono automaticamente appena arrivano valori aggiornati.",
-        "es": "Baterías observadas: nuevo ajuste opcional \"Valores obsoletos tras\" – si ningún valor de una batería observada (estado de carga, potencia) se actualiza en ese tiempo, las baterías reguladas se quedan en 0 W y continúan automáticamente en cuanto llegan valores actuales.",
-        "pl": "Obserwowane akumulatory: nowe opcjonalne ustawienie „Wartości nieaktualne po” – jeśli w tym czasie żadna wartość obserwowanego akumulatora (stan naładowania, moc) nie zostanie zaktualizowana, sterowane akumulatory pozostają na 0 W i automatycznie wznawiają pracę, gdy tylko pojawią się aktualne wartości.",
-        "uk": "Акумулятори під спостереженням: нове необов'язкове налаштування «Значення застарілі через» – якщо за цей час не оновилося жодне значення акумулятора під спостереженням (рівень заряду, потужність), керовані акумулятори залишаються на 0 Вт і автоматично продовжують роботу, щойно знову надходять актуальні значення.",
-        "zh-cn": "被观察的电池：新的可选设置“数值过期时间”——如果被观察电池的任何数值（电量、功率）在此时间内都未更新，受控电池保持 0 W，一旦收到新的数值便自动继续运行。"
       }
     },
     "titleLang": {

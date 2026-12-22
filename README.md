@@ -279,7 +279,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.13.2 (2026-12-22)
 
 - (Schimi1983) Settings page: cycle, dead band, KP and KI are hidden while "Tune automatically" is on.
 - (Schimi1983) Marstek Venus: the instructions now use the ready-made template of the modbus adapter instead of entering the registers by hand.
@@ -306,11 +306,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 
 - (Schimi1983) evcc optimizer automatic: when the plan ends grid charging/discharging a few seconds before evcc changes its battery mode, the planned power is kept instead of jumping to full power for a moment (avoids a short grid peak).
 - (Schimi1983) evcc plan with feed-in: when all batteries are full, they keep their small top-up allowance while evcc allows charging (none while charging is blocked); the surplus estimate uses the measured battery power.
-
-### 0.12.1 (2026-12-18)
-
-- (Schimi1983) Marstek Venus: the device list now also finds the Marstek if the modbus adapter does not put the address into the object IDs (registers are found by the address of their objects); a wrong entry in "Device" gets a clear log message.
-- (Schimi1983) Marstek Venus: removed the hint that Modbus only works by LAN cable (not confirmed for all models).
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
