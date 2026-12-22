@@ -209,7 +209,7 @@ Gegenüber evcc erscheinen alle Akkus als **ein** Akku (`evcc-battery-control.0.
 
 ## Experten-Einstellungen
 
-Normalerweise nichts ändern: Nach dem Einmessen stellt sich die Regelung selbst ein („Automatisch abstimmen“, standardmäßig an: KI, Totband und Takt, siehe [Einmessen](#einmessen); KP bleibt bei der Einstellung). Die Standardwerte (KP 0,3, KI 0,1, Totband 15 W, Takt 2 s) sind mit Zendure-Geräten und einem Shelly 3EM erprobt; dort vergehen 5–6 s vom Befehl, bis der Zähler ihn zeigt.
+Normalerweise nichts ändern: Nach dem Einmessen stellt sich die Regelung selbst ein („Automatisch abstimmen“, standardmäßig an: KI, Totband und Takt, siehe [Einmessen](#einmessen); KP bleibt bei der Einstellung). Die Werte erscheinen auf der Konfigurationsseite erst, wenn du „Automatisch abstimmen“ ausschaltest. Die Standardwerte (KP 0,3, KI 0,1, Totband 15 W, Takt 2 s) sind mit Zendure-Geräten und einem Shelly 3EM erprobt; dort vergehen 5–6 s vom Befehl, bis der Zähler ihn zeigt.
 
 ### Zendure am eigenen MQTT-Broker (experimentell)
 
