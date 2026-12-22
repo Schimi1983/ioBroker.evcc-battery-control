@@ -54,6 +54,10 @@ export type TestDirection = 'charge' | 'discharge';
 export const TEST_POWER_W = 100;
 /** Duration of the test [ms]. */
 export const TEST_DURATION_MS = 30_000;
+/** Without a reaction after this time the test writes its values once more [ms]. */
+export const TEST_REPEAT_MS = 10_000;
+/** Pause between two writes, some devices drop commands that follow too fast [ms]. */
+export const TEST_WRITE_GAP_MS = 200;
 /** Measured power that counts as a reaction [W]. */
 export const TEST_REACTION_W = 30;
 
@@ -95,23 +99,21 @@ export function testPowerW(cfg: DirectionTestConfig, direction: TestDirection): 
 /**
  * @param cfg battery settings
  * @param direction charge or discharge
- * @returns the writes that start the test, in order (the unused direction goes to 0 first)
+ * @returns the writes that start the test, in order: control taken over, unused direction to 0, mode, power
  */
 export function testWrites(cfg: DirectionTestConfig, direction: TestDirection): [string, number][] {
     const power = testPowerW(cfg, direction);
     const w = direction === 'charge' ? power : -power;
     // Devices with a mode (e.g. Marstek) take a power only after the control was handed over and the mode is set.
-    const before = [
-        ...opt(cfg.enableId, cfg.enableOn),
-        ...opt(cfg.modeId, direction === 'charge' ? cfg.modeCharge : cfg.modeDischarge),
-    ];
+    const takeOver = opt(cfg.enableId, cfg.enableOn);
+    const mode = opt(cfg.modeId, direction === 'charge' ? cfg.modeCharge : cfg.modeDischarge);
     if (cfg.setpointMode === 'signed') {
-        return [...before, [cfg.setpointId, toDevice(cfg, cfg.setpointInvert ? -w : w)]];
+        return [...takeOver, ...mode, [cfg.setpointId, toDevice(cfg, cfg.setpointInvert ? -w : w)]];
     }
     const p = toDevice(cfg, power);
     return direction === 'charge'
-        ? [[cfg.dischargeId, 0], ...before, [cfg.chargeId, p]]
-        : [[cfg.chargeId, 0], ...before, [cfg.dischargeId, p]];
+        ? [...takeOver, [cfg.dischargeId, 0], ...mode, [cfg.chargeId, p]]
+        : [...takeOver, [cfg.chargeId, 0], ...mode, [cfg.dischargeId, p]];
 }
 
 /**

@@ -21,6 +21,8 @@ __export(directionTest_exports, {
   TEST_DURATION_MS: () => TEST_DURATION_MS,
   TEST_POWER_W: () => TEST_POWER_W,
   TEST_REACTION_W: () => TEST_REACTION_W,
+  TEST_REPEAT_MS: () => TEST_REPEAT_MS,
+  TEST_WRITE_GAP_MS: () => TEST_WRITE_GAP_MS,
   controlBlocksTest: () => controlBlocksTest,
   judgeTest: () => judgeTest,
   missingSetpoint: () => missingSetpoint,
@@ -37,6 +39,8 @@ function opt(id, value) {
 }
 const TEST_POWER_W = 100;
 const TEST_DURATION_MS = 3e4;
+const TEST_REPEAT_MS = 1e4;
+const TEST_WRITE_GAP_MS = 200;
 const TEST_REACTION_W = 30;
 function controlBlocksTest(phase, enabled) {
   return phase !== "idle" && enabled;
@@ -53,15 +57,13 @@ function testPowerW(cfg, direction) {
 function testWrites(cfg, direction) {
   const power = testPowerW(cfg, direction);
   const w = direction === "charge" ? power : -power;
-  const before = [
-    ...opt(cfg.enableId, cfg.enableOn),
-    ...opt(cfg.modeId, direction === "charge" ? cfg.modeCharge : cfg.modeDischarge)
-  ];
+  const takeOver = opt(cfg.enableId, cfg.enableOn);
+  const mode = opt(cfg.modeId, direction === "charge" ? cfg.modeCharge : cfg.modeDischarge);
   if (cfg.setpointMode === "signed") {
-    return [...before, [cfg.setpointId, (0, import_setpoint.toDevice)(cfg, cfg.setpointInvert ? -w : w)]];
+    return [...takeOver, ...mode, [cfg.setpointId, (0, import_setpoint.toDevice)(cfg, cfg.setpointInvert ? -w : w)]];
   }
   const p = (0, import_setpoint.toDevice)(cfg, power);
-  return direction === "charge" ? [[cfg.dischargeId, 0], ...before, [cfg.chargeId, p]] : [[cfg.chargeId, 0], ...before, [cfg.dischargeId, p]];
+  return direction === "charge" ? [...takeOver, [cfg.dischargeId, 0], ...mode, [cfg.chargeId, p]] : [...takeOver, [cfg.chargeId, 0], ...mode, [cfg.dischargeId, p]];
 }
 function stopWrites(cfg) {
   const zero = cfg.setpointMode === "signed" ? [[cfg.setpointId, 0]] : [
@@ -94,6 +96,8 @@ function judgeTest(direction, before, samples, powerInvert) {
   TEST_DURATION_MS,
   TEST_POWER_W,
   TEST_REACTION_W,
+  TEST_REPEAT_MS,
+  TEST_WRITE_GAP_MS,
   controlBlocksTest,
   judgeTest,
   missingSetpoint,
