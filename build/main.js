@@ -2514,7 +2514,9 @@ class BatteryControl extends utils.Adapter {
     return await this.getForeignObjectAsync(conn) ? conn : "";
   }
   /**
-   * Reads what the setpoint data points chosen by the user accept (min, max, step of their objects).
+   * Reads what the setpoint data points chosen by the user accept (min, max, step of their objects). Only with
+   * one state per direction: the range of a signed state differs per direction, and some adapters state a wrong one
+   * there (e.g. min 0 although negative values are allowed).
    *
    * @param d battery with own data points
    * @returns limits per state id, only for states that have some
@@ -2522,8 +2524,10 @@ class BatteryControl extends utils.Adapter {
   async readLimits(d) {
     var _a;
     const out = {};
-    const ids = d.setpointMode === "split" ? [d.chargeId, d.dischargeId] : [d.setpointId];
-    for (const id of ids.filter((id2) => !!id2)) {
+    if (d.setpointMode !== "split") {
+      return out;
+    }
+    for (const id of [d.chargeId, d.dischargeId].filter((id2) => !!id2)) {
       const limits = (0, import_setpoint.setpointLimits)((_a = await this.getForeignObjectAsync(id)) == null ? void 0 : _a.common);
       if (limits) {
         out[id] = limits;

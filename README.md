@@ -82,7 +82,7 @@ One entry per battery – create it with **+**:
 | Advanced → write again every | 0 = only on changes; for devices that fall back to their own control after a timeout, set it shorter than that timeout |
 | Advanced → change direction only via 0 W | for devices with a relay between charging and discharging: the battery goes to 0 W first, the new direction follows when the measured power is near 0 W (set automatically for the zendure-solarflow template) |
 
-**Smallest power and steps:** Some devices only accept certain values, e.g. an EcoFlow charges with 200 W or more in steps of 100 W. If the data point states such limits (minimum, maximum, step), the adapter keeps to them by itself – nothing to set. Solar surplus below the smallest power is not charged. A value of 0 W still means "stop"; ioBroker may log a "less than min" warning for it, which you can ignore.
+**Smallest power and steps:** Some devices only accept certain values, e.g. an EcoFlow charges with 200 W or more in steps of 100 W. If you use one data point each for charging and discharging and they state such limits (minimum, maximum, step), the adapter keeps to them by itself – nothing to set. Solar surplus below the smallest power is not charged. A value of 0 W still means "stop"; ioBroker may log a "less than min" warning for it, which you can ignore.
 
 **Test the direction** before the first start (all types except Zendure): switch the control off (`control.enabled` = false) and press **Test: charge 100 W** / **Test: discharge 100 W**. The battery runs at 100 W (or its smallest power, if that is more) for 30 s and goes back to 0 W; the adapter tells you whether it went the right way or whether you have to tick "Invert". Saving is not needed for this.
 
@@ -281,7 +281,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 -->
 ### **WORK IN PROGRESS**
 
-- (Schimi1983) Own data points: the adapter keeps to the smallest and largest power and the step stated by the data point (e.g. EcoFlow: 200-2900 W in steps of 100 W).
+- (Schimi1983) Own data points, one each for charging and discharging: the adapter keeps to the smallest and largest power and the step they state (e.g. EcoFlow: 200-2900 W in steps of 100 W).
 
 ### 0.12.3 (2026-12-22)
 

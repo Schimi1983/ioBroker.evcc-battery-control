@@ -2703,17 +2703,21 @@ class BatteryControl extends utils.Adapter {
     }
 
     /**
-     * Reads what the setpoint data points chosen by the user accept (min, max, step of their objects).
+     * Reads what the setpoint data points chosen by the user accept (min, max, step of their objects). Only with
+     * one state per direction: the range of a signed state differs per direction, and some adapters state a wrong one
+     * there (e.g. min 0 although negative values are allowed).
      *
      * @param d battery with own data points
      * @returns limits per state id, only for states that have some
      */
     private async readLimits(
-        d: Pick<GenericDeviceConfig, 'setpointMode' | 'setpointId' | 'chargeId' | 'dischargeId'>,
+        d: Pick<GenericDeviceConfig, 'setpointMode' | 'chargeId' | 'dischargeId'>,
     ): Promise<Record<string, SetpointLimits>> {
         const out: Record<string, SetpointLimits> = {};
-        const ids = d.setpointMode === 'split' ? [d.chargeId, d.dischargeId] : [d.setpointId];
-        for (const id of ids.filter(id => !!id)) {
+        if (d.setpointMode !== 'split') {
+            return out;
+        }
+        for (const id of [d.chargeId, d.dischargeId].filter(id => !!id)) {
             const limits = setpointLimits((await this.getForeignObjectAsync(id))?.common as ioBroker.StateCommon);
             if (limits) {
                 out[id] = limits;
