@@ -20,6 +20,10 @@
 ### 0.0.1 (2026-12-01)
 
 - (Schimi1983) initial release
+## 0.11.0 (2026-12-17)
+
+- (Schimi1983) Battery that regulates itself: optional check whether its values are still updated ("Values outdated after", 0 = off) - if not, the other batteries go to 0 W until fresh values arrive.
+
 ## 0.10.1 (2026-12-16)
 
 - (Schimi1983) Several batteries: a battery already set to the needed direction (charging/discharging) only goes first while its state of charge is close to the others (10 %) - before, one battery could discharge down to its minimum while the other stayed full all evening.

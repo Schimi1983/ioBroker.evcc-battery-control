@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "evcc-battery-control",
-    "version": "0.12.3",
+    "version": "0.13.0",
     "news": {
+      "0.13.0": {
+        "en": "Own data points, one each for charging and discharging: the adapter keeps to the smallest and largest power and the step they state (e.g. EcoFlow: 200-2900 W in steps of 100 W).",
+        "de": "Eigene Datenpunkte, je einer für Laden und Entladen: Der Adapter hält sich an die dort angegebene kleinste und größte Leistung und die Schrittweite (z. B. EcoFlow: 200-2900 W in Schritten von 100 W).",
+        "ru": "Собственные точки данных, отдельно для зарядки и разрядки: адаптер соблюдает указанные в них минимальную и максимальную мощность и шаг (например, EcoFlow: 200-2900 Вт с шагом 100 Вт).",
+        "pt": "Pontos de dados próprios, um para carregar e outro para descarregar: o adaptador respeita a potência mínima e máxima e o passo neles indicados (p. ex. EcoFlow: 200-2900 W em passos de 100 W).",
+        "nl": "Eigen datapunten, elk één voor laden en ontladen: de adapter houdt zich aan het daar opgegeven kleinste en grootste vermogen en de stapgrootte (bijv. EcoFlow: 200-2900 W in stappen van 100 W).",
+        "fr": "Points de données personnels, un pour la charge et un pour la décharge : l'adaptateur respecte la puissance minimale et maximale ainsi que le pas qui y sont indiqués (p. ex. EcoFlow : 200-2900 W par pas de 100 W).",
+        "it": "Punti dati propri, uno per la carica e uno per la scarica: l'adattatore rispetta la potenza minima e massima e il passo in essi indicati (ad es. EcoFlow: 200-2900 W a passi di 100 W).",
+        "es": "Puntos de datos propios, uno para cargar y otro para descargar: el adaptador respeta la potencia mínima y máxima y el paso indicados en ellos (p. ej. EcoFlow: 200-2900 W en pasos de 100 W).",
+        "pl": "Własne punkty danych, osobno dla ładowania i rozładowania: adapter przestrzega podanej w nich najmniejszej i największej mocy oraz kroku (np. EcoFlow: 200-2900 W w krokach co 100 W).",
+        "uk": "Власні точки даних, окремо для заряджання та розряджання: адаптер дотримується вказаних у них найменшої та найбільшої потужності й кроку (наприклад, EcoFlow: 200-2900 Вт із кроком 100 Вт).",
+        "zh-cn": "自定义数据点（充电和放电各一个）：适配器遵守其中给出的最小功率、最大功率和步长（例如 EcoFlow：200-2900 W，步长 100 W）。"
+      },
       "0.12.3": {
         "en": "Switching a battery off in the settings keeps its data points and self-test results; evcc keeps the last state of charge while no battery is reachable; fewer write commands; direction test corrected for Fronius",
         "de": "Wird ein Akku in den Einstellungen abgehakt, bleiben seine Datenpunkte und Einmesswerte erhalten; evcc behält den letzten Ladestand, wenn kein Akku erreichbar ist; weniger Schreibbefehle; Richtungstest für Fronius korrigiert",
@@ -80,19 +93,6 @@
         "pl": "Kilka akumulatorów: akumulator ustawiony już w potrzebnym kierunku (ładowanie/rozładowanie) ma pierwszeństwo tylko, dopóki jego stan naładowania jest zbliżony do pozostałych (10 %) – wcześniej jeden akumulator mógł rozładować się do minimum, a drugi przez cały wieczór pozostawał pełny.",
         "uk": "Кілька акумуляторів: акумулятор, уже налаштований на потрібний напрямок (заряджання/розряджання), має пріоритет лише доки його рівень заряду близький до інших (10 %) — раніше один акумулятор міг розрядитися до мінімуму, а інший увесь вечір залишався повним.",
         "zh-cn": "多个电池：已处于所需方向（充电/放电）的电池，只有在其电量与其他电池接近（10%）时才优先使用——此前可能出现一个电池放电到最低电量，而另一个电池整晚保持满电的情况。"
-      },
-      "0.10.0": {
-        "en": "Own data points (\"Other\"): the measured power can also come as two data points, one for charging and one for discharging (like for observed batteries).",
-        "de": "Eigene Datenpunkte („Andere“): Die gemessene Leistung kann jetzt auch aus zwei Datenpunkten kommen, einer fürs Laden und einer fürs Entladen (wie bei beobachteten Akkus).",
-        "ru": "Собственные точки данных («Другое»): измеренная мощность теперь может поступать из двух точек данных — одной для заряда и одной для разряда (как у наблюдаемых аккумуляторов).",
-        "pt": "Pontos de dados próprios («Outro»): a potência medida pode agora vir de dois pontos de dados, um para carga e outro para descarga (como nas baterias observadas).",
-        "nl": "Eigen datapunten („Andere”): het gemeten vermogen kan nu ook uit twee datapunten komen, één voor laden en één voor ontladen (zoals bij geobserveerde batterijen).",
-        "fr": "Points de données propres (« Autre ») : la puissance mesurée peut désormais provenir de deux points de données, un pour la charge et un pour la décharge (comme pour les batteries observées).",
-        "it": "Punti dati propri («Altro»): la potenza misurata può ora provenire da due punti dati, uno per la carica e uno per la scarica (come per le batterie osservate).",
-        "es": "Puntos de datos propios («Otro»): la potencia medida ahora también puede venir de dos puntos de datos, uno para la carga y otro para la descarga (como en las baterías observadas).",
-        "pl": "Własne punkty danych („Inne”): zmierzona moc może teraz pochodzić z dwóch punktów danych, jednego dla ładowania i jednego dla rozładowania (jak przy obserwowanych akumulatorach).",
-        "uk": "Власні точки даних («Інше»): виміряна потужність тепер може надходити з двох точок даних — однієї для заряджання та однієї для розряджання (як у спостережуваних акумуляторів).",
-        "zh-cn": "自有数据点（“其他”）：测量功率现在也可以来自两个数据点，一个用于充电，一个用于放电（与观察电池相同）。"
       }
     },
     "titleLang": {
