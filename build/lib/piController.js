@@ -64,7 +64,9 @@ class PiController {
    * @returns the output and debug values
    */
   step(gridW, dtS, limits, hold) {
-    const { kp, ki, deadbandW } = this.params;
+    var _a;
+    const { kp, ki } = this.params;
+    const deadbandW = Math.max(this.params.deadbandW, (_a = limits.minDeadbandW) != null ? _a : 0);
     const chargeBlocked = limits.maxChargeW <= 0;
     const dischargeBlocked = limits.maxDischargeW <= 0;
     let error = hold ? 0 : -gridW;

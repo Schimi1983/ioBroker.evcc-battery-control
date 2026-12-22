@@ -52,6 +52,44 @@ function driverWith(
     return new GenericDriver({ ...cfg, ...extra }, io, DEFAULT_PARAMS);
 }
 
+describe('GenericDriver with limits of the setpoint state', () => {
+    const ecoflow: Partial<GenericDeviceConfig> = {
+        setpointMode: 'split',
+        chargeId: 'b.0.charge',
+        dischargeId: 'b.0.discharge',
+        maxChargeW: 3500,
+        limits: { 'b.0.charge': { min: 200, max: 2900, step: 100 } },
+    };
+
+    it('writes only values the state accepts, or 0', () => {
+        const writes: [string, unknown][] = [];
+        const d = driverWith(50, 0, ecoflow, writes);
+        for (const w of [50, 150, 199, 230, 437, 2999, 260, 120, 90, 150, 0]) {
+            d.apply(w, false);
+        }
+        const charge = writes.filter(([id]) => id === 'b.0.charge').map(([, v]) => v as number);
+        expect(charge.every(v => v === 0 || (v >= 200 && v <= 2900 && v % 100 === 0))).to.equal(true);
+        expect(charge).to.include.members([200, 400, 2900]);
+        expect(d.hwChargeW).to.equal(2900);
+        expect(d.hwDischargeW).to.equal(800);
+    });
+
+    it('starts at the smallest power, keeps it down to half and reports the wait', () => {
+        const d = driverWith(50, 0, ecoflow);
+        expect(d.apply(199, false)).to.deep.equal({ blocked: false, appliedW: 0, belowMin: true });
+        expect(d.apply(200, false).appliedW).to.equal(200);
+        expect(d.apply(120, false).appliedW).to.equal(200);
+        expect(d.apply(90, false).appliedW).to.equal(0);
+        expect(d.apply(120, false).appliedW).to.equal(0);
+        expect(d.apply(120, true).appliedW, 'fixed target').to.equal(200);
+    });
+
+    it('leaves the other direction alone', () => {
+        const d = driverWith(50, 0, ecoflow);
+        expect(d.apply(-37, false)).to.deep.equal({ blocked: false, appliedW: -37 });
+    });
+});
+
 describe('GenericDriver', () => {
     it('allows charging and discharging between the limits', () => {
         const s = driverWith(50, 0).status();

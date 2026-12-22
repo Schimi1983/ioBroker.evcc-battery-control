@@ -1,6 +1,7 @@
 import type { CapacityUnit } from './capacity';
 import { OBSERVED_DEFAULTS, type ObservedConfig } from './observed';
 import { PRESETS, type PresetId } from './presets';
+import type { SetpointLimits } from './setpoint';
 
 /**
  * Device configuration as stored in the instance settings (native). Kept separate from the logic so drivers and
@@ -93,6 +94,8 @@ export interface GenericDeviceConfig {
     enableId?: string;
     enableOn?: number;
     enableOff?: number;
+    /** Read at the start from the setpoint objects: limits per state id (see setpointLimits). */
+    limits?: Record<string, SetpointLimits>;
 }
 
 /**

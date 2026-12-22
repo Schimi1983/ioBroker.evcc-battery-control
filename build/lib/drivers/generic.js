@@ -40,8 +40,12 @@ class GenericDriver {
     this.params = params;
     this.name = cfg.name;
     this.priority = (0, import_config.normPriority)(cfg.priority);
-    this.hwChargeW = Math.max(0, cfg.maxChargeW || 0);
-    this.hwDischargeW = Math.max(0, cfg.maxDischargeW || 0);
+    const max = (w, want) => {
+      var _a;
+      return Math.max(0, Math.min(w || 0, this.limitW((_a = this.limits(want)) == null ? void 0 : _a.max, Infinity)));
+    };
+    this.hwChargeW = max(cfg.maxChargeW, 1);
+    this.hwDischargeW = max(cfg.maxDischargeW, -1);
     this.capacityWh = (0, import_capacity.parseCapacityWh)(cfg.capacity, cfg.capacityUnit);
   }
   name;
@@ -84,6 +88,52 @@ class GenericDriver {
    */
   fromDevice(v) {
     return (0, import_setpoint.fromDevice)(this.cfg, v);
+  }
+  /**
+   * @param want direction (1 charge, −1 discharge)
+   * @returns the limits of the setpoint state used for this direction
+   */
+  limits(want) {
+    var _a;
+    const id = this.signed ? this.cfg.setpointId : want > 0 ? this.cfg.chargeId : this.cfg.dischargeId;
+    return (_a = this.cfg.limits) == null ? void 0 : _a[id];
+  }
+  /**
+   * @param v limit in the unit of the setpoint state
+   * @param missing value if there is no limit
+   * @returns limit as power [W]
+   */
+  limitW(v, missing) {
+    return v === void 0 ? missing : this.fromDevice(v);
+  }
+  /** @inheritdoc */
+  get runningStepW() {
+    var _a;
+    return this.appliedW === 0 ? 0 : this.limitW((_a = this.limits(this.appliedW)) == null ? void 0 : _a.step, 0);
+  }
+  /**
+   * Fits a power to what the setpoint state accepts (smallest value, step). Below the smallest power the device
+   * gets 0 W. While it runs, the smallest power is kept down to half of it, so a short dip does not stop it.
+   *
+   * @param w power [W] (+ charge / − discharge)
+   * @param fixed fixed target: the nearer one of 0 W and the smallest power
+   * @returns power the device can take [W]
+   */
+  fit(w, fixed) {
+    const want = Math.sign(w);
+    const limits = this.limits(want);
+    if (!limits || w === 0) {
+      return w;
+    }
+    let abs = Math.abs(w);
+    const minW = this.limitW(limits.min, 0);
+    if (abs < minW) {
+      const running = this.appliedW * want > 0;
+      abs = (fixed || running) && abs * 2 >= minW ? minW : 0;
+    }
+    const raw = this.toDevice(abs);
+    const rounded = (0, import_setpoint.roundToStep)(raw, limits);
+    return want * (rounded === raw ? abs : this.fromDevice(rounded)) || 0;
   }
   /**
    * Writes a setpoint state in device units.
@@ -325,7 +375,9 @@ class GenericDriver {
   }
   /** @inheritdoc */
   apply(targetW, fixed, switchThresholdW = 0) {
-    let w = Math.round(targetW);
+    const asked = Math.round(targetW);
+    let w = this.fit(asked, fixed);
+    const belowMin = asked !== 0 && w === 0;
     const want = Math.sign(w);
     if (want !== 0 && this.dir !== 0 && want !== this.dir) {
       if (Math.abs(w) < switchThresholdW && !fixed) {
@@ -344,7 +396,7 @@ class GenericDriver {
     if (r.appliedW !== 0) {
       this.dir = Math.sign(r.appliedW);
     }
-    return r;
+    return belowMin ? { ...r, belowMin } : r;
   }
   /**
    * Writes the power to the setpoint state(s).

@@ -19,7 +19,9 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var setpoint_exports = {};
 __export(setpoint_exports, {
   fromDevice: () => fromDevice,
+  roundToStep: () => roundToStep,
   setpointFromDevice: () => setpointFromDevice,
+  setpointLimits: () => setpointLimits,
   setpointToDevice: () => setpointToDevice,
   toDevice: () => toDevice
 });
@@ -50,10 +52,30 @@ function toDevice(cfg, w) {
 function fromDevice(cfg, v) {
   return setpointFromDevice(v, cfg.setpointUnit, cfg.setpointRefW, cfg.setpointScale);
 }
+function setpointLimits(common) {
+  const positive = (v) => typeof v === "number" && Number.isFinite(v) && v > 0 ? v : void 0;
+  const max = positive(common == null ? void 0 : common.max);
+  const min = positive(common == null ? void 0 : common.min);
+  const step = positive(common == null ? void 0 : common.step);
+  if (min !== void 0 && max !== void 0 && min >= max) {
+    return step ? { step } : void 0;
+  }
+  return max || min || step ? { min, max, step } : void 0;
+}
+function roundToStep(v, limits) {
+  if (!(limits == null ? void 0 : limits.step)) {
+    return v;
+  }
+  const inv = 1 / limits.step;
+  const r = Math.round(v * inv) / inv;
+  return limits.max && Math.abs(r) > limits.max ? Math.sign(r) * Math.floor(limits.max * inv) / inv : r;
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   fromDevice,
+  roundToStep,
   setpointFromDevice,
+  setpointLimits,
   setpointToDevice,
   toDevice
 });

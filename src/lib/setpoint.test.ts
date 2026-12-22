@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { fromDevice, setpointFromDevice, setpointToDevice, toDevice } from './setpoint';
+import { fromDevice, roundToStep, setpointFromDevice, setpointLimits, setpointToDevice, toDevice } from './setpoint';
 
 describe('setpoint', () => {
     it('converts watts, percent of the reference power and raw register values both ways', () => {
@@ -18,5 +18,27 @@ describe('setpoint', () => {
         expect(toDevice(cfg, 2500)).to.equal(2500);
         expect(fromDevice(cfg, toDevice(cfg, 2500))).to.equal(2500);
         expect(toDevice({}, -300)).to.equal(-300);
+    });
+});
+
+describe('limits of a setpoint state', () => {
+    it('reads smallest value, maximum and step (EcoFlow)', () => {
+        expect(setpointLimits({ min: 200, max: 2900, step: 100 })).to.deep.equal({ min: 200, max: 2900, step: 100 });
+    });
+
+    it('takes a range around 0 as maximum only and ignores nonsense', () => {
+        expect(setpointLimits({ min: -2400, max: 2400 })?.min).to.equal(undefined);
+        expect(setpointLimits({ min: 0 })).to.equal(undefined);
+        expect(setpointLimits({ min: 300, max: 200 })).to.equal(undefined);
+        expect(setpointLimits({ min: '200', step: NaN })).to.equal(undefined);
+        expect(setpointLimits(null)).to.equal(undefined);
+    });
+
+    it('rounds to the step, never above the maximum', () => {
+        const l = { min: 200, max: 2950, step: 100 };
+        expect(roundToStep(437, l)).to.equal(400);
+        expect(roundToStep(2950, l)).to.equal(2900);
+        expect(roundToStep(33.34, { step: 0.1 })).to.equal(33.3);
+        expect(roundToStep(437, undefined)).to.equal(437);
     });
 });

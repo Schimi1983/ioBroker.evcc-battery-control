@@ -90,6 +90,8 @@ export interface ApplyResult {
     blocked: boolean;
     /** Power actually commanded [W] (+ charge / − discharge). */
     appliedW: number;
+    /** True if the device stays at 0 W because the power is below the smallest one it accepts. */
+    belowMin?: boolean;
 }
 
 /** One battery pack of a device (display only). */
