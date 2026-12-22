@@ -126,7 +126,7 @@
     "text_presetZendure": "请为此设备关闭 zendure-solarflow 适配器的自动化功能——否则会有两个控制同时作用于同一电池。",
     "text_presetVictron": "需要在 GX 上设置 ESS 模式 3（外部控制），并在 victron-gx 适配器中开启“Modbus 控制”。仅适用于单相系统（设定值 L1）。",
     "text_presetFronius": "在 GEN24 上启用 Modbus 储能控制，使用 modbus 适配器的 Fronius GEN24 模板，并将 StorCtl_Mod 设置一次为 3。evcc 不得同时控制此电池。寄存器按名称识别（例如 _InWRte）——若已重命名，请使用自定义数据点。",
-    "text_presetMarstek": "同一时间只应有一个程序通过 Modbus 访问 Marstek。在 modbus 适配器中添加寄存器 42000、42010、42020 和 42021（可写）以及电量：第 3 代（Venus E 3.0）为 34002，较早型号以及 Venus A 和 D 为 32104；可选功率（30006 或 32202）。寄存器按地址查找。调节运行期间由适配器接管电池；关闭调节后电池恢复自身控制。evcc 不能同时控制该电池。",
+    "text_presetMarstek": "同一时间只应有一个程序通过 Modbus 访问 Marstek。在 modbus 适配器的 Holding 寄存器选项卡中点击“从模板库加载”，选择“Marstek”和您的型号，并在常规设置中将“合并的最大地址间隔”设为 0。每个电池使用一个单独的 modbus 实例。调节运行期间由适配器接管电池；关闭调节后电池恢复自身控制。evcc 不能同时控制该电池。",
     "label_advanced": "高级",
     "help_advanced": "设定值单位和定期重写——仅部分设备需要",
     "tab_batteries": "电池",
