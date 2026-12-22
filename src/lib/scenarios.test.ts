@@ -487,6 +487,14 @@ const COMBOS: Record<string, Builder> = {
         s.devices.push(g);
         return [g.driver(s.io)];
     },
+    'smallest charge power and steps (EcoFlow-like)': s => {
+        const g = new SimGeneric(s.cache, 'e', 50, {
+            setpointMode: 'split',
+            limits: { 'e.charge': { min: 200, max: 2900, step: 100 } },
+        });
+        s.devices.push(g);
+        return [g.driver(s.io)];
+    },
     'relay device with safe switch (zendure-solarflow-like)': s => {
         const g = new SimGeneric(s.cache, 'r', 50, { setpointInvert: true, safeSwitch: true }, true, 3000);
         s.devices.push(g);
@@ -982,5 +990,56 @@ describe('Scenarios (optimizer automatic, "reduce grid peaks")', () => {
         site.run(clock, 30);
         expect(battery(), 'hold').to.be.closeTo(0, 30);
         expect(site.violations()).to.deep.equal([]);
+    });
+});
+
+describe('Smallest charge power (EcoFlow-like)', () => {
+    let clock: sinon.SinonFakeTimers;
+    beforeEach(() => (clock = sinon.useFakeTimers({ now: 10_000_000, toFake: ['Date'] })));
+    afterEach(() => clock.restore());
+
+    /**
+     * @param surplusW solar surplus [W]
+     * @returns number of charge starts and of changes within an hour and the power at the end
+     */
+    function hour(surplusW: number): { starts: number; endW: number; changes: number } {
+        const site = new Site();
+        const g = new SimGeneric(site.cache, 'e', 50, {
+            setpointMode: 'split',
+            limits: { 'e.charge': { min: 200, max: 2900, step: 100 } },
+        });
+        site.devices.push(g);
+        site.start([g.driver(site.io)], false);
+        site.run(clock, 60);
+        let starts = 0;
+        let changes = 0;
+        let before = 0;
+        for (let s = 0; s < 3600; s += 2) {
+            site.loadW = -surplusW + (Math.floor(s / 10) % 2 ? 10 : -10);
+            site.run(clock, 2);
+            const now = site.cache.num('e.charge', 0);
+            starts += before === 0 && now > 0 ? 1 : 0;
+            changes += now === before ? 0 : 1;
+            before = now;
+        }
+        return { starts, endW: before, changes };
+    }
+
+    it('does not charge with a surplus below it and does not start and stop all the time', () => {
+        for (const surplus of [80, 120, 150, 170]) {
+            const r = hour(surplus);
+            expect(r.endW, `${surplus} W`).to.equal(0);
+            expect(r.starts, `${surplus} W`).to.be.at.most(1);
+        }
+    });
+
+    it('charges steadily with a surplus above it', () => {
+        for (const surplus of [230, 260, 450]) {
+            const r = hour(surplus);
+            expect(r.endW, `${surplus} W`).to.be.at.least(200);
+            expect(r.starts, `${surplus} W`).to.be.at.most(2);
+            // Every change is a write to the device: no swinging between two steps.
+            expect(r.changes, `${surplus} W`).to.be.at.most(20);
+        }
     });
 });

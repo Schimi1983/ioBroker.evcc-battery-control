@@ -1,7 +1,7 @@
 import { parseCapacityWh } from '../capacity';
 import { type GenericDeviceConfig, measuredPowerIds, measuredPowerW, normPriority } from '../config';
 import type { ControlParams } from '../params';
-import { fromDevice, toDevice } from '../setpoint';
+import { fromDevice, roundToStep, type SetpointLimits, toDevice } from '../setpoint';
 import type { ControlIo } from '../stateCache';
 import type { ApplyResult, DeviceStatus } from '../types';
 import type { BatteryDriver, FailsafeCommand } from './driver';
@@ -67,8 +67,10 @@ export class GenericDriver implements BatteryDriver {
     ) {
         this.name = cfg.name;
         this.priority = normPriority(cfg.priority);
-        this.hwChargeW = Math.max(0, cfg.maxChargeW || 0);
-        this.hwDischargeW = Math.max(0, cfg.maxDischargeW || 0);
+        const max = (w: number, want: number): number =>
+            Math.max(0, Math.min(w || 0, this.limitW(this.limits(want)?.max, Infinity)));
+        this.hwChargeW = max(cfg.maxChargeW, 1);
+        this.hwDischargeW = max(cfg.maxDischargeW, -1);
         this.capacityWh = parseCapacityWh(cfg.capacity, cfg.capacityUnit);
     }
 
@@ -87,6 +89,54 @@ export class GenericDriver implements BatteryDriver {
      */
     private fromDevice(v: number): number {
         return fromDevice(this.cfg, v);
+    }
+
+    /**
+     * @param want direction (1 charge, −1 discharge)
+     * @returns the limits of the setpoint state used for this direction
+     */
+    private limits(want: number): SetpointLimits | undefined {
+        const id = this.signed ? this.cfg.setpointId : want > 0 ? this.cfg.chargeId : this.cfg.dischargeId;
+        return this.cfg.limits?.[id];
+    }
+
+    /**
+     * @param v limit in the unit of the setpoint state
+     * @param missing value if there is no limit
+     * @returns limit as power [W]
+     */
+    private limitW(v: number | undefined, missing: number): number {
+        return v === undefined ? missing : this.fromDevice(v);
+    }
+
+    /** @inheritdoc */
+    public get runningStepW(): number {
+        return this.appliedW === 0 ? 0 : this.limitW(this.limits(this.appliedW)?.step, 0);
+    }
+
+    /**
+     * Fits a power to what the setpoint state accepts (smallest value, step). Below the smallest power the device
+     * gets 0 W. While it runs, the smallest power is kept down to half of it, so a short dip does not stop it.
+     *
+     * @param w power [W] (+ charge / − discharge)
+     * @param fixed fixed target: the nearer one of 0 W and the smallest power
+     * @returns power the device can take [W]
+     */
+    private fit(w: number, fixed: boolean): number {
+        const want = Math.sign(w);
+        const limits = this.limits(want);
+        if (!limits || w === 0) {
+            return w;
+        }
+        let abs = Math.abs(w);
+        const minW = this.limitW(limits.min, 0);
+        if (abs < minW) {
+            const running = this.appliedW * want > 0;
+            abs = (fixed || running) && abs * 2 >= minW ? minW : 0;
+        }
+        const raw = this.toDevice(abs);
+        const rounded = roundToStep(raw, limits);
+        return want * (rounded === raw ? abs : this.fromDevice(rounded)) || 0;
     }
 
     /**
@@ -360,7 +410,9 @@ export class GenericDriver implements BatteryDriver {
 
     /** @inheritdoc */
     public apply(targetW: number, fixed: boolean, switchThresholdW = 0): ApplyResult {
-        let w = Math.round(targetW);
+        const asked = Math.round(targetW);
+        let w = this.fit(asked, fixed);
+        const belowMin = asked !== 0 && w === 0;
         const want = Math.sign(w);
         if (want !== 0 && this.dir !== 0 && want !== this.dir) {
             // Same hysteresis as for Zendure: small powers in the other direction are not worth a switch (relay,
@@ -382,7 +434,7 @@ export class GenericDriver implements BatteryDriver {
         if (r.appliedW !== 0) {
             this.dir = Math.sign(r.appliedW);
         }
-        return r;
+        return belowMin ? { ...r, belowMin } : r;
     }
 
     /**

@@ -10,6 +10,8 @@ export interface PiLimits {
     floorChargeW: number;
     /** Forced discharge power, absolute (grid discharging), 0 = none. */
     floorDischargeW: number;
+    /** Deadband needed by the power steps of a running device [W], used if larger than the tuned one. */
+    minDeadbandW?: number;
 }
 
 /** Result of one control step. */
@@ -77,7 +79,8 @@ export class PiController {
      * @returns the output and debug values
      */
     public step(gridW: number, dtS: number, limits: PiLimits, hold: boolean): PiResult {
-        const { kp, ki, deadbandW } = this.params;
+        const { kp, ki } = this.params;
+        const deadbandW = Math.max(this.params.deadbandW, limits.minDeadbandW ?? 0);
         const chargeBlocked = limits.maxChargeW <= 0;
         const dischargeBlocked = limits.maxDischargeW <= 0;
 

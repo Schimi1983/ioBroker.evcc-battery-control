@@ -98,6 +98,9 @@ export interface BatteryDriver {
 
     /** Smallest power other than 0 the device is sent, the larger of both directions [W]; missing = no minimum. */
     readonly minPowerW?: number;
+
+    /** Step of the power the device is running at [W], 0 or missing = it follows every watt (or stands at 0 W). */
+    readonly runningStepW?: number;
 }
 
 /**

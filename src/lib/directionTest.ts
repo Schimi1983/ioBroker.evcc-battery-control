@@ -3,7 +3,7 @@
  * with the measured power whether the battery went the expected way. It catches the most common setup error,
  * a wrong sign (setpoint or measured power inverted), before the control runs with it.
  */
-import { toDevice } from './setpoint';
+import { fromDevice, roundToStep, type SetpointLimits, toDevice } from './setpoint';
 
 // Kept here for callers and tests that import it from the direction test.
 export { setpointToDevice } from './setpoint';
@@ -34,6 +34,8 @@ export interface DirectionTestConfig {
     enableId?: string;
     enableOn?: number;
     enableOff?: number;
+    /** Limits per setpoint state id, see setpointLimits. */
+    limits?: Record<string, SetpointLimits>;
 }
 
 /**
@@ -79,10 +81,25 @@ export type TestVerdict = 'ok' | 'reversed' | 'none';
 /**
  * @param cfg battery settings
  * @param direction charge or discharge
+ * @returns power for the test [W]: TEST_POWER_W, or the smallest power the battery accepts if that is more
+ */
+export function testPowerW(cfg: DirectionTestConfig, direction: TestDirection): number {
+    const id = cfg.setpointMode === 'signed' ? cfg.setpointId : direction === 'charge' ? cfg.chargeId : cfg.dischargeId;
+    const limits = cfg.limits?.[id];
+    const min = limits?.min ? fromDevice(cfg, limits.min) : 0;
+    const raw = toDevice(cfg, Math.max(TEST_POWER_W, min));
+    const rounded = roundToStep(raw, limits);
+    return rounded === raw || rounded === 0 ? Math.max(TEST_POWER_W, min) : fromDevice(cfg, rounded);
+}
+
+/**
+ * @param cfg battery settings
+ * @param direction charge or discharge
  * @returns the writes that start the test, in order (the unused direction goes to 0 first)
  */
 export function testWrites(cfg: DirectionTestConfig, direction: TestDirection): [string, number][] {
-    const w = direction === 'charge' ? TEST_POWER_W : -TEST_POWER_W;
+    const power = testPowerW(cfg, direction);
+    const w = direction === 'charge' ? power : -power;
     // Devices with a mode (e.g. Marstek) take a power only after the control was handed over and the mode is set.
     const before = [
         ...opt(cfg.enableId, cfg.enableOn),
@@ -91,7 +108,7 @@ export function testWrites(cfg: DirectionTestConfig, direction: TestDirection): 
     if (cfg.setpointMode === 'signed') {
         return [...before, [cfg.setpointId, toDevice(cfg, cfg.setpointInvert ? -w : w)]];
     }
-    const p = toDevice(cfg, TEST_POWER_W);
+    const p = toDevice(cfg, power);
     return direction === 'charge'
         ? [[cfg.dischargeId, 0], ...before, [cfg.chargeId, p]]
         : [[cfg.chargeId, 0], ...before, [cfg.dischargeId, p]];

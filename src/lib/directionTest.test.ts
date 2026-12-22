@@ -104,6 +104,12 @@ describe('directionTest', () => {
         expect(setpointToDevice(100, 'percent', 0, 0)).to.equal(100);
     });
 
+    it('uses the smallest power of the battery if 100 W are too little', () => {
+        const cfg = { ...split, limits: { [split.chargeId]: { min: 200, max: 2900, step: 100 } } };
+        expect(testWrites(cfg, 'charge').at(-1)).to.deep.equal([split.chargeId, 200]);
+        expect(testWrites({ ...cfg, limits: {} }, 'charge').at(-1)).to.deep.equal(testWrites(split, 'charge').at(-1));
+    });
+
     it('is blocked only while the control writes or is about to', () => {
         expect(controlBlocksTest('running', true)).to.equal(true);
         expect(controlBlocksTest('running', false)).to.equal(false);

@@ -42,8 +42,8 @@ import {
     missingSetpoint,
     stopWrites,
     TEST_DURATION_MS,
-    TEST_POWER_W,
     type TestDirection,
+    testPowerW,
     testWrites,
 } from './lib/directionTest';
 import {
@@ -71,6 +71,7 @@ import {
 } from './lib/drivers/zendureControls';
 import { DEFAULT_STEPS, iotTopics, type PowerSteps, reportStateId, ZendureIotDriver } from './lib/drivers/zendureIot';
 import { type ControlParams, DEFAULT_PARAMS, SWITCH_THRESHOLD_MAX_W, SWITCH_THRESHOLD_MIN_W } from './lib/params';
+import { type SetpointLimits, setpointLimits } from './lib/setpoint';
 import { asStateType, type ControlIo, type ControlLog, mqttPublishTarget, StateCache } from './lib/stateCache';
 
 /** Object name, plain or translated. */
@@ -1401,7 +1402,13 @@ class BatteryControl extends utils.Adapter {
             if (r.error) {
                 presetProblems.push(`${d.name}: ${r.error}`);
             } else {
-                generic.push(r.config);
+                const limits = asPreset(d.preset) ? {} : await this.readLimits(d);
+                for (const [id, l] of Object.entries(limits)) {
+                    this.log.info(
+                        `${d.name}: ${id} accepts ${l.min ? `at least ${l.min}` : 'any small value'}, ${l.max ? `at most ${l.max}` : 'no maximum'}${l.step ? `, in steps of ${l.step}` : ''} - the control keeps to it.`,
+                    );
+                }
+                generic.push({ ...r.config, limits });
             }
         }
         const observedCfg: ObservedConfig[] = [];
@@ -2696,6 +2703,30 @@ class BatteryControl extends utils.Adapter {
     }
 
     /**
+     * Reads what the setpoint data points chosen by the user accept (min, max, step of their objects). Only with
+     * one state per direction: the range of a signed state differs per direction, and some adapters state a wrong one
+     * there (e.g. min 0 although negative values are allowed).
+     *
+     * @param d battery with own data points
+     * @returns limits per state id, only for states that have some
+     */
+    private async readLimits(
+        d: Pick<GenericDeviceConfig, 'setpointMode' | 'chargeId' | 'dischargeId'>,
+    ): Promise<Record<string, SetpointLimits>> {
+        const out: Record<string, SetpointLimits> = {};
+        if (d.setpointMode !== 'split') {
+            return out;
+        }
+        for (const id of [d.chargeId, d.dischargeId].filter(id => !!id)) {
+            const limits = setpointLimits((await this.getForeignObjectAsync(id))?.common as ioBroker.StateCommon);
+            if (limits) {
+                out[id] = limits;
+            }
+        }
+        return out;
+    }
+
+    /**
      * @param socId state of charge of a battery that regulates itself
      * @returns factor for a SunSpec register of the modbus adapter (e.g. "…_ChaState" with "…_ChaState_SF" = -2), else 1
      */
@@ -2785,6 +2816,8 @@ class BatteryControl extends utils.Adapter {
                 return { result: 'result_testError', args: [r.error] };
             }
             Object.assign(cfg, r.config);
+        } else {
+            cfg.limits = await this.readLimits(cfg);
         }
         if (this.testRunning) {
             return { result: 'result_testBusy', args: [] };
@@ -2808,7 +2841,9 @@ class BatteryControl extends utils.Adapter {
         const samples: number[] = [];
         try {
             const before = await readPower();
-            this.log.info(`Direction test (${direction}) started: ${TEST_POWER_W} W for ${TEST_DURATION_MS / 1000} s.`);
+            this.log.info(
+                `Direction test (${direction}) started: ${testPowerW(cfg, direction)} W for ${TEST_DURATION_MS / 1000} s.`,
+            );
             for (const [id, val] of testWrites(cfg, direction)) {
                 await this.setForeignStateAsync(id, val, false);
             }

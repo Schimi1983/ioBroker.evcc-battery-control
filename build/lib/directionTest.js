@@ -26,6 +26,7 @@ __export(directionTest_exports, {
   missingSetpoint: () => missingSetpoint,
   setpointToDevice: () => import_setpoint2.setpointToDevice,
   stopWrites: () => stopWrites,
+  testPowerW: () => testPowerW,
   testWrites: () => testWrites
 });
 module.exports = __toCommonJS(directionTest_exports);
@@ -40,8 +41,18 @@ const TEST_REACTION_W = 30;
 function controlBlocksTest(phase, enabled) {
   return phase !== "idle" && enabled;
 }
+function testPowerW(cfg, direction) {
+  var _a;
+  const id = cfg.setpointMode === "signed" ? cfg.setpointId : direction === "charge" ? cfg.chargeId : cfg.dischargeId;
+  const limits = (_a = cfg.limits) == null ? void 0 : _a[id];
+  const min = (limits == null ? void 0 : limits.min) ? (0, import_setpoint.fromDevice)(cfg, limits.min) : 0;
+  const raw = (0, import_setpoint.toDevice)(cfg, Math.max(TEST_POWER_W, min));
+  const rounded = (0, import_setpoint.roundToStep)(raw, limits);
+  return rounded === raw || rounded === 0 ? Math.max(TEST_POWER_W, min) : (0, import_setpoint.fromDevice)(cfg, rounded);
+}
 function testWrites(cfg, direction) {
-  const w = direction === "charge" ? TEST_POWER_W : -TEST_POWER_W;
+  const power = testPowerW(cfg, direction);
+  const w = direction === "charge" ? power : -power;
   const before = [
     ...opt(cfg.enableId, cfg.enableOn),
     ...opt(cfg.modeId, direction === "charge" ? cfg.modeCharge : cfg.modeDischarge)
@@ -49,7 +60,7 @@ function testWrites(cfg, direction) {
   if (cfg.setpointMode === "signed") {
     return [...before, [cfg.setpointId, (0, import_setpoint.toDevice)(cfg, cfg.setpointInvert ? -w : w)]];
   }
-  const p = (0, import_setpoint.toDevice)(cfg, TEST_POWER_W);
+  const p = (0, import_setpoint.toDevice)(cfg, power);
   return direction === "charge" ? [[cfg.dischargeId, 0], ...before, [cfg.chargeId, p]] : [[cfg.chargeId, 0], ...before, [cfg.dischargeId, p]];
 }
 function stopWrites(cfg) {
@@ -88,6 +99,7 @@ function judgeTest(direction, before, samples, powerInvert) {
   missingSetpoint,
   setpointToDevice,
   stopWrites,
+  testPowerW,
   testWrites
 });
 //# sourceMappingURL=directionTest.js.map

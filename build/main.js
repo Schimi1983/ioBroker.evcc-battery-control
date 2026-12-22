@@ -38,6 +38,7 @@ var import_zendureMqtt = require("./lib/drivers/zendureMqtt");
 var import_zendureControls = require("./lib/drivers/zendureControls");
 var import_zendureIot = require("./lib/drivers/zendureIot");
 var import_params = require("./lib/params");
+var import_setpoint = require("./lib/setpoint");
 var import_stateCache = require("./lib/stateCache");
 const CONTROL_STATES = [
   {
@@ -1313,7 +1314,13 @@ class BatteryControl extends utils.Adapter {
       if (r.error) {
         presetProblems.push(`${d.name}: ${r.error}`);
       } else {
-        generic.push(r.config);
+        const limits = (0, import_presets.asPreset)(d.preset) ? {} : await this.readLimits(d);
+        for (const [id, l] of Object.entries(limits)) {
+          this.log.info(
+            `${d.name}: ${id} accepts ${l.min ? `at least ${l.min}` : "any small value"}, ${l.max ? `at most ${l.max}` : "no maximum"}${l.step ? `, in steps of ${l.step}` : ""} - the control keeps to it.`
+          );
+        }
+        generic.push({ ...r.config, limits });
       }
     }
     const observedCfg = [];
@@ -2507,6 +2514,28 @@ class BatteryControl extends utils.Adapter {
     return await this.getForeignObjectAsync(conn) ? conn : "";
   }
   /**
+   * Reads what the setpoint data points chosen by the user accept (min, max, step of their objects). Only with
+   * one state per direction: the range of a signed state differs per direction, and some adapters state a wrong one
+   * there (e.g. min 0 although negative values are allowed).
+   *
+   * @param d battery with own data points
+   * @returns limits per state id, only for states that have some
+   */
+  async readLimits(d) {
+    var _a;
+    const out = {};
+    if (d.setpointMode !== "split") {
+      return out;
+    }
+    for (const id of [d.chargeId, d.dischargeId].filter((id2) => !!id2)) {
+      const limits = (0, import_setpoint.setpointLimits)((_a = await this.getForeignObjectAsync(id)) == null ? void 0 : _a.common);
+      if (limits) {
+        out[id] = limits;
+      }
+    }
+    return out;
+  }
+  /**
    * @param socId state of charge of a battery that regulates itself
    * @returns factor for a SunSpec register of the modbus adapter (e.g. "…_ChaState" with "…_ChaState_SF" = -2), else 1
    */
@@ -2585,6 +2614,8 @@ class BatteryControl extends utils.Adapter {
         return { result: "result_testError", args: [r.error] };
       }
       Object.assign(cfg, r.config);
+    } else {
+      cfg.limits = await this.readLimits(cfg);
     }
     if (this.testRunning) {
       return { result: "result_testBusy", args: [] };
@@ -2610,7 +2641,9 @@ class BatteryControl extends utils.Adapter {
     const samples = [];
     try {
       const before = await readPower();
-      this.log.info(`Direction test (${direction}) started: ${import_directionTest.TEST_POWER_W} W for ${import_directionTest.TEST_DURATION_MS / 1e3} s.`);
+      this.log.info(
+        `Direction test (${direction}) started: ${(0, import_directionTest.testPowerW)(cfg, direction)} W for ${import_directionTest.TEST_DURATION_MS / 1e3} s.`
+      );
       for (const [id, val] of (0, import_directionTest.testWrites)(cfg, direction)) {
         await this.setForeignStateAsync(id, val, false);
       }

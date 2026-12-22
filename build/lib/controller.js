@@ -34,6 +34,7 @@ const AUTO_DEADBAND_MAX_W = 50;
 const AUTO_INTERVAL_MIN_MS = 1e3;
 const AUTO_INTERVAL_MAX_MS = 5e3;
 const CAPPED_FLOOR_BAND_W = 50;
+const STEP_DEADBAND = 0.6;
 const DEVICE_STATES = [
   "status",
   "soc",
@@ -101,6 +102,8 @@ class BatteryController {
   cappedFloorW = 0;
   /** True if a fixed target (grid charging/discharging) was set in the last cycle. */
   fixedBefore = false;
+  /** A device stands at 0 W because its share was below its smallest power in the last cycle. */
+  waitingForMin = false;
   /** Transition after a fixed target: hold until holdUntil [ms] or until the meter shows the step. */
   holdUntil = 0;
   holdGridW = 0;
@@ -413,11 +416,24 @@ class BatteryController {
           maxChargeW: maxCharge,
           maxDischargeW: maxDischarge,
           floorChargeW: floorCharge,
-          floorDischargeW: floorDischarge
+          floorDischargeW: floorDischarge,
+          minDeadbandW: STEP_DEADBAND * Math.max(0, ...this.drivers.map((d) => {
+            var _a;
+            return (_a = d.runningStepW) != null ? _a : 0;
+          }))
         },
         hold
       );
-      const applied = this.applyAll(r.outW, r.fixed && !capped, status);
+      let outW = r.outW;
+      if (this.waitingForMin && !r.fixed && !hold) {
+        const sign = Math.sign(outW);
+        const there = Math.max(0, sign * (this.lastAppliedW - gridCtl));
+        if (Math.abs(outW) > there) {
+          outW = sign * there;
+          this.pi.preload(outW);
+        }
+      }
+      const applied = this.applyAll(outW, r.fixed && !capped, status);
       this.debug(
         "pi",
         () => `PI: grid=${grid}W | err=${r.error.toFixed(1)} | P=${r.pShare.toFixed(1)} | I=${r.iShare.toFixed(1)} | raw=${r.raw.toFixed(1)}${hold ? " | dead time" : ""} | limit C/D=${Math.round(maxCharge)}/${Math.round(maxDischarge)}W | set=${Math.round(applied.sum)}W | ${this.drivers.map((d) => d.debugText()).join(" | ")}`
@@ -428,6 +444,7 @@ class BatteryController {
       if (applied.blocked) {
         this.pi.preload(applied.sum);
       }
+      this.waitingForMin = applied.belowMin && !r.fixed;
       this.publishStatus(target.source, target.mode, info, applied.sum, maxCharge, maxDischarge);
       this.lastControlMs = now;
     } catch (e) {
@@ -541,7 +558,7 @@ class BatteryController {
    * @param totalW total power (+ charge / − discharge)
    * @param fixed true for fixed targets (no hysteresis/write threshold)
    * @param status device status
-   * @returns sum of the applied power and whether a device was blocked by the switch lock
+   * @returns sum of the applied power and whether a device was held back
    */
   applyAll(totalW, fixed, status) {
     var _a, _b;
@@ -554,6 +571,7 @@ class BatteryController {
     const wanted = direction > 0 ? "charge" : "discharge";
     let sum = 0;
     let blocked = false;
+    let belowMin = false;
     let missing = 0;
     const needsSwitch = (i) => {
       var _a2;
@@ -579,6 +597,7 @@ class BatteryController {
       if (r.blocked && w !== 0) {
         blocked = true;
       }
+      belowMin || (belowMin = r.belowMin === true);
       this.publish(this.idsOf(d.name).power, Math.round(r.appliedW));
       return r.appliedW;
     };
@@ -601,7 +620,7 @@ class BatteryController {
     if (this.drivers.length > 1) {
       this.debug("distribution", () => `Distribution ${Math.round(totalW)}W -> ${targets.join(" / ")}W`);
     }
-    return { sum, blocked };
+    return { sum, blocked, belowMin };
   }
   /**
    * Reports device failures/returns and writes the device states and the sums for evcc.
