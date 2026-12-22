@@ -19,11 +19,13 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var config_exports = {};
 __export(config_exports, {
   asBatteryType: () => asBatteryType,
+  disabledBatteryNames: () => disabledBatteryNames,
   measuredPowerIds: () => measuredPowerIds,
   measuredPowerW: () => measuredPowerW,
   migrateBatteries: () => migrateBatteries,
   normPriority: () => normPriority,
-  splitBatteries: () => splitBatteries
+  splitBatteries: () => splitBatteries,
+  unusedDevices: () => unusedDevices
 });
 module.exports = __toCommonJS(config_exports);
 var import_observed = require("./observed");
@@ -155,6 +157,14 @@ function splitBatteries(list) {
   }
   return { zendure, generic, observed };
 }
+function disabledBatteryNames(list) {
+  const all = splitBatteries(list);
+  return [...all.zendure, ...all.generic, ...all.observed].filter((b) => !b.enabled).map((b) => b.name);
+}
+function unusedDevices(existing, keep) {
+  const k = new Set(keep);
+  return [...existing].filter((n) => !k.has(n));
+}
 function measuredPowerIds(c) {
   if (c.powerMode === "split") {
     return c.powerChargeId && c.powerDischargeId ? [c.powerChargeId, c.powerDischargeId] : [];
@@ -175,10 +185,12 @@ function measuredPowerW(c, read) {
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   asBatteryType,
+  disabledBatteryNames,
   measuredPowerIds,
   measuredPowerW,
   migrateBatteries,
   normPriority,
-  splitBatteries
+  splitBatteries,
+  unusedDevices
 });
 //# sourceMappingURL=config.js.map

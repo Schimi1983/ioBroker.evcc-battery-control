@@ -19,18 +19,36 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var presets_exports = {};
 __export(presets_exports, {
   PRESETS: () => PRESETS,
+  PRESET_DEFINITIONS: () => PRESET_DEFINITIONS,
   asPreset: () => asPreset,
   hasModbusFormula: () => hasModbusFormula,
   modbusAddresses: () => modbusAddresses,
   modbusFormulaRegisters: () => modbusFormulaRegisters,
   presetChoices: () => presetChoices,
+  presetDefinition: () => presetDefinition,
   presetExtraPatterns: () => presetExtraPatterns,
+  presetNeedsAddresses: () => presetNeedsAddresses,
   presetPattern: () => presetPattern,
   resolvePreset: () => resolvePreset,
   sunSpecScale: () => sunSpecScale
 });
 module.exports = __toCommonJS(presets_exports);
-const PRESETS = ["zendure-solarflow", "victron-gx", "fronius-modbus", "marstek-modbus"];
+const DEFAULT_SETTINGS = {
+  setpointId: "",
+  setpointInvert: false,
+  chargeId: "",
+  dischargeId: "",
+  powerId: "",
+  powerInvert: false,
+  setpointUnit: "W",
+  setpointRefW: 0,
+  rewriteSec: 0,
+  safeSwitch: false
+};
+function definePreset(def) {
+  return def;
+}
+const MODBUS_ID = /^modbus\.\d+\./;
 const SUFFIX = {
   zendure: ".control.setDeviceAutomationInOutLimit",
   victron: ".Hub4.L1.AcPowerSetpoint",
@@ -51,6 +69,175 @@ const MARSTEK = {
   powerGen2: 32202,
   batteryPowerGen2: 32102
 };
+function instanceOf(id) {
+  return id.split(".").slice(0, 2).join(".");
+}
+const PRESET_DEFINITIONS = [
+  definePreset({
+    id: "zendure-solarflow",
+    name: "Zendure",
+    adapter: "zendure-solarflow",
+    i18n: "Zendure",
+    pattern: `zendure-solarflow.*${SUFFIX.zendure}`,
+    devices: { suffix: SUFFIX.zendure },
+    resolve: (ctx) => {
+      const setpointId = ctx.need(ctx.device + SUFFIX.zendure);
+      ctx.warn(
+        "zendure-solarflow: switch the adapter automation off for this device, otherwise two controls work on it."
+      );
+      return {
+        socId: `${ctx.device}.electricLevel`,
+        setpointMode: "signed",
+        setpointId,
+        setpointInvert: true,
+        // packPower = outputPackPower (into the pack) - packInputPower (out of the pack): + charge.
+        powerId: ctx.optional(`${ctx.device}.packPower`),
+        // The other adapter switches the relay (acMode) by the sign of the setpoint; only a direction
+        // change via 0 W after ramping down protects it.
+        safeSwitch: true
+      };
+    }
+  }),
+  definePreset({
+    id: "victron-gx",
+    name: "Victron GX",
+    adapter: "victron-gx",
+    i18n: "Victron",
+    pattern: `victron-gx.*.devices.vebus.*${SUFFIX.victron}`,
+    devices: { suffix: SUFFIX.victron },
+    // SoC and battery power are in the system folder, not below the vebus device.
+    extraPatterns: (device) => [`${instanceOf(device)}.devices.system.*`],
+    resolve: (ctx) => {
+      var _a;
+      const setpointId = ctx.need(ctx.device + SUFFIX.victron);
+      const systemPrefix = `${ctx.instance}.devices.system.`;
+      const soc = (_a = ctx.find((id) => id.startsWith(systemPrefix) && id.endsWith(".Dc.Battery.Soc"))) != null ? _a : ctx.fail(`${ctx.instance}.devices.system.*.Dc.Battery.Soc not found`);
+      const system = soc.slice(0, -".Dc.Battery.Soc".length);
+      const mode = ctx.known(`${system}.EssMode`);
+      if (mode !== void 0 && Number(mode) !== 3) {
+        ctx.warn(
+          `victron-gx: ${system}.EssMode is ${String(mode)} - the setpoint only works with EssMode = 3 (external control).`
+        );
+      }
+      return {
+        socId: soc,
+        setpointMode: "signed",
+        setpointId,
+        powerId: ctx.optional(`${system}.Dc.Battery.Power`)
+      };
+    }
+  }),
+  definePreset({
+    id: "fronius-modbus",
+    name: "Fronius GEN24",
+    adapter: "modbus",
+    i18n: "Fronius",
+    pattern: `modbus.*.*${SUFFIX.froniusIn}`,
+    // The modbus adapter names a register "<address>_<name>" in its folder (e.g. holdingRegisters); the
+    // folder is the device, the address part differs with the addressing mode, so only the name counts.
+    devices: { modbusRegister: (id) => id.endsWith(SUFFIX.froniusIn) },
+    resolve: (ctx) => {
+      var _a;
+      const r = ctx.registers({ inW: "InWRte", outW: "OutWRte", soc: "ChaState", max: "WChaMax" });
+      const socScale = ctx.sunSpecScale(r.soc, "ChaState_SF");
+      const setpointScale = ctx.sunSpecScale(r.inW, "InOutWRte_SF");
+      const refW = Number((_a = ctx.values[r.max]) == null ? void 0 : _a.val) * ctx.sunSpecScale(r.max, "WChaMax_SF");
+      if (!(refW > 0)) {
+        ctx.fail(`${r.max} has no valid value (maximum charge power)`);
+      }
+      const revert = ctx.register("InOutWRte_RvrtTms");
+      const revertVal = ctx.known(revert);
+      if (revertVal !== void 0 && Number(revertVal) === 0) {
+        ctx.warn(
+          `Fronius: ${revert} is 0 - the inverter keeps the last limits when the adapter stops. Set a timeout (e.g. 60 s) so that it falls back to its own control.`
+        );
+      }
+      const mod = ctx.register("StorCtl_Mod");
+      const modVal = ctx.known(mod);
+      if (modVal !== void 0 && Number(modVal) !== 3) {
+        ctx.warn(
+          `Fronius: ${mod} is ${String(modVal)} - set it to 3 so that the charge and discharge limits are active.`
+        );
+      }
+      return {
+        socId: r.soc,
+        setpointMode: "split",
+        chargeId: r.inW,
+        dischargeId: r.outW,
+        setpointUnit: "percent",
+        setpointRefW: refW,
+        // Shorter than a typical revert timeout; the limits fall back on their own if the adapter stops.
+        rewriteSec: 30,
+        socScale,
+        setpointScale
+      };
+    }
+  }),
+  definePreset({
+    id: "marstek-modbus",
+    name: "Marstek Venus",
+    adapter: "modbus",
+    i18n: "Marstek",
+    // Register names are free and the address may be missing in the id: all modbus states, see modbusAddresses.
+    pattern: "modbus.*",
+    // Register names are free in the modbus adapter, so the address finds the device (force mode 42010).
+    devices: { modbusRegister: (id, addresses) => isAddress(id, MARSTEK.mode, addresses) },
+    needsAddresses: true,
+    resolve: (ctx) => {
+      var _a;
+      if (!MODBUS_ID.test(ctx.device)) {
+        ctx.fail(
+          `"${ctx.device}" is not a folder of a modbus instance - choose the Marstek from the list (e.g. modbus.1.holdingRegisters)`
+        );
+      }
+      const r = ctx.registers({
+        control: MARSTEK.control,
+        mode: MARSTEK.mode,
+        charge: MARSTEK.charge,
+        discharge: MARSTEK.discharge,
+        soc: [MARSTEK.socGen3, MARSTEK.socGen2]
+      });
+      const gen3 = r.soc === ctx.register(MARSTEK.socGen3);
+      const socScale = gen3 && ctx.unscaled(r.soc) ? 0.1 : 1;
+      const socRaw = ctx.known(r.soc);
+      const socVal = Number(socRaw) * socScale;
+      if (socRaw !== void 0 && !(socVal > 0 && socVal <= 100)) {
+        ctx.warn(
+          `Marstek: ${r.soc} shows ${String(socRaw)} - no valid state of charge. Generation 3 (Venus E 3.0) needs register ${MARSTEK.socGen3}, generation 2 register ${MARSTEK.socGen2}.`
+        );
+      }
+      const acPower = ctx.register([MARSTEK.powerGen3, MARSTEK.powerGen2]);
+      const batteryPower = acPower ? void 0 : ctx.register(MARSTEK.batteryPowerGen2);
+      return {
+        socId: r.soc,
+        setpointMode: "split",
+        chargeId: r.charge,
+        dischargeId: r.discharge,
+        powerId: (_a = acPower != null ? acPower : batteryPower) != null ? _a : "",
+        powerInvert: !!acPower,
+        socScale,
+        modeId: r.mode,
+        modeCharge: 1,
+        modeDischarge: 2,
+        modeStop: 0,
+        enableId: r.control,
+        enableOn: MARSTEK.controlOn,
+        enableOff: MARSTEK.controlOff
+      };
+    }
+  })
+];
+const PRESETS = PRESET_DEFINITIONS.map((d) => d.id);
+const BY_ID = new Map(PRESET_DEFINITIONS.map((d) => [d.id, d]));
+function presetDefinition(preset) {
+  return BY_ID.get(preset);
+}
+function asPreset(v) {
+  return typeof v === "string" && BY_ID.has(v) ? v : void 0;
+}
+function presetNeedsAddresses(preset) {
+  return presetDefinition(preset).needsAddresses === true;
+}
 function modbusAddresses(objs) {
   var _a;
   const out = {};
@@ -69,57 +256,53 @@ function isAddress(id, address, addresses) {
   const m = /^0*(\d+)(?!\d)/.exec(id.slice(id.lastIndexOf(".") + 1));
   return !!m && Number(m[1]) === address;
 }
-function registerAt(values, folder, address, addresses) {
+function register(values, folder, ref, addresses = {}) {
+  if (typeof ref !== "string" && typeof ref !== "number") {
+    for (const r of ref) {
+      const id = register(values, folder, r, addresses);
+      if (id) {
+        return id;
+      }
+    }
+    return void 0;
+  }
   const prefix = `${folder}.`;
   return Object.keys(values).find(
-    (id) => id.startsWith(prefix) && !id.slice(prefix.length).includes(".") && isAddress(id, address, addresses)
+    (id) => id.startsWith(prefix) && !id.slice(prefix.length).includes(".") && (typeof ref === "number" ? isAddress(id, ref, addresses) : id.endsWith(`_${ref}`))
   );
 }
 function presetExtraPatterns(preset, device) {
-  const instance = device.split(".").slice(0, 2).join(".");
-  switch (preset) {
-    case "victron-gx":
-      return [`${instance}.devices.system.*`];
-    default:
-      return [];
-  }
+  var _a, _b, _c;
+  return (_c = (_b = (_a = presetDefinition(preset)).extraPatterns) == null ? void 0 : _b.call(_a, device)) != null ? _c : [];
 }
 function presetPattern(preset) {
-  switch (preset) {
-    case "zendure-solarflow":
-      return `zendure-solarflow.*${SUFFIX.zendure}`;
-    case "victron-gx":
-      return `victron-gx.*.devices.vebus.*${SUFFIX.victron}`;
-    case "fronius-modbus":
-      return `modbus.*.*${SUFFIX.froniusIn}`;
-    case "marstek-modbus":
-      return "modbus.*";
+  return presetDefinition(preset).pattern;
+}
+function deviceChoice(def, id, addresses) {
+  const m = def.devices;
+  if ("suffix" in m) {
+    if (!id.endsWith(m.suffix)) {
+      return void 0;
+    }
+    const base2 = id.slice(0, -m.suffix.length);
+    return { label: base2, value: base2 };
   }
+  if (!MODBUS_ID.test(id) || !m.modbusRegister(id, addresses)) {
+    return void 0;
+  }
+  const base = id.slice(0, id.lastIndexOf("."));
+  return { label: `${base} (${def.name})`, value: base };
 }
 function presetChoices(preset, found, addresses = {}) {
+  const def = presetDefinition(preset);
   const out = [];
   for (const id of Object.keys(found).sort()) {
-    if (preset === "zendure-solarflow" && id.endsWith(SUFFIX.zendure)) {
-      const base = id.slice(0, -SUFFIX.zendure.length);
-      out.push({ label: base, value: base });
-    } else if (preset === "victron-gx" && id.endsWith(SUFFIX.victron)) {
-      const base = id.slice(0, -SUFFIX.victron.length);
-      out.push({ label: base, value: base });
-    } else if (preset === "fronius-modbus" && /^modbus\.\d+\./.test(id) && id.endsWith(SUFFIX.froniusIn)) {
-      const base = id.slice(0, id.lastIndexOf("."));
-      out.push({ label: `${base} (Fronius GEN24)`, value: base });
-    } else if (preset === "marstek-modbus" && /^modbus\.\d+\./.test(id) && isAddress(id, MARSTEK.mode, addresses)) {
-      const base = id.slice(0, id.lastIndexOf("."));
-      out.push({ label: `${base} (Marstek Venus)`, value: base });
+    const c = deviceChoice(def, id, addresses);
+    if (c) {
+      out.push(c);
     }
   }
   return out;
-}
-function register(values, folder, name) {
-  const prefix = `${folder}.`;
-  return Object.keys(values).find(
-    (id) => id.startsWith(prefix) && !id.slice(prefix.length).includes(".") && id.endsWith(`_${name}`)
-  );
 }
 function sunSpecScale(values, folder, id, sfName, factors) {
   var _a, _b;
@@ -162,204 +345,78 @@ function hasModbusFormula(id, native, regs) {
     (r.addresses.includes(text(native == null ? void 0 : native.address)) || r.name !== "" && id.endsWith(`_${r.name}`))
   );
 }
-function resolvePreset(preset, device, values, factors = {}, addresses = {}) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
-  const warnings = [];
-  const has = (id) => !!id && id in values;
-  switch (preset) {
-    case "zendure-solarflow": {
-      const setpointId = device + SUFFIX.zendure;
-      if (!has(setpointId)) {
-        return { error: `${setpointId} not found`, warnings };
-      }
-      return {
-        settings: {
-          socId: `${device}.electricLevel`,
-          setpointMode: "signed",
-          setpointId,
-          setpointInvert: true,
-          chargeId: "",
-          dischargeId: "",
-          powerId: has(`${device}.packPower`) ? `${device}.packPower` : "",
-          // packPower = outputPackPower (into the pack) - packInputPower (out of the pack): + charge.
-          powerInvert: false,
-          setpointUnit: "W",
-          setpointRefW: 0,
-          rewriteSec: 0,
-          // The other adapter switches the relay (acMode) by the sign of the setpoint; only a direction
-          // change via 0 W after ramping down protects it.
-          safeSwitch: true
-        },
-        warnings: [
-          "zendure-solarflow: switch the adapter automation off for this device, otherwise two controls work on it."
-        ]
-      };
-    }
-    case "victron-gx": {
-      const setpointId = device + SUFFIX.victron;
-      if (!has(setpointId)) {
-        return { error: `${setpointId} not found`, warnings };
-      }
-      const instance = device.split(".").slice(0, 2).join(".");
-      const soc = Object.keys(values).find(
-        (id) => id.startsWith(`${instance}.devices.system.`) && id.endsWith(".Dc.Battery.Soc")
-      );
-      if (!soc) {
-        return { error: `${instance}.devices.system.*.Dc.Battery.Soc not found`, warnings };
-      }
-      const system = soc.slice(0, -".Dc.Battery.Soc".length);
-      const mode = (_a = values[`${system}.EssMode`]) == null ? void 0 : _a.val;
-      if (mode !== void 0 && mode !== null && Number(mode) !== 3) {
-        warnings.push(
-          `victron-gx: ${system}.EssMode is ${String(mode)} - the setpoint only works with EssMode = 3 (external control).`
-        );
-      }
-      return {
-        settings: {
-          socId: soc,
-          setpointMode: "signed",
-          setpointId,
-          setpointInvert: false,
-          chargeId: "",
-          dischargeId: "",
-          powerId: has(`${system}.Dc.Battery.Power`) ? `${system}.Dc.Battery.Power` : "",
-          powerInvert: false,
-          setpointUnit: "W",
-          setpointRefW: 0,
-          rewriteSec: 0,
-          safeSwitch: false
-        },
-        warnings
-      };
-    }
-    case "fronius-modbus": {
-      const inW = register(values, device, "InWRte");
-      const outW = register(values, device, "OutWRte");
-      const soc = register(values, device, "ChaState");
-      const max = register(values, device, "WChaMax");
-      const missing = [
-        ["InWRte", inW],
-        ["OutWRte", outW],
-        ["ChaState", soc],
-        ["WChaMax", max]
-      ].filter(([, id]) => !id).map(([name]) => name);
-      if (missing.length || !inW || !outW || !soc || !max) {
-        return { error: `${device}: register(s) ${missing.join(", ")} not found`, warnings };
-      }
-      const socScale = sunSpecScale(values, device, soc, "ChaState_SF", factors);
-      const setpointScale = sunSpecScale(values, device, inW, "InOutWRte_SF", factors);
-      const refW = Number((_b = values[max]) == null ? void 0 : _b.val) * sunSpecScale(values, device, max, "WChaMax_SF", factors);
-      if (!(refW > 0)) {
-        return { error: `${max} has no valid value (maximum charge power)`, warnings };
-      }
-      const revert = register(values, device, "InOutWRte_RvrtTms");
-      const revertVal = revert ? (_c = values[revert]) == null ? void 0 : _c.val : void 0;
-      if (revertVal !== void 0 && revertVal !== null && Number(revertVal) === 0) {
-        warnings.push(
-          `Fronius: ${revert} is 0 - the inverter keeps the last limits when the adapter stops. Set a timeout (e.g. 60 s) so that it falls back to its own control.`
-        );
-      }
-      const mod = register(values, device, "StorCtl_Mod");
-      const modVal = mod ? (_d = values[mod]) == null ? void 0 : _d.val : void 0;
-      if (modVal !== void 0 && modVal !== null && Number(modVal) !== 3) {
-        warnings.push(
-          `Fronius: ${mod} is ${String(modVal)} - set it to 3 so that the charge and discharge limits are active.`
-        );
-      }
-      return {
-        settings: {
-          socId: soc,
-          setpointMode: "split",
-          setpointId: "",
-          setpointInvert: false,
-          chargeId: inW,
-          dischargeId: outW,
-          powerId: "",
-          powerInvert: false,
-          setpointUnit: "percent",
-          setpointRefW: refW,
-          // Shorter than a typical revert timeout; the limits fall back on their own if the adapter stops.
-          rewriteSec: 30,
-          safeSwitch: false,
-          socScale,
-          setpointScale
-        },
-        warnings
-      };
-    }
-    case "marstek-modbus": {
-      if (!/^modbus\.\d+\./.test(device)) {
-        return {
-          error: `"${device}" is not a folder of a modbus instance - choose the Marstek from the list (e.g. modbus.1.holdingRegisters)`,
-          warnings
-        };
-      }
-      const at = (a) => registerAt(values, device, a, addresses);
-      const control = at(MARSTEK.control);
-      const mode = at(MARSTEK.mode);
-      const charge = at(MARSTEK.charge);
-      const discharge = at(MARSTEK.discharge);
-      const socGen3 = at(MARSTEK.socGen3);
-      const soc = socGen3 != null ? socGen3 : at(MARSTEK.socGen2);
-      const missing = [
-        [MARSTEK.control, control],
-        [MARSTEK.mode, mode],
-        [MARSTEK.charge, charge],
-        [MARSTEK.discharge, discharge],
-        [`${MARSTEK.socGen3} or ${MARSTEK.socGen2}`, soc]
-      ].filter(([, id]) => !id).map(([a]) => String(a));
-      if (missing.length || !control || !mode || !charge || !discharge || !soc) {
-        return { error: `${device}: register(s) ${missing.join(", ")} not found`, warnings };
-      }
-      const socScale = socGen3 && ((_e = factors[socGen3]) != null ? _e : 1) === 1 ? 0.1 : 1;
-      const socVal = Number((_f = values[soc]) == null ? void 0 : _f.val) * socScale;
-      if (((_g = values[soc]) == null ? void 0 : _g.val) !== void 0 && ((_h = values[soc]) == null ? void 0 : _h.val) !== null && !(socVal > 0 && socVal <= 100)) {
-        warnings.push(
-          `Marstek: ${soc} shows ${String((_i = values[soc]) == null ? void 0 : _i.val)} - no valid state of charge. Generation 3 (Venus E 3.0) needs register ${MARSTEK.socGen3}, generation 2 register ${MARSTEK.socGen2}.`
-        );
-      }
-      const acPower = (_j = at(MARSTEK.powerGen3)) != null ? _j : at(MARSTEK.powerGen2);
-      const batteryPower = acPower ? void 0 : at(MARSTEK.batteryPowerGen2);
-      return {
-        settings: {
-          socId: soc,
-          setpointMode: "split",
-          setpointId: "",
-          setpointInvert: false,
-          chargeId: charge,
-          dischargeId: discharge,
-          powerId: (_k = acPower != null ? acPower : batteryPower) != null ? _k : "",
-          powerInvert: !!acPower,
-          setpointUnit: "W",
-          setpointRefW: 0,
-          rewriteSec: 0,
-          safeSwitch: false,
-          socScale,
-          modeId: mode,
-          modeCharge: 1,
-          modeDischarge: 2,
-          modeStop: 0,
-          enableId: control,
-          enableOn: MARSTEK.controlOn,
-          enableOff: MARSTEK.controlOff
-        },
-        warnings
-      };
-    }
-  }
+class PresetError extends Error {
 }
-function asPreset(v) {
-  return PRESETS.find((p) => p === v);
+function registerLabel(ref) {
+  return typeof ref === "string" || typeof ref === "number" ? String(ref) : ref.map(String).join(" or ");
+}
+function presetContext(device, values, factors, addresses, warnings) {
+  const fail = (error) => {
+    throw new PresetError(error);
+  };
+  const has = (id) => !!id && id in values;
+  const reg = (ref) => register(values, device, ref, addresses);
+  return {
+    device,
+    instance: instanceOf(device),
+    values,
+    has,
+    optional: (id) => has(id) ? id : "",
+    need: (id) => has(id) ? id : fail(`${id} not found`),
+    find: (test) => Object.keys(values).find(test),
+    known: (id) => {
+      var _a, _b;
+      return id ? (_b = (_a = values[id]) == null ? void 0 : _a.val) != null ? _b : void 0 : void 0;
+    },
+    register: reg,
+    registers: (refs) => {
+      const out = {};
+      const missing = [];
+      for (const key of Object.keys(refs)) {
+        const id = reg(refs[key]);
+        if (id) {
+          out[key] = id;
+        } else {
+          missing.push(registerLabel(refs[key]));
+        }
+      }
+      return missing.length ? fail(`${device}: register(s) ${missing.join(", ")} not found`) : out;
+    },
+    sunSpecScale: (id, sfName) => sunSpecScale(values, device, id, sfName, factors),
+    unscaled: (id) => {
+      var _a;
+      return ((_a = factors[id]) != null ? _a : 1) === 1;
+    },
+    fail,
+    warn: (t) => {
+      warnings.push(t);
+    }
+  };
+}
+function resolvePreset(preset, device, values, factors = {}, addresses = {}) {
+  const warnings = [];
+  try {
+    const out = presetDefinition(preset).resolve(presetContext(device, values, factors, addresses, warnings));
+    return { settings: { ...DEFAULT_SETTINGS, ...out }, warnings };
+  } catch (e) {
+    if (e instanceof PresetError) {
+      return { error: e.message, warnings };
+    }
+    throw e;
+  }
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   PRESETS,
+  PRESET_DEFINITIONS,
   asPreset,
   hasModbusFormula,
   modbusAddresses,
   modbusFormulaRegisters,
   presetChoices,
+  presetDefinition,
   presetExtraPatterns,
+  presetNeedsAddresses,
   presetPattern,
   resolvePreset,
   sunSpecScale

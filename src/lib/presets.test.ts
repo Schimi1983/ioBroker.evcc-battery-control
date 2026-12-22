@@ -1,5 +1,21 @@
 import { expect } from 'chai';
-import { hasModbusFormula, modbusFormulaRegisters, presetChoices, resolvePreset, type Values } from './presets';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+    type Addresses,
+    asPreset,
+    hasModbusFormula,
+    modbusFormulaRegisters,
+    PRESET_DEFINITIONS,
+    type PresetId,
+    PRESETS,
+    presetChoices,
+    presetExtraPatterns,
+    presetNeedsAddresses,
+    presetPattern,
+    resolvePreset,
+    type Values,
+} from './presets';
 
 const st = (val: unknown): ioBroker.State => ({ val, ts: 1, lc: 1, ack: true, from: 't', q: 0 }) as ioBroker.State;
 
@@ -243,5 +259,150 @@ describe('modbus formulas', () => {
             socId: `${f}._SOC`,
         });
         expect(resolvePreset('marstek-modbus', '0', v).error).to.include('choose the Marstek from the list');
+    });
+});
+
+/** Smallest set of states each template resolves with - a new template does not compile without one. */
+const MINIMAL: Record<PresetId, { device: string; values: Values; addresses?: Addresses }> = {
+    'zendure-solarflow': {
+        device: 'zendure-solarflow.0.PK.DK',
+        values: { 'zendure-solarflow.0.PK.DK.control.setDeviceAutomationInOutLimit': null },
+    },
+    'victron-gx': {
+        device: 'victron-gx.0.devices.vebus.276',
+        values: {
+            'victron-gx.0.devices.vebus.276.Hub4.L1.AcPowerSetpoint': st(0),
+            'victron-gx.0.devices.system.0.Dc.Battery.Soc': st(70),
+        },
+    },
+    'fronius-modbus': {
+        device: 'modbus.1.holdingRegisters',
+        values: {
+            'modbus.1.holdingRegisters.40356_InWRte': st(100),
+            'modbus.1.holdingRegisters.40355_OutWRte': st(100),
+            'modbus.1.holdingRegisters.40351_ChaState': st(55),
+            'modbus.1.holdingRegisters.40345_WChaMax': st(10240),
+        },
+    },
+    'marstek-modbus': {
+        device: 'modbus.2.holdingRegisters',
+        values: {
+            'modbus.2.holdingRegisters.42000_RS485': st(21947),
+            'modbus.2.holdingRegisters.42010_Mode': st(0),
+            'modbus.2.holdingRegisters.42020_Charge': st(0),
+            'modbus.2.holdingRegisters.42021_Discharge': st(0),
+            'modbus.2.holdingRegisters.34002_SOC': st(563),
+        },
+    },
+};
+
+/**
+ * @param rel path below the repository root
+ * @returns the file as text
+ */
+function repoFile(rel: string): string {
+    return readFileSync(join(__dirname, '..', '..', rel), 'utf8');
+}
+
+/**
+ * @param node parsed JSON
+ * @param out collected objects
+ * @returns every object anywhere in node
+ */
+function allObjects(node: unknown, out: Record<string, unknown>[] = []): Record<string, unknown>[] {
+    if (Array.isArray(node)) {
+        node.forEach(n => allObjects(n, out));
+    } else if (node && typeof node === 'object') {
+        out.push(node as Record<string, unknown>);
+        Object.values(node).forEach(n => allObjects(n, out));
+    }
+    return out;
+}
+
+describe('preset registry', () => {
+    it('has unique ids and i18n keys, and the generic functions cover every entry', () => {
+        expect(new Set(PRESETS).size, 'duplicate preset id').to.equal(PRESETS.length);
+        expect(new Set(PRESET_DEFINITIONS.map(d => d.i18n)).size, 'duplicate i18n key').to.equal(PRESETS.length);
+        for (const id of PRESETS) {
+            expect(asPreset(id)).to.equal(id);
+            expect(presetPattern(id), `${id}: pattern`).to.match(/\*/);
+            expect(presetExtraPatterns(id, MINIMAL[id].device)).to.be.an('array');
+            expect(presetNeedsAddresses(id)).to.be.a('boolean');
+        }
+        expect(asPreset('custom')).to.equal(undefined);
+        expect(asPreset('constructor')).to.equal(undefined);
+    });
+
+    it('resolves every entry with a minimal fixture and lists its device', () => {
+        for (const id of PRESETS) {
+            const { device, values, addresses } = MINIMAL[id];
+            const r = resolvePreset(id, device, values, {}, addresses);
+            expect(r.error, `${id}: ${r.error}`).to.equal(undefined);
+            const s = r.settings!;
+            expect(s.socId, `${id}: socId`).to.not.equal('');
+            if (s.setpointMode === 'signed') {
+                expect(s.setpointId, `${id}: setpointId`).to.not.equal('');
+            } else {
+                expect(s.chargeId && s.dischargeId, `${id}: chargeId/dischargeId`).to.not.equal('');
+            }
+            for (const k of ['setpointInvert', 'powerId', 'powerInvert', 'setpointUnit', 'rewriteSec', 'safeSwitch']) {
+                expect(s, `${id}: ${k}`).to.have.property(k);
+            }
+            expect(
+                presetChoices(id, values, addresses).map(c => c.value),
+                `${id}: device list`,
+            ).to.include(device);
+            // A missing setpoint register is an error, never settings without it.
+            expect(resolvePreset(id, device, {}, {}, addresses).error, `${id}: empty`).to.be.a('string');
+        }
+    });
+
+    it('has an option, a hint and texts on the settings page for every entry', () => {
+        const objs = allObjects(JSON.parse(repoFile('admin/jsonConfig.json')));
+        const typeSelect = objs.find(o => o.attr === 'type' && Array.isArray(o.options));
+        expect(typeSelect, 'admin/jsonConfig.json: select "type" not found').to.not.equal(undefined);
+        const options = typeSelect!.options as { label?: string; value?: string }[];
+        const i18nDir = join(__dirname, '..', '..', 'admin', 'i18n');
+        const languages = readdirSync(i18nDir).filter(f => f.endsWith('.json'));
+        expect(languages.length, 'admin/i18n: languages').to.equal(11);
+        const texts = languages.map(f => ({
+            f,
+            keys: JSON.parse(readFileSync(join(i18nDir, f), 'utf8')) as Record<string, string>,
+        }));
+        const missing: string[] = [];
+        for (const d of PRESET_DEFINITIONS) {
+            const opt = `opt_preset${d.i18n}`;
+            const text = `text_preset${d.i18n}`;
+            if (!options.some(o => o.value === d.id && o.label === opt)) {
+                missing.push(`admin/jsonConfig.json: option {label: "${opt}", value: "${d.id}"} of "type"`);
+            }
+            if (!objs.some(o => o.text === text && o.hidden === `data.type !== '${d.id}'`)) {
+                missing.push(`admin/jsonConfig.json: staticText "${text}" hidden "data.type !== '${d.id}'"`);
+            }
+            for (const { f, keys } of texts) {
+                for (const k of [opt, text]) {
+                    if (typeof keys[k] !== 'string' || !keys[k].trim()) {
+                        missing.push(`admin/i18n/${f}: ${k}`);
+                    }
+                }
+            }
+        }
+        expect(missing, `missing for a template:\n${missing.join('\n')}`).to.deep.equal([]);
+    });
+
+    it('has a row in the device type table of both READMEs for every entry', () => {
+        const missing: string[] = [];
+        for (const file of ['README.md', 'doc/de/README.md']) {
+            const rows = repoFile(file)
+                .split(/\r?\n/)
+                .map(l => l.trim())
+                .filter(l => l.startsWith('|'));
+            for (const d of PRESET_DEFINITIONS) {
+                if (!rows.some(r => r.includes(d.name) && r.includes(`**${d.adapter}**`))) {
+                    missing.push(`${file}: table row with "${d.name}" and "**${d.adapter}**" (${d.id})`);
+                }
+            }
+        }
+        expect(missing, `missing for a template:\n${missing.join('\n')}`).to.deep.equal([]);
     });
 });

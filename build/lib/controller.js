@@ -33,6 +33,25 @@ const AUTO_DEADBAND_MIN_W = 15;
 const AUTO_DEADBAND_MAX_W = 50;
 const AUTO_INTERVAL_MIN_MS = 1e3;
 const AUTO_INTERVAL_MAX_MS = 5e3;
+const CAPPED_FLOOR_BAND_W = 50;
+const DEVICE_STATES = [
+  "status",
+  "soc",
+  "chargeLimit",
+  "dischargeLimit",
+  "temperature",
+  "capacity",
+  "power",
+  "model",
+  "firmware",
+  "packState",
+  "remainingTime",
+  "cellSpread",
+  "packTempMin",
+  "packTempMax",
+  "energyFromGrid",
+  "energyToHome"
+];
 const REFRESH_MS = 12e4;
 class BatteryController {
   /**
@@ -78,6 +97,8 @@ class BatteryController {
   lastAppliedW = 0;
   /** Plan following: filtered surplus in front of the battery [W]; NaN = not active. */
   surplusW = NaN;
+  /** Last floor capped by the devices' allowance (+ charge / − discharge, 0 = none), see holdCappedFloor. */
+  cappedFloorW = 0;
   /** True if a fixed target (grid charging/discharging) was set in the last cycle. */
   fixedBefore = false;
   /** Transition after a fixed target: hold until holdUntil [ms] or until the meter shows the step. */
@@ -112,6 +133,8 @@ class BatteryController {
   onIntervalChange;
   /** +1, or −1 for a grid meter with swapped sign. */
   gridSign;
+  /** Own state ids per device name, built once instead of every cycle. */
+  deviceIds = /* @__PURE__ */ new Map();
   /** Since when the cell spread of a device is too large (in the middle range of the SoC). */
   cellSpreadSince = /* @__PURE__ */ new Map();
   params;
@@ -318,6 +341,8 @@ class BatteryController {
       const target = this.determineTarget();
       const canCharge = gate.charge || target.minChargeW > 0 ? status.reduce((s, z) => s + z.canChargeW, 0) : 0;
       const canDischarge = gate.discharge || target.minDischargeW > 0 ? status.reduce((s, z) => s + z.canDischargeW, 0) : 0;
+      const edgeCharge = status.some((s) => s.online && s.canChargeW > 0 && s.soc >= s.maxSoc);
+      const edgeDischarge = status.some((s) => s.online && s.canDischargeW > 0 && s.soc <= s.minSoc);
       this.logStatusChange(target);
       const grid = this.gridSign * this.io.cache.num(this.ids.grid, NaN);
       this.publish("status.grid", Number.isFinite(grid) ? Math.round(grid) : null);
@@ -343,7 +368,8 @@ class BatteryController {
       }
       if (fault.key) {
         const fixed = target.minChargeW > 0 ? Math.min(target.minChargeW, canCharge) : target.minDischargeW > 0 ? -Math.min(target.minDischargeW, canDischarge) : 0;
-        const applied2 = this.applyAll(fixed, fixed !== 0, status);
+        const exact = fixed > 0 ? fixed >= target.minChargeW || !edgeCharge : fixed < 0 && (-fixed >= target.minDischargeW || !edgeDischarge);
+        const applied2 = this.applyAll(fixed, exact, status);
         this.oscillation.reset();
         this.lastAppliedW = applied2.sum;
         this.pi.preload(applied2.sum);
@@ -357,8 +383,9 @@ class BatteryController {
       const info = gate.note ? `${target.info} | ${gate.note}` : target.info;
       const maxCharge = Math.min(target.maxChargeW, canCharge);
       const maxDischarge = Math.min(target.maxDischargeW, canDischarge);
-      const floorCharge = Math.min(target.minChargeW, maxCharge);
-      const floorDischarge = Math.min(target.minDischargeW, maxDischarge);
+      const floorCharge = this.holdCappedFloor(target.minChargeW, maxCharge, 1, edgeCharge);
+      const floorDischarge = this.holdCappedFloor(target.minDischargeW, maxDischarge, -1, edgeDischarge);
+      const capped = edgeCharge && floorCharge > 0 && floorCharge < target.minChargeW || edgeDischarge && floorDischarge > 0 && floorDischarge < target.minDischargeW;
       const fixedNow = floorCharge > 0 || floorDischarge > 0;
       const gridCtl = fixedNow ? grid : grid + gate.gridCorrectionW;
       if (this.fixedBefore && !fixedNow) {
@@ -367,9 +394,9 @@ class BatteryController {
         this.holdStepW = Math.abs(this.lastAppliedW - start);
         this.holdGridW = gridCtl;
         this.holdUntil = this.holdStepW >= 100 ? now + this.params.transitionMaxMs : 0;
-        this.io.log.debug(
+        this.debug(
           "transition",
-          `End of fixed target: battery before ${Math.round(this.lastAppliedW)}W, grid ${grid}W -> start ${Math.round(start)}W`
+          () => `End of fixed target: battery before ${Math.round(this.lastAppliedW)}W, grid ${grid}W -> start ${Math.round(start)}W`
         );
       }
       const hold = !fixedNow && now < this.holdUntil && Math.abs(gridCtl - this.holdGridW) < this.params.transitionShare * this.holdStepW;
@@ -390,10 +417,10 @@ class BatteryController {
         },
         hold
       );
-      const applied = this.applyAll(r.outW, r.fixed, status);
-      this.io.log.debug(
+      const applied = this.applyAll(r.outW, r.fixed && !capped, status);
+      this.debug(
         "pi",
-        `PI: grid=${grid}W | err=${r.error.toFixed(1)} | P=${r.pShare.toFixed(1)} | I=${r.iShare.toFixed(1)} | raw=${r.raw.toFixed(1)}${hold ? " | dead time" : ""} | limit C/D=${Math.round(maxCharge)}/${Math.round(maxDischarge)}W | set=${Math.round(applied.sum)}W | ${this.drivers.map((d) => d.debugText()).join(" | ")}`
+        () => `PI: grid=${grid}W | err=${r.error.toFixed(1)} | P=${r.pShare.toFixed(1)} | I=${r.iShare.toFixed(1)} | raw=${r.raw.toFixed(1)}${hold ? " | dead time" : ""} | limit C/D=${Math.round(maxCharge)}/${Math.round(maxDischarge)}W | set=${Math.round(applied.sum)}W | ${this.drivers.map((d) => d.debugText()).join(" | ")}`
       );
       this.watchControl(now, status, applied.sum, r.fixed || hold, grid);
       this.lastAppliedW = applied.sum;
@@ -406,6 +433,57 @@ class BatteryController {
     } catch (e) {
       this.io.log.warn("cycle", `Error in the control cycle: ${e instanceof Error ? e.message : String(e)}`);
     }
+  }
+  /**
+   * Debug line that is only built when debug logging is on (the cycle runs every 1-5 s).
+   *
+   * @param key dedup key
+   * @param msg builds the line
+   */
+  debug(key, msg) {
+    var _a;
+    const log = this.io.log;
+    if (((_a = log.debugEnabled) == null ? void 0 : _a.call(log)) !== false) {
+      log.debug(key, msg());
+    }
+  }
+  /**
+   * @param name device name
+   * @returns the own state ids of the device
+   */
+  idsOf(name) {
+    let ids = this.deviceIds.get(name);
+    if (!ids) {
+      const b = `devices.${name}`;
+      ids = Object.fromEntries(DEVICE_STATES.map((k) => [k, `${b}.${k}`]));
+      this.deviceIds.set(name, ids);
+    }
+    return ids;
+  }
+  /**
+   * Floor of a fixed target (grid charging/discharging), limited to what the devices can do. A full (charging) or
+   * empty (discharging) Zendure allows only its measured power + edgeReserveW, so the capped floor follows the
+   * measurement noise. It is held while the allowance stays within CAPPED_FLOOR_BAND_W above it; a lower
+   * allowance applies at once (never more than the devices allow).
+   *
+   * @param minW required power of the target [W], 0 = none
+   * @param maxW what the devices can do right now [W]
+   * @param sign +1 charge, -1 discharge
+   * @param edge a battery is at its SoC limit in this direction (otherwise the floor stays exact)
+   * @returns the floor [W]
+   */
+  holdCappedFloor(minW, maxW, sign, edge) {
+    const floor = Math.min(minW, maxW);
+    const prev = sign * this.cappedFloorW;
+    if (!(edge && floor > 0 && floor < minW)) {
+      if (prev > 0) {
+        this.cappedFloorW = 0;
+      }
+      return floor;
+    }
+    const held = prev > 0 && floor >= prev && floor < prev + CAPPED_FLOOR_BAND_W ? prev : floor;
+    this.cappedFloorW = sign * held;
+    return held;
   }
   /**
    * Warnings when the tuning no longer fits: oscillation of the whole control, and batteries that react clearly
@@ -493,7 +571,7 @@ class BatteryController {
         if (d.appliedW !== 0) {
           d.zero();
         }
-        this.publish(`devices.${d.name}.power`, 0);
+        this.publish(this.idsOf(d.name).power, 0);
         return 0;
       }
       const r = d.apply(w, fixed, this.settings.switchThresholdW);
@@ -501,7 +579,7 @@ class BatteryController {
       if (r.blocked && w !== 0) {
         blocked = true;
       }
-      this.publish(`devices.${d.name}.power`, Math.round(r.appliedW));
+      this.publish(this.idsOf(d.name).power, Math.round(r.appliedW));
       return r.appliedW;
     };
     const idx = this.drivers.map((_, i) => i);
@@ -521,7 +599,7 @@ class BatteryController {
       applyOne(i, Math.round(w));
     }
     if (this.drivers.length > 1) {
-      this.io.log.debug("distribution", `Distribution ${Math.round(totalW)}W -> ${targets.join(" / ")}W`);
+      this.debug("distribution", () => `Distribution ${Math.round(totalW)}W -> ${targets.join(" / ")}W`);
     }
     return { sum, blocked };
   }
@@ -549,21 +627,21 @@ class BatteryController {
       if (!s) {
         return;
       }
-      const b = `devices.${d.name}`;
+      const ids = this.idsOf(d.name);
       this.io.log.warn(
         `device_${d.name}`,
         s.online ? "" : `${d.name} is not reachable - not controlled until it returns.`,
         `${d.name} reachable again.`
       );
       const state = !s.online ? "offline" : s.calibrating ? "calibrating" : s.soc >= s.maxSoc ? "full" : s.soc <= s.minSoc ? "empty" : "ready";
-      this.publish(`${b}.status`, s.online && s.note && !s.calibrating ? `${state}, ${s.note}` : state);
-      this.publish(`${b}.soc`, Math.round(s.soc));
-      this.publish(`${b}.chargeLimit`, Math.round(s.canChargeW));
-      this.publish(`${b}.dischargeLimit`, Math.round(s.canDischargeW));
+      this.publish(ids.status, s.online && s.note && !s.calibrating ? `${state}, ${s.note}` : state);
+      this.publish(ids.soc, Math.round(s.soc));
+      this.publish(ids.chargeLimit, Math.round(s.canChargeW));
+      this.publish(ids.dischargeLimit, Math.round(s.canDischargeW));
       if (!Number.isNaN(s.temperatureC)) {
-        this.publish(`${b}.temperature`, Math.round(s.temperatureC));
+        this.publish(ids.temperature, Math.round(s.temperatureC));
       }
-      this.publish(`${b}.capacity`, Number.isFinite(s.capacityWh) ? Math.round(s.capacityWh / 10) / 100 : null);
+      this.publish(ids.capacity, Number.isFinite(s.capacityWh) ? Math.round(s.capacityWh / 10) / 100 : null);
       this.reportInfo(d, s.soc, now);
       if (!s.online) {
         return;
@@ -585,8 +663,10 @@ class BatteryController {
     });
     this.publish("info.connection", onlineCount > 0);
     this.publish("evcc.power", Math.round(power / 5) * 5);
-    this.publish("evcc.soc", weightSum > 0 ? Math.round(socCap / weightSum * 10) / 10 : 0);
-    this.publish("evcc.capacity", Math.round(cap / 10) / 100);
+    if (weightSum > 0) {
+      this.publish("evcc.soc", Math.round(socCap / weightSum * 10) / 10);
+      this.publish("evcc.capacity", Math.round(cap / 10) / 100);
+    }
     this.publish("evcc.pvPower", Math.round(pv));
     if (capControllable > 0) {
       this.publish("evcc.maxChargePower", Math.round(maxC));
@@ -640,20 +720,20 @@ class BatteryController {
     if (!info) {
       return;
     }
-    const b = `devices.${d.name}`;
+    const ids = this.idsOf(d.name);
     const round = (v, digits) => Number.isFinite(v) ? Math.round(v * 10 ** digits) / 10 ** digits : null;
-    this.publish(`${b}.model`, info.model);
-    this.publish(`${b}.firmware`, info.firmware);
-    this.publish(`${b}.packState`, info.packState);
-    this.publish(`${b}.remainingTime`, round(info.remainingMin, 0));
-    this.publish(`${b}.cellSpread`, round(info.cellSpreadV, 3));
-    this.publish(`${b}.packTempMin`, round(info.packTempMinC, 1));
-    this.publish(`${b}.packTempMax`, round(info.packTempMaxC, 1));
-    this.publish(`${b}.energyFromGrid`, round(info.energyFromGridKwh, 3));
-    this.publish(`${b}.energyToHome`, round(info.energyToHomeKwh, 3));
+    this.publish(ids.model, info.model);
+    this.publish(ids.firmware, info.firmware);
+    this.publish(ids.packState, info.packState);
+    this.publish(ids.remainingTime, round(info.remainingMin, 0));
+    this.publish(ids.cellSpread, round(info.cellSpreadV, 3));
+    this.publish(ids.packTempMin, round(info.packTempMinC, 1));
+    this.publish(ids.packTempMax, round(info.packTempMaxC, 1));
+    this.publish(ids.energyFromGrid, round(info.energyFromGridKwh, 3));
+    this.publish(ids.energyToHome, round(info.energyToHomeKwh, 3));
     this.checkCellSpread(d.name, info.cellSpreadV, soc, now);
     for (const p of info.packs) {
-      const pb = `${b}.packs.${p.sn}`;
+      const pb = `devices.${d.name}.packs.${p.sn}`;
       this.publish(`${pb}.soc`, round(p.soc, 0));
       this.publish(`${pb}.power`, round(p.powerW, 0));
       this.publish(`${pb}.state`, p.state);
@@ -675,7 +755,7 @@ class BatteryController {
    * @param status device status of this cycle
    */
   applyPlanFollowing(t, grid, status) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c;
     const feedIn = (_a = t.planFeedInW) != null ? _a : 0;
     if (!(feedIn > 0)) {
       this.surplusW = NaN;
@@ -698,9 +778,12 @@ class BatteryController {
     if (cap < t.maxChargeW) {
       t.maxChargeW = cap;
     }
-    this.io.log.debug(
+    this.debug(
       "plan",
-      `Plan following: surplus ${Math.round(this.surplusW)}W, plan charge ${Math.round((_d = t.planChargeW) != null ? _d : 0)}W / feed in ${Math.round(feedIn)}W -> charge cap ${t.maxChargeW}W`
+      () => {
+        var _a2;
+        return `Plan following: surplus ${Math.round(this.surplusW)}W, plan charge ${Math.round((_a2 = t.planChargeW) != null ? _a2 : 0)}W / feed in ${Math.round(feedIn)}W -> charge cap ${t.maxChargeW}W`;
+      }
     );
   }
   /**
@@ -897,8 +980,8 @@ class BatteryController {
     }
     const cmd = t.run.cycle(now, t.applied, -d.batteryPowerW());
     const r = d.apply(cmd.targetW, true, 0);
-    t.applied = !r.blocked && r.appliedW === cmd.targetW;
-    this.publish(`devices.${d.name}.power`, Math.round(r.appliedW));
+    t.applied = !r.blocked && (r.appliedW === cmd.targetW || r.appliedW * cmd.targetW > 0);
+    this.publish(this.idsOf(d.name).power, Math.round(r.appliedW));
     this.publish(`devices.${d.name}.test.state`, t.run.statusText);
     this.lastAppliedW = this.drivers.reduce((sum, x) => sum + x.appliedW, 0);
     this.publishStatus("", "self test", `Self test of ${d.name}: ${t.run.statusText}`, this.lastAppliedW, 0, 0);
@@ -977,7 +1060,7 @@ class BatteryController {
   applyTuning(log) {
     var _a;
     const known = this.drivers.map((d) => this.results.get(d.name));
-    const complete = this.autoTune && known.every((r) => r && r.responseTimeS > 0);
+    const complete = this.autoTune && known.length > 0 && known.every((r) => r && r.responseTimeS > 0);
     const results = complete ? known.filter((r) => !!r) : [];
     const slowest = complete ? Math.max(...results.map((r) => r.responseTimeS)) : NaN;
     const settle = complete ? Math.max(...results.map((r) => r.settleTimeS)) : NaN;

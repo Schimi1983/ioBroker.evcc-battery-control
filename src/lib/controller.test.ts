@@ -170,6 +170,52 @@ describe('BatteryController (closed loop)', () => {
         expect(Math.abs(seen[seen.length - 1] ?? NaN)).to.be.at.most(30);
     });
 
+    it('finishes a self test on a device that rounds the step to its power steps', () => {
+        // Like an own-broker Zendure: 50 W steps, so a 375 W step goes out as 350 W.
+        const io: ControlIo = {
+            cache,
+            log: { info: () => undefined, debug: () => undefined, warn: () => undefined },
+            write: (id, val) => cache.setLocal(id, val),
+        };
+        const stepped = new GenericDriver(
+            {
+                enabled: true,
+                name: 'test',
+                socId: SOC,
+                setpointMode: 'signed',
+                setpointId: SET,
+                setpointInvert: false,
+                chargeId: '',
+                dischargeId: '',
+                powerId: '',
+                powerInvert: false,
+                maxChargeW: 750,
+                maxDischargeW: 750,
+                capacity: 2.88,
+                capacityUnit: 'kWh',
+                minSoc: 10,
+                maxSoc: 100,
+            },
+            io,
+            DEFAULT_PARAMS,
+        );
+        const apply = stepped.apply.bind(stepped);
+        stepped.apply = (w, ...rest) => apply(Math.trunc(w / 50) * 50, ...rest);
+        controller = new BatteryController(
+            [stepped],
+            io,
+            DEFAULT_PARAMS,
+            { gridStateId: GRID, evccBase: '', evccBatteryIndex: 1, autoTune: true },
+            { enabled: true, followOptimizer: true, switchThresholdW: 100, evccMode: 1 },
+            (id, val) => published.set(id, val),
+        );
+        controller.start();
+        run(60);
+        controller.requestSelfTest('test');
+        run(15 * 60);
+        expect(String(published.get('devices.test.test.state'))).to.match(/^finished/);
+    });
+
     it('queues a second self test instead of dropping it', () => {
         run(60);
         controller.requestSelfTest('test');
@@ -190,6 +236,16 @@ describe('BatteryController (closed loop)', () => {
         run(4);
         expect(published.get('devices.test.capacity')).to.equal(2.88);
         expect(published.get('evcc.capacity')).to.equal(2.88);
+    });
+
+    it('keeps the last state of charge and capacity for evcc while no battery is online', () => {
+        run(4);
+        expect(published.get('evcc.soc')).to.equal(50);
+        cache.update(SOC, null);
+        run(4);
+        expect(published.get('info.connection')).to.equal(false);
+        expect(published.get('evcc.soc'), 'soc').to.equal(50);
+        expect(published.get('evcc.capacity'), 'capacity').to.equal(2.88);
     });
 });
 
@@ -282,6 +338,71 @@ describe('BatteryController (values for evcc with several batteries)', () => {
             { name: 'b', capacity: '', soc: 20 },
         ]);
         expect(p.get('evcc.soc')).to.equal(50);
+    });
+});
+
+describe('BatteryController (debug lines)', () => {
+    /**
+     * @param enabled what the log reports for debugEnabled (undefined = not provided)
+     * @returns number of debug lines handed to the log in 10 cycles
+     */
+    function debugLines(enabled: boolean | undefined): number {
+        const clock = sinon.useFakeTimers({ now: 1_000_000, toFake: ['Date'] });
+        try {
+            const cache = new StateCache();
+            const t = Date.now();
+            cache.update(SOC, { val: 50, ts: t, lc: t, ack: true, from: 'test', q: 0 });
+            cache.update(SET, { val: 0, ts: t, lc: t, ack: true, from: 'test', q: 0 });
+            let lines = 0;
+            const log = {
+                info: (): void => undefined,
+                debug: (): void => void lines++,
+                warn: (): void => undefined,
+                ...(enabled === undefined ? {} : { debugEnabled: () => enabled }),
+            };
+            const io: ControlIo = { cache, log, write: (id, val) => cache.setLocal(id, val) };
+            const cfg: GenericDeviceConfig = {
+                enabled: true,
+                name: 'test',
+                socId: SOC,
+                setpointMode: 'signed',
+                setpointId: SET,
+                setpointInvert: false,
+                chargeId: '',
+                dischargeId: '',
+                powerId: '',
+                powerInvert: false,
+                maxChargeW: 2400,
+                maxDischargeW: 2400,
+                capacity: 2.88,
+                capacityUnit: 'kWh',
+                minSoc: 10,
+                maxSoc: 100,
+            };
+            const controller = new BatteryController(
+                [new GenericDriver(cfg, io, DEFAULT_PARAMS)],
+                io,
+                { ...DEFAULT_PARAMS },
+                { gridStateId: GRID, evccBase: '', evccBatteryIndex: 1, autoTune: false },
+                { enabled: true, followOptimizer: true, switchThresholdW: 100, evccMode: 1 },
+                () => undefined,
+            );
+            controller.start();
+            for (let i = 0; i < 10; i++) {
+                clock.tick(2000);
+                cache.update(GRID, { val: 300 + i, ts: Date.now(), lc: Date.now(), ack: true, from: 'test', q: 0 });
+                controller.cycle();
+            }
+            return lines;
+        } finally {
+            clock.restore();
+        }
+    }
+
+    it('builds debug lines only when the log wants them', () => {
+        expect(debugLines(false)).to.equal(0);
+        expect(debugLines(true)).to.be.greaterThan(0);
+        expect(debugLines(undefined), 'log without debugEnabled').to.be.greaterThan(0);
     });
 });
 
@@ -456,6 +577,26 @@ describe('BatteryController (automatic tuning)', () => {
     it('limits the cycle to 1 to 5 s', () => {
         expect(start([10, 0.3]).interval).to.equal(1);
         expect(start([10, 12]).interval).to.equal(5);
+    });
+
+    it('uses the settings without any controlled battery', () => {
+        const published = new Map<string, ioBroker.StateValue>();
+        const io: ControlIo = {
+            cache: new StateCache(),
+            log: { info: () => undefined, debug: () => undefined, warn: () => undefined },
+            write: () => undefined,
+        };
+        const controller = new BatteryController(
+            [],
+            io,
+            { ...DEFAULT_PARAMS },
+            { gridStateId: GRID, evccBase: '', evccBatteryIndex: 1, autoTune: true },
+            { enabled: true, followOptimizer: true, switchThresholdW: 100, evccMode: 1 },
+            (id, val) => published.set(id, val),
+        );
+        controller.start();
+        expect(controller.deadbandW).to.equal(DEFAULT_PARAMS.deadbandW);
+        expect(String(published.get('status.tuning'))).to.match(/^settings: /);
     });
 
     it('uses the settings without measured meter values or with automatic tuning off', () => {

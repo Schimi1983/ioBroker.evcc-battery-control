@@ -152,6 +152,8 @@ export interface ControlLog {
     info(msg: string): void;
     /** Debug line, only logged when it differs from the last one with the same key. */
     debug(key: string, msg: string): void;
+    /** Optional: false while debug lines are not logged, so callers can skip building them. */
+    debugEnabled?(): boolean;
     /**
      * Warning only when it changes; "" clears it and logs the optional all-clear text.
      *

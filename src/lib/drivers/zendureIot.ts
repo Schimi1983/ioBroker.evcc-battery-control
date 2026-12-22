@@ -294,6 +294,8 @@ export class ZendureIotBridge {
     private firstReportTs = 0;
     private handles = new Set<unknown>();
     private listener: ((props: ReadonlyMap<string, unknown>) => void) | undefined;
+    /** Virtual state ids of the properties the app MQTT layout names differently (built once, used per report). */
+    private readonly idOf: ReadonlyMap<string, string>;
 
     /**
      * @param t device
@@ -317,6 +319,17 @@ export class ZendureIotBridge {
     ) {
         this.virtualBase = `${VIRTUAL}.${t.instance.replace('.', '_')}.${t.productKey}`;
         io.cache.queue(reportStateId(t));
+        const b = this.virtualBase;
+        const d = t.deviceId;
+        this.idOf = new Map([
+            ['acMode', `${b}.select.${d}.acMode`],
+            ['smartMode', `${b}.switch.${d}.smartMode`],
+            ['inputLimit', `${b}.number.${d}.inputLimit`],
+            ['outputLimit', `${b}.number.${d}.outputLimit`],
+            ['inverseMaxPower', `${b}.number.${d}.inverseMaxPower`],
+            ['minSoc', `${b}.number.${d}.minSoc`],
+            ['socSet', `${b}.number.${d}.socSet`],
+        ]);
     }
 
     /** @returns the real states to subscribe */
@@ -672,20 +685,12 @@ export class ZendureIotBridge {
             this.io.log.warn(`iotSilent_${this.name}`, '', `${this.name}: reports again.`);
         }
         set(`${b}.${d}.availability`, 'online');
-        const idOf: Record<string, string> = {
-            acMode: `${b}.select.${d}.acMode`,
-            smartMode: `${b}.switch.${d}.smartMode`,
-            inputLimit: `${b}.number.${d}.inputLimit`,
-            outputLimit: `${b}.number.${d}.outputLimit`,
-            inverseMaxPower: `${b}.number.${d}.inverseMaxPower`,
-            minSoc: `${b}.number.${d}.minSoc`,
-            socSet: `${b}.number.${d}.socSet`,
-        };
+        const idOf = this.idOf;
         for (const [key, raw] of Object.entries(r.properties ?? {})) {
             this.props.set(key, raw);
             const v = translateProperty(key, raw);
             if (v !== undefined) {
-                set(idOf[key] ?? `${b}.sensor.${d}.${key}`, v);
+                set(idOf.get(key) ?? `${b}.sensor.${d}.${key}`, v);
             }
         }
         for (const pack of r.packData ?? []) {
@@ -748,6 +753,7 @@ export class ZendureIotDriver extends ZendureMqttDriver {
     private readonly bridge: ZendureIotBridge;
     /** Smallest step the device is sent (minimum or power step, whichever is larger) [W]. */
     private readonly coarsestW: number;
+    private readonly steps: PowerSteps;
 
     /**
      * @param cfg device configuration (mqttBase "<instance>.<productKey>", deviceId)
@@ -783,6 +789,19 @@ export class ZendureIotDriver extends ZendureMqttDriver {
         super({ ...cfg, mqttBase: bridge.virtualBase }, routed, params);
         this.bridge = bridge;
         this.coarsestW = Math.max(steps.minW, steps.chargeStepW, steps.dischargeStepW);
+        this.steps = steps;
+    }
+
+    /**
+     * The bridge rounds every limit to the device's steps (and stores the rounded value as feedback); the driver
+     * has to compare against the same rounding, otherwise e.g. 145 W -> 100 W is resent every cycle.
+     *
+     * @param w wanted limit [W], ≥ 0
+     * @param charge true for inputLimit, false for outputLimit
+     * @returns limit the device will hold [W]
+     */
+    protected override quantize(w: number, charge: boolean): number {
+        return charge ? roundCharge(w, this.steps) : roundDischarge(w, this.steps);
     }
 
     /** Commands go out via the bridge as JSON, not via states of the MQTT adapter. */
