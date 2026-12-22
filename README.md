@@ -277,7 +277,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.12.3 (2026-12-22)
 
 - (Schimi1983) A battery whose "Include this battery" is unticked keeps its data points (incl. the self-test results); only batteries removed from the settings are deleted.
 - (Schimi1983) When no battery is reachable, evcc keeps the last state of charge instead of 0 %.
@@ -303,10 +303,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 ### 0.11.0 (2026-12-17)
 
 - (Schimi1983) Battery that regulates itself: optional check whether its values are still updated ("Values outdated after", 0 = off) - if not, the other batteries go to 0 W until fresh values arrive.
-
-### 0.10.1 (2026-12-16)
-
-- (Schimi1983) Several batteries: a battery already set to the needed direction (charging/discharging) only goes first while its state of charge is close to the others (10 %) - before, one battery could discharge down to its minimum while the other stayed full all evening.
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 

@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "evcc-battery-control",
-    "version": "0.12.2",
+    "version": "0.12.3",
     "news": {
+      "0.12.3": {
+        "en": "Switching a battery off in the settings keeps its data points and self-test results; evcc keeps the last state of charge while no battery is reachable; fewer write commands; direction test corrected for Fronius",
+        "de": "Wird ein Akku in den Einstellungen abgehakt, bleiben seine Datenpunkte und Einmesswerte erhalten; evcc behält den letzten Ladestand, wenn kein Akku erreichbar ist; weniger Schreibbefehle; Richtungstest für Fronius korrigiert",
+        "ru": "При отключении аккумулятора в настройках его точки данных и результаты самопроверки сохраняются; evcc сохраняет последний уровень заряда, если ни один аккумулятор недоступен; меньше команд записи; исправлен тест направления для Fronius",
+        "pt": "Ao desativar uma bateria nas definições, os seus pontos de dados e resultados do autoteste são mantidos; o evcc mantém o último estado de carga quando nenhuma bateria está acessível; menos comandos de escrita; teste de direção corrigido para Fronius",
+        "nl": "Als een batterij in de instellingen wordt uitgeschakeld, blijven de datapunten en zelftestresultaten behouden; evcc behoudt de laatste laadtoestand als geen batterij bereikbaar is; minder schrijfopdrachten; richtingstest voor Fronius gecorrigeerd",
+        "fr": "Désactiver une batterie dans les paramètres conserve ses points de données et les résultats de l'autotest ; evcc garde le dernier état de charge si aucune batterie n'est joignable ; moins de commandes d'écriture ; test de direction corrigé pour Fronius",
+        "it": "Disattivando una batteria nelle impostazioni, i suoi punti dati e i risultati dell'autotest vengono mantenuti; evcc conserva l'ultimo stato di carica se nessuna batteria è raggiungibile; meno comandi di scrittura; test di direzione corretto per Fronius",
+        "es": "Al desactivar una batería en los ajustes se conservan sus puntos de datos y los resultados de la autoprueba; evcc mantiene el último estado de carga si ninguna batería está accesible; menos órdenes de escritura; prueba de dirección corregida para Fronius",
+        "pl": "Po wyłączeniu akumulatora w ustawieniach jego punkty danych i wyniki autotestu pozostają zachowane; evcc zachowuje ostatni poziom naładowania, gdy żaden akumulator nie jest osiągalny; mniej poleceń zapisu; poprawiony test kierunku dla Fronius",
+        "uk": "Після вимкнення акумулятора в налаштуваннях його точки даних і результати самоперевірки зберігаються; evcc зберігає останній рівень заряду, якщо жоден акумулятор недоступний; менше команд запису; виправлено тест напрямку для Fronius",
+        "zh-cn": "在设置中停用电池时，其数据点和自检结果会保留；没有电池可访问时，evcc 保留最后的电量值；减少写入命令；修正了 Fronius 的方向测试"
+      },
       "0.12.2": {
         "en": "Grid charging: no short jump to full power when evcc changes its mode later than the plan; full batteries keep a small top-up allowance while evcc allows charging",
         "de": "Netzladen: kein kurzer Sprung auf volle Leistung mehr, wenn evcc den Modus später als der Plan wechselt; volle Akkus behalten eine kleine Ladefreigabe, solange evcc das Laden erlaubt",
@@ -80,19 +93,6 @@
         "pl": "Własne punkty danych („Inne”): zmierzona moc może teraz pochodzić z dwóch punktów danych, jednego dla ładowania i jednego dla rozładowania (jak przy obserwowanych akumulatorach).",
         "uk": "Власні точки даних («Інше»): виміряна потужність тепер може надходити з двох точок даних — однієї для заряджання та однієї для розряджання (як у спостережуваних акумуляторів).",
         "zh-cn": "自有数据点（“其他”）：测量功率现在也可以来自两个数据点，一个用于充电，一个用于放电（与观察电池相同）。"
-      },
-      "0.9.4": {
-        "en": "Fixed: a command to an MQTT state without object (e.g. Zendure `acMode/set` with the MQTT adapter as client) was written to the missing state instead of being published directly, so the device stayed in \"Input mode\" (since 0.9.1).",
-        "de": "Behoben: Ein Befehl an einen MQTT-Datenpunkt ohne Objekt (z. B. Zendure `acMode/set` mit dem MQTT-Adapter als Client) wurde in den fehlenden Datenpunkt geschrieben statt direkt gesendet – das Gerät blieb im „Input mode“ (seit 0.9.1).",
-        "ru": "Исправлено: команда для состояния MQTT без объекта (например, Zendure `acMode/set` при MQTT-адаптере в режиме клиента) записывалась в отсутствующее состояние вместо прямой отправки, и устройство оставалось в «Input mode» (с версии 0.9.1).",
-        "pt": "Corrigido: um comando para um estado MQTT sem objeto (p. ex. Zendure `acMode/set` com o adaptador MQTT como cliente) era escrito no estado em falta em vez de ser publicado diretamente, pelo que o dispositivo ficava em «Input mode» (desde 0.9.1).",
-        "nl": "Opgelost: een commando naar een MQTT-state zonder object (bijv. Zendure `acMode/set` met de MQTT-adapter als client) werd naar de ontbrekende state geschreven in plaats van direct gepubliceerd, waardoor het apparaat in „Input mode” bleef (sinds 0.9.1).",
-        "fr": "Corrigé : une commande vers un état MQTT sans objet (p. ex. Zendure `acMode/set` avec l'adaptateur MQTT en client) était écrite dans l'état manquant au lieu d'être publiée directement, et l'appareil restait en « Input mode » (depuis 0.9.1).",
-        "it": "Corretto: un comando verso uno stato MQTT senza oggetto (ad es. Zendure `acMode/set` con l'adattatore MQTT come client) veniva scritto nello stato mancante invece di essere pubblicato direttamente, quindi il dispositivo restava in «Input mode» (dalla 0.9.1).",
-        "es": "Corregido: un comando a un estado MQTT sin objeto (p. ej. Zendure `acMode/set` con el adaptador MQTT como cliente) se escribía en el estado inexistente en lugar de publicarse directamente, por lo que el dispositivo se quedaba en «Input mode» (desde 0.9.1).",
-        "pl": "Naprawiono: polecenie do stanu MQTT bez obiektu (np. Zendure `acMode/set` przy adapterze MQTT jako kliencie) było zapisywane w brakującym stanie zamiast wysłane bezpośrednio, więc urządzenie pozostawało w „Input mode” (od 0.9.1).",
-        "uk": "Виправлено: команда для стану MQTT без об'єкта (наприклад, Zendure `acMode/set` при MQTT-адаптері в режимі клієнта) записувалася у відсутній стан замість прямого надсилання, і пристрій залишався в «Input mode» (з версії 0.9.1).",
-        "zh-cn": "已修复：发往没有对象的 MQTT 状态的命令（例如 MQTT 适配器作为客户端时的 Zendure `acMode/set`）被写入不存在的状态，而不是直接发布，导致设备停留在“Input mode”（自 0.9.1 起）。"
       }
     },
     "titleLang": {
