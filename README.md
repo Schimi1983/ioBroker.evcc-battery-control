@@ -279,6 +279,10 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) Direction test: the log now says if the test did not start because the control is running.
+
 ### 0.13.2 (2026-12-22)
 
 - (Schimi1983) Settings page: cycle, dead band, KP and KI are hidden while "Tune automatically" is on.

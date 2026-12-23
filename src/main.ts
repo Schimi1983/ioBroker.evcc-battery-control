@@ -2809,6 +2809,9 @@ class BatteryControl extends utils.Adapter {
             ? this.settings.enabled
             : (await this.getStateAsync('control.enabled'))?.val !== false;
         if (controlBlocksTest(phase, enabled)) {
+            this.log.info(
+                `Direction test (${direction}) not started: the control is running. Set control.enabled to false first.`,
+            );
             return { result: 'result_testControlOn', args: [] };
         }
         const preset = asPreset(str('type'));
