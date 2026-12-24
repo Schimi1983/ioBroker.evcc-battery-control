@@ -1,4 +1,8 @@
 # Older changes
+## 0.12.2 (2026-12-21)
+
+- (Schimi1983) evcc optimizer automatic: when the plan ends grid charging/discharging a few seconds before evcc changes its battery mode, the planned power is kept instead of jumping to full power for a moment (avoids a short grid peak).
+- (Schimi1983) evcc plan with feed-in: when all batteries are full, they keep their small top-up allowance while evcc allows charging (none while charging is blocked); the surplus estimate uses the measured battery power.
 
 ## 0.12.1 (2026-12-18)
 

@@ -279,7 +279,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.14.0 (2026-12-24)
 
 - (Schimi1983) The adapter can no longer be installed directly from GitHub, only from the ioBroker repository or npm; updates in the admin work as before.
 - (Schimi1983) Direction test: the log now says if the test did not start because the control is running.
@@ -312,11 +312,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 - (Schimi1983) Own data points: a battery that stops reporting stays marked offline until it reports again; without a power data point a slowly changing state of charge no longer counts as a failure.
 - (Schimi1983) Direction test: correct test power for Fronius, works before the settings are complete, test power is stopped on a restart.
 - (Schimi1983) Device templates: each template is defined in one place; a test checks settings page, translations and README for every template.
-
-### 0.12.2 (2026-12-21)
-
-- (Schimi1983) evcc optimizer automatic: when the plan ends grid charging/discharging a few seconds before evcc changes its battery mode, the planned power is kept instead of jumping to full power for a moment (avoids a short grid peak).
-- (Schimi1983) evcc plan with feed-in: when all batteries are full, they keep their small top-up allowance while evcc allows charging (none while charging is blocked); the surplus estimate uses the measured battery power.
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
