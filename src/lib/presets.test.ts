@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -21,17 +21,19 @@ const st = (val: unknown): ioBroker.State => ({ val, ts: 1, lc: 1, ack: true, fr
 
 describe('presets', () => {
     it('lists the devices of each adapter', () => {
-        expect(
+        assert.deepEqual(
             presetChoices('zendure-solarflow', {
                 'zendure-solarflow.0.PK.DK.control.setDeviceAutomationInOutLimit': null,
             }),
-        ).to.deep.equal([{ label: 'zendure-solarflow.0.PK.DK', value: 'zendure-solarflow.0.PK.DK' }]);
-        expect(
+            [{ label: 'zendure-solarflow.0.PK.DK', value: 'zendure-solarflow.0.PK.DK' }],
+        );
+        assert.deepEqual(
             presetChoices('fronius-modbus', {
                 'modbus.1.holdingRegisters.40356_InWRte': null,
                 'modbus.1.holdingRegisters.40355_OutWRte': null,
             }),
-        ).to.deep.equal([{ label: 'modbus.1.holdingRegisters (Fronius GEN24)', value: 'modbus.1.holdingRegisters' }]);
+            [{ label: 'modbus.1.holdingRegisters (Fronius GEN24)', value: 'modbus.1.holdingRegisters' }],
+        );
     });
 
     it('fills zendure-solarflow: inverted setpoint, SoC and pack power', () => {
@@ -41,13 +43,13 @@ describe('presets', () => {
             [`${base}.electricLevel`]: st(50),
             [`${base}.packPower`]: st(0),
         });
-        expect(r.settings).to.include({
+        assert.partialDeepStrictEqual(r.settings, {
             setpointMode: 'signed',
             setpointInvert: true,
             socId: `${base}.electricLevel`,
             powerId: `${base}.packPower`,
         });
-        expect(r.warnings[0]).to.include('automation');
+        assert.ok(r.warnings[0].includes('automation'));
     });
 
     it('fills victron-gx and warns if EssMode is not 3', () => {
@@ -58,12 +60,12 @@ describe('presets', () => {
             'victron-gx.0.devices.system.0.EssMode': st(1),
         };
         const r = resolvePreset('victron-gx', 'victron-gx.0.devices.vebus.276', v);
-        expect(r.settings).to.include({
+        assert.partialDeepStrictEqual(r.settings, {
             socId: 'victron-gx.0.devices.system.0.Dc.Battery.Soc',
             powerId: 'victron-gx.0.devices.system.0.Dc.Battery.Power',
             setpointInvert: false,
         });
-        expect(r.warnings[0]).to.include('EssMode');
+        assert.ok(r.warnings[0].includes('EssMode'));
     });
 
     it('fills the Fronius GEN24 from the modbus registers, whatever the address prefix', () => {
@@ -76,7 +78,7 @@ describe('presets', () => {
             [`${f}.40348_StorCtl_Mod`]: st(3),
         };
         const r = resolvePreset('fronius-modbus', f, v);
-        expect(r.settings).to.include({
+        assert.partialDeepStrictEqual(r.settings, {
             setpointMode: 'split',
             chargeId: `${f}.40356_InWRte`,
             dischargeId: `${f}.40355_OutWRte`,
@@ -85,7 +87,7 @@ describe('presets', () => {
             setpointRefW: 10240,
             rewriteSec: 30,
         });
-        expect(r.warnings).to.deep.equal([]);
+        assert.deepEqual(r.warnings, []);
     });
 
     it('reads the SunSpec scale factors of a Fronius GEN24 unless the modbus adapter already scales', () => {
@@ -103,26 +105,26 @@ describe('presets', () => {
             [`${f}.40358_InOutWRte_RvrtTms`]: st(0),
         };
         const raw = resolvePreset('fronius-modbus', f, v);
-        expect(raw.settings).to.include({ socScale: 0.01, setpointScale: 0.01, setpointRefW: 10225 });
-        expect(raw.warnings.join()).to.match(/StorCtl_Mod is 0/);
-        expect(raw.warnings.join()).to.match(/RvrtTms is 0/);
+        assert.partialDeepStrictEqual(raw.settings, { socScale: 0.01, setpointScale: 0.01, setpointRefW: 10225 });
+        assert.match(raw.warnings.join(), /StorCtl_Mod is 0/);
+        assert.match(raw.warnings.join(), /RvrtTms is 0/);
         // Factor 0.01 entered in the modbus adapter: values are already scaled.
         const scaled = resolvePreset('fronius-modbus', f, v, {
             [`${f}.40351_ChaState`]: 0.01,
             [`${f}.40356_InWRte`]: 0.01,
         });
-        expect(scaled.settings).to.include({ socScale: 1, setpointScale: 1 });
+        assert.partialDeepStrictEqual(scaled.settings, { socScale: 1, setpointScale: 1 });
         // A formula in the modbus adapter (marked NaN) scales as well - no second scaling (field: 9.2 % -> 0 %).
         const formula = resolvePreset('fronius-modbus', f, v, { [`${f}.40351_ChaState`]: NaN });
-        expect(formula.settings).to.include({ socScale: 1 });
+        assert.partialDeepStrictEqual(formula.settings, { socScale: 1 });
     });
 
     it('reports missing Fronius registers by name', () => {
         const r = resolvePreset('fronius-modbus', 'modbus.0.holdingRegisters', {
             'modbus.0.holdingRegisters.40356_InWRte': st(0),
         });
-        expect(r.error).to.include('OutWRte');
-        expect(r.error).to.include('WChaMax');
+        assert.ok(r.error?.includes('OutWRte'));
+        assert.ok(r.error?.includes('WChaMax'));
     });
 
     it('warns when the Fronius revert timeout is 0', () => {
@@ -133,8 +135,8 @@ describe('presets', () => {
             'modbus.1.holdingRegisters.40349_WChaMax': st(5000),
             'modbus.1.holdingRegisters.40358_InOutWRte_RvrtTms': st(0),
         });
-        expect(r.settings).to.not.equal(undefined);
-        expect(r.warnings.join()).to.match(/InOutWRte_RvrtTms is 0/);
+        assert.notEqual(r.settings, undefined);
+        assert.match(r.warnings.join(), /InOutWRte_RvrtTms is 0/);
     });
 });
 
@@ -156,31 +158,32 @@ describe('modbus formulas', () => {
     const regs = modbusFormulaRegisters(native);
 
     it('finds the register with a formula by its address', () => {
-        expect(regs).to.have.length(1);
+        assert.equal(regs.length, 1);
         const obj = { regType: 'holdingRegs', address: 40351, deviceId: 1 };
-        expect(hasModbusFormula('modbus.0.holdingRegisters.40351_ChaState', obj, regs)).to.equal(true);
+        assert.equal(hasModbusFormula('modbus.0.holdingRegisters.40351_ChaState', obj, regs), true);
         const sf = { regType: 'holdingRegs', address: 40365, deviceId: 1 };
-        expect(hasModbusFormula('modbus.0.holdingRegisters.40365_ChaState_SF', sf, regs)).to.equal(false);
+        assert.equal(hasModbusFormula('modbus.0.holdingRegisters.40365_ChaState_SF', sf, regs), false);
     });
 
     it('finds it by name when aliases shift the address', () => {
         const obj = { regType: 'holdingRegs', address: 350, deviceId: 1 };
-        expect(hasModbusFormula('modbus.0.holdingRegisters.40351_ChaState', obj, regs)).to.equal(true);
+        assert.equal(hasModbusFormula('modbus.0.holdingRegisters.40351_ChaState', obj, regs), true);
     });
 
     it('ignores other devices and other adapters', () => {
         const obj = { regType: 'holdingRegs', address: 40351, deviceId: 2 };
-        expect(hasModbusFormula('modbus.0.holdingRegisters.40351_ChaState', obj, regs)).to.equal(false);
-        expect(modbusFormulaRegisters(undefined)).to.deep.equal([]);
+        assert.equal(hasModbusFormula('modbus.0.holdingRegisters.40351_ChaState', obj, regs), false);
+        assert.deepEqual(modbusFormulaRegisters(undefined), []);
     });
 
     it('lists Marstek devices by the address of the force mode register', () => {
-        expect(
+        assert.deepEqual(
             presetChoices('marstek-modbus', {
                 'modbus.2.holdingRegisters.42010_My Battery Force Charge/Discharge Mode': null,
                 'modbus.2.holdingRegisters.420100_other': null,
             }),
-        ).to.deep.equal([{ label: 'modbus.2.holdingRegisters (Marstek Venus)', value: 'modbus.2.holdingRegisters' }]);
+            [{ label: 'modbus.2.holdingRegisters (Marstek Venus)', value: 'modbus.2.holdingRegisters' }],
+        );
     });
 
     it('fills the Marstek Venus gen 3: control, mode, split power, SoC in 0.1 %', () => {
@@ -194,9 +197,9 @@ describe('modbus formulas', () => {
             [`${f}.30006_ACPower`]: st(0),
         };
         const r = resolvePreset('marstek-modbus', f, v);
-        expect(r.error).to.equal(undefined);
-        expect(r.warnings).to.deep.equal([]);
-        expect(r.settings).to.include({
+        assert.equal(r.error, undefined);
+        assert.deepEqual(r.warnings, []);
+        assert.partialDeepStrictEqual(r.settings, {
             setpointMode: 'split',
             chargeId: `${f}.42020_Charge`,
             dischargeId: `${f}.42021_Discharge`,
@@ -213,7 +216,7 @@ describe('modbus formulas', () => {
             enableOff: 21947,
         });
         // A factor entered in the modbus adapter already scales the SoC.
-        expect(resolvePreset('marstek-modbus', f, v, { [`${f}.34002_SOC`]: 0.1 }).settings?.socScale).to.equal(1);
+        assert.equal(resolvePreset('marstek-modbus', f, v, { [`${f}.34002_SOC`]: 0.1 }).settings?.socScale, 1);
     });
 
     it('fills the Marstek Venus gen 2 and warns about an invalid SoC', () => {
@@ -226,11 +229,11 @@ describe('modbus formulas', () => {
             [`${f}.32102_BatPower`]: st(-100),
         };
         const ok = resolvePreset('marstek-modbus', f, { ...base, [`${f}.32104_SOC`]: st(45) });
-        expect(ok.settings).to.include({ socScale: 1, powerId: `${f}.32102_BatPower`, powerInvert: false });
-        expect(ok.warnings).to.deep.equal([]);
+        assert.partialDeepStrictEqual(ok.settings, { socScale: 1, powerId: `${f}.32102_BatPower`, powerInvert: false });
+        assert.deepEqual(ok.warnings, []);
         const bad = resolvePreset('marstek-modbus', f, { ...base, [`${f}.32104_SOC`]: st(0) });
-        expect(bad.warnings[0]).to.include('34002');
-        expect(resolvePreset('marstek-modbus', f, base).error).to.include('34002 or 32104');
+        assert.ok(bad.warnings[0].includes('34002'));
+        assert.ok(resolvePreset('marstek-modbus', f, base).error?.includes('34002 or 32104'));
     });
 
     it('finds Marstek registers by the object address when the id has none or another form', () => {
@@ -247,18 +250,16 @@ describe('modbus formulas', () => {
             [`${f}._Force_Mode`]: 42010,
             [`${f}._SOC`]: 32104,
         };
-        expect(presetChoices('marstek-modbus', v, addresses)).to.deep.equal([
-            { label: `${f} (Marstek Venus)`, value: f },
-        ]);
+        assert.deepEqual(presetChoices('marstek-modbus', v, addresses), [{ label: `${f} (Marstek Venus)`, value: f }]);
         const r = resolvePreset('marstek-modbus', f, v, {}, addresses);
-        expect(r.settings).to.include({
+        assert.partialDeepStrictEqual(r.settings, {
             enableId: `${f}._RS485_Control_Mode`,
             modeId: `${f}._Force_Mode`,
             chargeId: `${f}.42020Set_Charging_Power`,
             dischargeId: `${f}.042021_Set_Discharging_Power`,
             socId: `${f}._SOC`,
         });
-        expect(resolvePreset('marstek-modbus', '0', v).error).to.include('choose the Marstek from the list');
+        assert.ok(resolvePreset('marstek-modbus', '0', v).error?.includes('choose the Marstek from the list'));
     });
 });
 
@@ -321,50 +322,52 @@ function allObjects(node: unknown, out: Record<string, unknown>[] = []): Record<
 
 describe('preset registry', () => {
     it('has unique ids and i18n keys, and the generic functions cover every entry', () => {
-        expect(new Set(PRESETS).size, 'duplicate preset id').to.equal(PRESETS.length);
-        expect(new Set(PRESET_DEFINITIONS.map(d => d.i18n)).size, 'duplicate i18n key').to.equal(PRESETS.length);
+        assert.equal(new Set(PRESETS).size, PRESETS.length, 'duplicate preset id');
+        assert.equal(new Set(PRESET_DEFINITIONS.map(d => d.i18n)).size, PRESETS.length, 'duplicate i18n key');
         for (const id of PRESETS) {
-            expect(asPreset(id)).to.equal(id);
-            expect(presetPattern(id), `${id}: pattern`).to.match(/\*/);
-            expect(presetExtraPatterns(id, MINIMAL[id].device)).to.be.an('array');
-            expect(presetNeedsAddresses(id)).to.be.a('boolean');
+            assert.equal(asPreset(id), id);
+            assert.match(presetPattern(id), /\*/, `${id}: pattern`);
+            assert.ok(Array.isArray(presetExtraPatterns(id, MINIMAL[id].device)));
+            assert.equal(typeof presetNeedsAddresses(id), 'boolean');
         }
-        expect(asPreset('custom')).to.equal(undefined);
-        expect(asPreset('constructor')).to.equal(undefined);
+        assert.equal(asPreset('custom'), undefined);
+        assert.equal(asPreset('constructor'), undefined);
     });
 
     it('resolves every entry with a minimal fixture and lists its device', () => {
         for (const id of PRESETS) {
             const { device, values, addresses } = MINIMAL[id];
             const r = resolvePreset(id, device, values, {}, addresses);
-            expect(r.error, `${id}: ${r.error}`).to.equal(undefined);
+            assert.equal(r.error, undefined, `${id}: ${r.error}`);
             const s = r.settings!;
-            expect(s.socId, `${id}: socId`).to.not.equal('');
+            assert.notEqual(s.socId, '', `${id}: socId`);
             if (s.setpointMode === 'signed') {
-                expect(s.setpointId, `${id}: setpointId`).to.not.equal('');
+                assert.notEqual(s.setpointId, '', `${id}: setpointId`);
             } else {
-                expect(s.chargeId && s.dischargeId, `${id}: chargeId/dischargeId`).to.not.equal('');
+                assert.notEqual(s.chargeId && s.dischargeId, '', `${id}: chargeId/dischargeId`);
             }
             for (const k of ['setpointInvert', 'powerId', 'powerInvert', 'setpointUnit', 'rewriteSec', 'safeSwitch']) {
-                expect(s, `${id}: ${k}`).to.have.property(k);
+                assert.ok(k in s, `${id}: ${k}`);
             }
-            expect(
-                presetChoices(id, values, addresses).map(c => c.value),
+            assert.ok(
+                presetChoices(id, values, addresses)
+                    .map(c => c.value)
+                    .includes(device),
                 `${id}: device list`,
-            ).to.include(device);
+            );
             // A missing setpoint register is an error, never settings without it.
-            expect(resolvePreset(id, device, {}, {}, addresses).error, `${id}: empty`).to.be.a('string');
+            assert.equal(typeof resolvePreset(id, device, {}, {}, addresses).error, 'string', `${id}: empty`);
         }
     });
 
     it('has an option, a hint and texts on the settings page for every entry', () => {
         const objs = allObjects(JSON.parse(repoFile('admin/jsonConfig.json')));
         const typeSelect = objs.find(o => o.attr === 'type' && Array.isArray(o.options));
-        expect(typeSelect, 'admin/jsonConfig.json: select "type" not found').to.not.equal(undefined);
+        assert.notEqual(typeSelect, undefined, 'admin/jsonConfig.json: select "type" not found');
         const options = typeSelect!.options as { label?: string; value?: string }[];
         const i18nDir = join(__dirname, '..', '..', 'admin', 'i18n');
         const languages = readdirSync(i18nDir).filter(f => f.endsWith('.json'));
-        expect(languages.length, 'admin/i18n: languages').to.equal(11);
+        assert.equal(languages.length, 11, 'admin/i18n: languages');
         const texts = languages.map(f => ({
             f,
             keys: JSON.parse(readFileSync(join(i18nDir, f), 'utf8')) as Record<string, string>,
@@ -387,7 +390,7 @@ describe('preset registry', () => {
                 }
             }
         }
-        expect(missing, `missing for a template:\n${missing.join('\n')}`).to.deep.equal([]);
+        assert.deepEqual(missing, [], `missing for a template:\n${missing.join('\n')}`);
     });
 
     it('has a row in the device type table of both READMEs for every entry', () => {
@@ -403,6 +406,6 @@ describe('preset registry', () => {
                 }
             }
         }
-        expect(missing, `missing for a template:\n${missing.join('\n')}`).to.deep.equal([]);
+        assert.deepEqual(missing, [], `missing for a template:\n${missing.join('\n')}`);
     });
 });

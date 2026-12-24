@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
 import { Coordinator, ObservedBattery, type ObservedConfig } from './observed';
 import { StateCache } from './stateCache';
 
@@ -31,37 +31,37 @@ describe('ObservedBattery', () => {
     });
 
     it('reads SoC with scale factor and signed power, inverted if wanted', () => {
-        expect(new ObservedBattery(cfg({ socScale: 0.01 }), cache).read()).to.deep.equal({
+        assert.deepEqual(new ObservedBattery(cfg({ socScale: 0.01 }), cache).read(), {
             name: 'BYD',
             online: true,
             stale: false,
             soc: 7.9,
             powerW: -448,
         });
-        expect(new ObservedBattery(cfg({ socScale: 0.01, powerInvert: true }), cache).read().powerW).to.equal(448);
+        assert.equal(new ObservedBattery(cfg({ socScale: 0.01, powerInvert: true }), cache).read().powerW, 448);
     });
 
     it('reads split power as charge minus discharge', () => {
         const b = new ObservedBattery(cfg({ socScale: 0.01, powerMode: 'split' }), cache);
-        expect(b.read().powerW).to.equal(-448);
-        expect(b.stateIds()).to.deep.equal(['m.soc', 'm.in', 'm.out', 'm.info.connection']);
+        assert.equal(b.read().powerW, -448);
+        assert.deepEqual(b.stateIds(), ['m.soc', 'm.in', 'm.out', 'm.info.connection']);
     });
 
     it('works without a power data point', () => {
         const b = new ObservedBattery(cfg({ socScale: 0.01, powerId: '' }), cache);
-        expect(b.measuresPower).to.equal(false);
-        expect(b.read()).to.include({ online: true });
-        expect(b.read().powerW).to.be.NaN;
+        assert.equal(b.measuresPower, false);
+        assert.partialDeepStrictEqual(b.read(), { online: true });
+        assert.equal(b.read().powerW, NaN);
     });
 
     it('is offline without connection, without SoC or with an impossible SoC', () => {
-        expect(new ObservedBattery(cfg(), cache).read().online, 'SoC 790 %').to.equal(false);
+        assert.equal(new ObservedBattery(cfg(), cache).read().online, false, 'SoC 790 %');
         const b = new ObservedBattery(cfg({ socScale: 0.01 }), cache);
         set('m.info.connection', false);
-        expect(b.read().online, 'connection lost').to.equal(false);
+        assert.equal(b.read().online, false, 'connection lost');
         set('m.info.connection', true);
         cache.update('m.soc', null);
-        expect(b.read().online, 'no SoC').to.equal(false);
+        assert.equal(b.read().online, false, 'no SoC');
     });
 });
 
@@ -72,7 +72,7 @@ describe('Coordinator', () => {
     beforeEach(() => (cache = new StateCache()));
 
     it('allows everything without observed batteries', () => {
-        expect(new Coordinator([]).update()).to.deep.equal({
+        assert.deepEqual(new Coordinator([]).update(), {
             charge: true,
             discharge: true,
             gridCorrectionW: 0,
@@ -87,16 +87,10 @@ describe('Coordinator', () => {
             set('m.soc', soc);
             return c.update().charge;
         };
-        expect([at(50), at(94), at(95), at(93), at(92), at(91.9), at(94), at(95)]).to.deep.equal([
-            false,
-            false,
-            true,
-            true,
-            true,
-            false,
-            false,
-            true,
-        ]);
+        assert.deepEqual(
+            [at(50), at(94), at(95), at(93), at(92), at(91.9), at(94), at(95)],
+            [false, false, true, true, true, false, false, true],
+        );
     });
 
     it('opens discharging at the threshold and closes it only above threshold plus hysteresis', () => {
@@ -106,14 +100,7 @@ describe('Coordinator', () => {
             set('m.soc', soc);
             return c.update().discharge;
         };
-        expect([at(50), at(11), at(10), at(13), at(13.1), at(12)]).to.deep.equal([
-            false,
-            false,
-            true,
-            true,
-            false,
-            false,
-        ]);
+        assert.deepEqual([at(50), at(11), at(10), at(13), at(13.1), at(12)], [false, false, true, true, false, false]);
     });
 
     it('needs all observed batteries full or empty', () => {
@@ -124,25 +111,25 @@ describe('Coordinator', () => {
         set('m.power', 0);
         set('m.soc', 100);
         set('b.soc', 80);
-        expect(c.update()).to.include({ charge: false, discharge: false });
+        assert.partialDeepStrictEqual(c.update(), { charge: false, discharge: false });
         set('b.soc', 96);
-        expect(c.update()).to.include({ charge: true, note: 'BYD 100 %, B 96 %: charging allowed' });
+        assert.partialDeepStrictEqual(c.update(), { charge: true, note: 'BYD 100 %, B 96 %: charging allowed' });
     });
 
     it('counts the discharge of the observed battery as import while charging is allowed', () => {
         const c = new Coordinator([new ObservedBattery(cfg(), cache)]);
         set('m.soc', 97);
         set('m.power', -600);
-        expect(c.update().gridCorrectionW).to.equal(600);
+        assert.equal(c.update().gridCorrectionW, 600);
         set('m.power', 300); // charging itself: no correction while only charging is open
-        expect(c.update().gridCorrectionW).to.equal(0);
+        assert.equal(c.update().gridCorrectionW, 0);
     });
 
     it('counts the charge of the observed battery as export while discharging is allowed', () => {
         const c = new Coordinator([new ObservedBattery(cfg(), cache)]);
         set('m.soc', 8);
         set('m.power', 700);
-        expect(c.update().gridCorrectionW).to.equal(-700);
+        assert.equal(c.update().gridCorrectionW, -700);
     });
 
     it('closes both directions while values are missing and reopens afterwards', () => {
@@ -150,15 +137,15 @@ describe('Coordinator', () => {
         set('m.soc', 99);
         set('m.power', 0);
         set('m.info.connection', true);
-        expect(c.update().charge).to.equal(true);
+        assert.equal(c.update().charge, true);
         set('m.info.connection', false);
-        expect(c.update()).to.deep.include({
+        assert.partialDeepStrictEqual(c.update(), {
             charge: false,
             discharge: false,
             note: 'no current values of BYD - batteries stay at 0 W',
         });
         set('m.info.connection', true);
-        expect(c.update().charge).to.equal(true);
+        assert.equal(c.update().charge, true);
     });
 });
 
@@ -175,24 +162,24 @@ describe('ObservedBattery (outdated values)', () => {
 
     it('ignores the age without a timeout', () => {
         const r = new ObservedBattery(cfg(), setup(1000)).read(10_000_000);
-        expect(r.online).to.equal(true);
-        expect(r.stale).to.equal(false);
+        assert.equal(r.online, true);
+        assert.equal(r.stale, false);
     });
 
     it('goes offline when no value was updated within the timeout (update time, not change)', () => {
         const b = new ObservedBattery(cfg({ staleSec: 60 }), setup(1_000_000));
-        expect(b.read(1_050_000).online).to.equal(true);
+        assert.equal(b.read(1_050_000).online, true);
         const r = b.read(1_061_000);
-        expect(r).to.include({ online: false, stale: true });
+        assert.partialDeepStrictEqual(r, { online: false, stale: true });
     });
 
     it('comes back with a fresh value and lets the coordinator name the reason', () => {
         const cache = setup(1_000_000);
         const co = new Coordinator([new ObservedBattery(cfg({ staleSec: 60 }), cache)]);
         const g = co.update(1_100_000);
-        expect(g).to.include({ charge: false, discharge: false });
-        expect(g.note).to.contain('BYD not updated in time');
+        assert.partialDeepStrictEqual(g, { charge: false, discharge: false });
+        assert.ok(g.note.includes('BYD not updated in time'));
         at(cache, 'm.power', 0, 1_100_000);
-        expect(co.update(1_100_500).note).to.not.contain('not updated');
+        assert.ok(!co.update(1_100_500).note.includes('not updated'));
     });
 });

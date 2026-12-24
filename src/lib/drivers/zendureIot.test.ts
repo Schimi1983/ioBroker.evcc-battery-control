@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
 import * as sinon from 'sinon';
 import { DEFAULT_PARAMS } from '../params';
 import { type ControlIo, StateCache } from '../stateCache';
@@ -18,55 +18,55 @@ const T = { instance: 'mqtt.3', productKey: '2Qe7C9', deviceId: 'AbCd1234' };
 
 describe('Zendure own broker: values', () => {
     it('translates the device values into the app MQTT form', () => {
-        expect(translateProperty('acMode', 1)).to.equal('Input mode');
-        expect(translateProperty('acMode', 2)).to.equal('Output mode');
-        expect(translateProperty('smartMode', 1)).to.equal('ON');
-        expect(translateProperty('minSoc', 100)).to.equal(10);
-        expect(translateProperty('socSet', 950)).to.equal(95);
-        expect(translateProperty('electricLevel', 57)).to.equal(57);
-        expect(translateProperty('packState', 2)).to.equal('discharging');
-        expect(translateProperty('unknownThing', 5)).to.equal(undefined);
+        assert.equal(translateProperty('acMode', 1), 'Input mode');
+        assert.equal(translateProperty('acMode', 2), 'Output mode');
+        assert.equal(translateProperty('smartMode', 1), 'ON');
+        assert.equal(translateProperty('minSoc', 100), 10);
+        assert.equal(translateProperty('socSet', 950), 95);
+        assert.equal(translateProperty('electricLevel', 57), 57);
+        assert.equal(translateProperty('packState', 2), 'discharging');
+        assert.equal(translateProperty('unknownThing', 5), undefined);
     });
 
     it('translates the pack values into units', () => {
-        expect(translatePackField('maxVol', 337)).to.equal(3.37);
-        expect(translatePackField('totalVol', 5340)).to.equal(53.4);
-        expect(translatePackField('batcur', 65516)).to.equal(-2);
-        expect(translatePackField('batcur', 25)).to.equal(2.5);
-        expect(translatePackField('state', 1)).to.equal('charging');
-        expect(translatePackField('sn', 'X')).to.equal(undefined);
+        assert.equal(translatePackField('maxVol', 337), 3.37);
+        assert.equal(translatePackField('totalVol', 5340), 53.4);
+        assert.equal(translatePackField('batcur', 65516), -2);
+        assert.equal(translatePackField('batcur', 25), 2.5);
+        assert.equal(translatePackField('state', 1), 'charging');
+        assert.equal(translatePackField('sn', 'X'), undefined);
     });
 
     it('rounds the powers the way the device takes them', () => {
-        expect(roundCharge(0)).to.equal(0);
-        expect(roundCharge(20)).to.equal(0);
-        expect(roundCharge(30)).to.equal(50);
-        expect(roundCharge(1234)).to.equal(1200);
-        expect(roundDischarge(0)).to.equal(0);
-        expect(roundDischarge(10)).to.equal(0);
-        expect(roundDischarge(20)).to.equal(30);
-        expect(roundDischarge(45)).to.equal(60);
-        expect(roundDischarge(60)).to.equal(60);
-        expect(roundDischarge(75)).to.equal(90);
-        expect(roundDischarge(95)).to.equal(100);
-        expect(roundDischarge(101)).to.equal(110);
+        assert.equal(roundCharge(0), 0);
+        assert.equal(roundCharge(20), 0);
+        assert.equal(roundCharge(30), 50);
+        assert.equal(roundCharge(1234), 1200);
+        assert.equal(roundDischarge(0), 0);
+        assert.equal(roundDischarge(10), 0);
+        assert.equal(roundDischarge(20), 30);
+        assert.equal(roundDischarge(45), 60);
+        assert.equal(roundDischarge(60), 60);
+        assert.equal(roundDischarge(75), 90);
+        assert.equal(roundDischarge(95), 100);
+        assert.equal(roundDischarge(101), 110);
         // ace 1500: 100 W steps
-        expect(roundCharge(260, { chargeStepW: 100, dischargeStepW: 10, minW: 100 })).to.equal(200);
-        expect(roundCharge(60, { chargeStepW: 100, dischargeStepW: 10, minW: 100 })).to.equal(100);
+        assert.equal(roundCharge(260, { chargeStepW: 100, dischargeStepW: 10, minW: 100 }), 200);
+        assert.equal(roundCharge(60, { chargeStepW: 100, dischargeStepW: 10, minW: 100 }), 100);
     });
 
     it('writes the time zone offset', () => {
-        expect(zoneOffset(new Date())).to.match(/^[+-]\d\d:\d\d$/);
+        assert.match(zoneOffset(new Date()), /^[+-]\d\d:\d\d$/);
     });
 
     it('reads the device from the selection', () => {
-        expect(iotTopics('mqtt.3.2Qe7C9', 'AbCd1234')).to.deep.equal(T);
-        expect(iotTopics('mqtt.2.Zendure', 'X')).to.deep.equal({
+        assert.deepEqual(iotTopics('mqtt.3.2Qe7C9', 'AbCd1234'), T);
+        assert.deepEqual(iotTopics('mqtt.2.Zendure', 'X'), {
             instance: 'mqtt.2',
             productKey: 'Zendure',
             deviceId: 'X',
         });
-        expect(iotTopics('mqtt.2.Zendure.more', 'X')).to.equal(null);
+        assert.equal(iotTopics('mqtt.2.Zendure.more', 'X'), null);
     });
 });
 
@@ -119,7 +119,7 @@ describe('ZendureIotDriver', () => {
             io,
             DEFAULT_PARAMS,
             (instance, topic, message) => {
-                expect(instance).to.equal('mqtt.3');
+                assert.equal(instance, 'mqtt.3');
                 sent.push({ topic, body: JSON.parse(message) as Record<string, unknown> });
             },
             0,
@@ -136,14 +136,14 @@ describe('ZendureIotDriver', () => {
     });
 
     it('subscribes only the real states of the device', () => {
-        expect(driver.stateIds()).to.deep.equal([reportStateId(T), timeSyncStateId(T)]);
+        assert.deepEqual(driver.stateIds(), [reportStateId(T), timeSyncStateId(T)]);
     });
 
     it('asks for all values and is offline until the device reports', () => {
         const s = driver.status();
-        expect(s.online).to.equal(false);
-        expect(sent[0]?.topic).to.equal('iot/2Qe7C9/AbCd1234/properties/read');
-        expect(sent[0]?.body).to.deep.equal({ properties: ['getAll'] });
+        assert.equal(s.online, false);
+        assert.equal(sent[0]?.topic, 'iot/2Qe7C9/AbCd1234/properties/read');
+        assert.deepEqual(sent[0]?.body, { properties: ['getAll'] });
     });
 
     it('takes a report, starts the regular reports and takes the device back from 200 W', async () => {
@@ -165,17 +165,17 @@ describe('ZendureIotDriver', () => {
             packData: [{ sn: 'PACK1', socLevel: 57, maxVol: 335, minVol: 333, maxTemp: 2981 }],
         });
         const s = driver.status();
-        expect(s.online).to.equal(true);
-        expect(s.soc).to.equal(57);
-        expect(driver.hwDischargeW).to.equal(800);
-        expect(driver.hwChargeW).to.equal(2400);
-        expect(driver.reportedPacks()).to.deep.equal(['PACK1']);
+        assert.equal(s.online, true);
+        assert.equal(s.soc, 57);
+        assert.equal(driver.hwDischargeW, 800);
+        assert.equal(driver.hwChargeW, 2400);
+        assert.deepEqual(driver.reportedPacks(), ['PACK1']);
         const start = writesOf()[0];
-        expect(start).to.include({ messageId: 10, deviceId: 'AbCd1234' });
-        expect(start?.properties).to.deep.equal({ gridStandard: 0, outputLimit: 200, inverseMaxPower: 800 });
+        assert.partialDeepStrictEqual(start, { messageId: 10, deviceId: 'AbCd1234' });
+        assert.deepEqual(start?.properties, { gridStandard: 0, outputLimit: 200, inverseMaxPower: 800 });
         clock.tick(600);
         await flush();
-        expect(writesOf()[1]).to.deep.equal({ properties: { outputLimit: 0, smartMode: 1 } });
+        assert.deepEqual(writesOf()[1], { properties: { outputLimit: 0, smartMode: 1 } });
     });
 
     it('sends one JSON per cycle with mode and power, rounded', async () => {
@@ -207,14 +207,12 @@ describe('ZendureIotDriver', () => {
         }
         const switchIndex = props().findIndex(p => p.acMode === 1);
         const powerIndex = props().findIndex(p => p.inputLimit === 1200);
-        expect(switchIndex).to.be.at.least(0);
-        expect(props()[switchIndex]).to.deep.include({ outputLimit: 0 });
-        expect(powerIndex).to.be.greaterThan(switchIndex);
+        assert.ok(switchIndex >= 0);
+        assert.partialDeepStrictEqual(props()[switchIndex], { outputLimit: 0 });
+        assert.ok(powerIndex > switchIndex);
         // nothing but the known commands goes to the device
         props().forEach(p =>
-            expect(Object.keys(p)).to.satisfy((k: string[]) =>
-                k.every(x => ['acMode', 'inputLimit', 'outputLimit', 'smartMode'].includes(x)),
-            ),
+            assert.ok(Object.keys(p).every(x => ['acMode', 'inputLimit', 'outputLimit', 'smartMode'].includes(x))),
         );
     });
 
@@ -240,11 +238,11 @@ describe('ZendureIotDriver', () => {
         for (let i = 0; i < 5; i++) {
             driver.checkFeedback();
             driver.status();
-            expect(driver.apply(145, false, 100).appliedW).to.equal(100);
+            assert.equal(driver.apply(145, false, 100).appliedW, 100);
             await flush();
             clock.tick(2000);
         }
-        expect(writesOf()).to.deep.equal([{ properties: { inputLimit: 100 } }]);
+        assert.deepEqual(writesOf(), [{ properties: { inputLimit: 100 } }]);
     });
 
     it('answers a time request', () => {
@@ -256,8 +254,8 @@ describe('ZendureIotDriver', () => {
         cache.update(timeSyncStateId(T), { val: '{"messageId":3}', ts: t, lc: t, ack: true, from: 'mqtt.3', q: 0 });
         driver.status();
         const reply = sent.find(s => s.topic === 'iot/2Qe7C9/AbCd1234/time-sync/reply');
-        expect(reply?.body).to.include({ messageId: 10, timestamp: Math.floor(t / 1000) });
-        expect(String(reply?.body.zoneOffset)).to.match(/^[+-]\d\d:\d\d$/);
+        assert.partialDeepStrictEqual(reply?.body, { messageId: 10, timestamp: Math.floor(t / 1000) });
+        assert.match(String(reply?.body.zoneOffset), /^[+-]\d\d:\d\d$/);
     });
 
     it('warns once when the device reports but never answers the requests', () => {
@@ -267,8 +265,8 @@ describe('ZendureIotDriver', () => {
             clock.tick(5_000);
         }
         const hits = warns.filter(w => w.includes('does not answer'));
-        expect(hits).to.have.length(1);
-        expect(hits[0]).to.include('iot/2Qe7C9/AbCd1234/properties/read');
+        assert.equal(hits.length, 1);
+        assert.ok(hits[0].includes('iot/2Qe7C9/AbCd1234/properties/read'));
     });
 
     it('does not warn when the device answers', () => {
@@ -277,7 +275,7 @@ describe('ZendureIotDriver', () => {
             driver.status();
             clock.tick(5_000);
         }
-        expect(warns.filter(w => w.includes('does not answer'))).to.have.length(0);
+        assert.equal(warns.filter(w => w.includes('does not answer')).length, 0);
     });
 
     it('takes every message of the getAll answer, not only the last one', () => {
@@ -288,18 +286,18 @@ describe('ZendureIotDriver', () => {
         report({ properties: { acMode: 2, outputLimit: 0, inputLimit: 0, electricLevel: 53, smartMode: 1 } });
         report({ properties: {}, packData: [{ sn: 'PACK1', totalVol: 4940 }] });
         const s = driver.status();
-        expect(s.online).to.equal(true);
-        expect(seen?.get('acMode')).to.equal(2);
-        expect(seen?.get('outputLimit')).to.equal(0);
-        expect(driver.reportedPacks()).to.deep.equal(['PACK1']);
-        expect(warns.filter(w => w.includes('does not answer'))).to.have.length(0);
+        assert.equal(s.online, true);
+        assert.equal(seen?.get('acMode'), 2);
+        assert.equal(seen?.get('outputLimit'), 0);
+        assert.deepEqual(driver.reportedPacks(), ['PACK1']);
+        assert.equal(warns.filter(w => w.includes('does not answer')).length, 0);
     });
 
     it('counts a device without reports for 2 minutes as offline', () => {
         report({ properties: { acMode: 2, electricLevel: 50, smartMode: 1 } });
-        expect(driver.status().online).to.equal(true);
+        assert.equal(driver.status().online, true);
         clock.tick(130_000);
-        expect(driver.status().online).to.equal(false);
+        assert.equal(driver.status().online, false);
     });
 
     it('passes all properties on and sends values set by hand, rounded', () => {
@@ -307,14 +305,14 @@ describe('ZendureIotDriver', () => {
         driver.onProperties(p => (seen = p));
         report({ properties: { electricLevel: 50, lampSwitch: 1, newFirmwareValue: 7 } });
         driver.status();
-        expect(seen?.get('lampSwitch')).to.equal(1);
-        expect(seen?.get('newFirmwareValue')).to.equal(7);
+        assert.equal(seen?.get('lampSwitch'), 1);
+        assert.equal(seen?.get('newFirmwareValue'), 7);
         sent = [];
         driver.writeProperties({ lampSwitch: 0 });
         driver.manualPower(-1234);
         driver.manualPower(101);
         driver.manualPower(0);
-        expect(writesOf()).to.deep.equal([
+        assert.deepEqual(writesOf(), [
             { properties: { lampSwitch: 0 } },
             { properties: { acMode: 1, outputLimit: 0, inputLimit: 1200 } },
             { properties: { acMode: 2, inputLimit: 0, outputLimit: 110 } },

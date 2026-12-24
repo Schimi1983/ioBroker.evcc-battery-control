@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
 import { OscillationMonitor, ReactionMonitor } from './controlMonitor';
 
 describe('OscillationMonitor', () => {
@@ -9,7 +9,7 @@ describe('OscillationMonitor', () => {
             const phase = Math.floor(t / 10_000) % 2;
             count = m.add(t, phase ? -200 : 200);
         }
-        expect(m.judge(count)).to.equal(true);
+        assert.equal(m.judge(count), true);
     });
 
     it('ignores noise and single load steps', () => {
@@ -19,7 +19,7 @@ describe('OscillationMonitor', () => {
             const step = t > 100_000 && t < 160_000 ? 1500 : 300; // kettle
             count = m.add(t, step + ((t / 2000) % 2 ? 60 : -60));
         }
-        expect(m.judge(count)).to.equal(false);
+        assert.equal(m.judge(count), false);
     });
 
     it('ignores swings the house load explains (pulsing load, the batteries follow it)', () => {
@@ -29,7 +29,7 @@ describe('OscillationMonitor', () => {
             const load = Math.floor(t / 20_000) % 2 ? 2500 : 2100; // e.g. an induction hob pulsing
             count = m.add(t, -load + 50, load);
         }
-        expect(m.judge(count)).to.equal(false);
+        assert.equal(m.judge(count), false);
     });
 
     it('detects a swing while the house load stays the same', () => {
@@ -38,7 +38,7 @@ describe('OscillationMonitor', () => {
         for (let t = 0; t <= 240_000; t += 2000) {
             count = m.add(t, Math.floor(t / 10_000) % 2 ? -2300 : -1900, 2100);
         }
-        expect(m.judge(count)).to.equal(true);
+        assert.equal(m.judge(count), true);
     });
 
     it('forgets old reversals', () => {
@@ -50,7 +50,7 @@ describe('OscillationMonitor', () => {
         for (let t = 242_000; t <= 600_000; t += 2000) {
             count = m.add(t, 0);
         }
-        expect(count).to.equal(0);
+        assert.equal(count, 0);
     });
 });
 
@@ -83,11 +83,11 @@ describe('ReactionMonitor', () => {
     }
 
     it('is quiet when the battery reacts as at its self test', () => {
-        expect(run(4)).to.equal(0);
+        assert.equal(run(4), 0);
     });
 
     it('reports a battery that became much slower', () => {
-        expect(run(30)).to.be.greaterThan(15);
+        assert.ok(run(30) > 15);
     });
 
     it('does not judge large steps that the device ramps (grid charging at full power)', () => {
@@ -99,14 +99,14 @@ describe('ReactionMonitor', () => {
             }
             for (let s = 0; s < 40; s += 2, t += 2000) {
                 // Ramp of 150 W/s: 63 % of 2400 W after about 10 s.
-                expect(m.add(t, 2400, Math.min(2400, s * 150), true, 3.6)).to.be.NaN;
+                assert.equal(m.add(t, 2400, Math.min(2400, s * 150), true, 3.6), NaN);
             }
         }
     });
 
     it('does not judge without self test or measurement', () => {
         const m = new ReactionMonitor();
-        expect(m.add(0, 0, 0, true, 0)).to.be.NaN;
-        expect(m.add(2000, 800, NaN, true, 5)).to.be.NaN;
+        assert.equal(m.add(0, 0, 0, true, 0), NaN);
+        assert.equal(m.add(2000, 800, NaN, true, 5), NaN);
     });
 });

@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
 import {
     evccBatteryChoices,
     evccChoices,
@@ -25,25 +25,25 @@ describe('discovery', () => {
             'mqtt.0.homeassistant.select.X1_acMode.config': st(JSON.stringify({ stat_t: 'home/zen/select/X1/acMode' })),
             'mqtt.0.homeassistant.select.bad_acMode.config': st('no json'),
         });
-        expect(choices).to.deep.equal([
+        assert.deepEqual(choices, [
             { label: 'solarFlow3000MixAC+ – ANACVCDLP272418 (mqtt.2)', value: 'mqtt.2.Zendure.ANACVCDLP272418' },
             { label: 'Zendure – X1 (mqtt.0)', value: 'mqtt.0.home.zen.X1' },
         ]);
     });
 
     it('splits the chosen device into folder and id', () => {
-        expect(splitZendureDevice('mqtt.2.Zendure.ANACVCDLP272418')).to.deep.equal({
+        assert.deepEqual(splitZendureDevice('mqtt.2.Zendure.ANACVCDLP272418'), {
             mqttBase: 'mqtt.2.Zendure',
             deviceId: 'ANACVCDLP272418',
         });
-        expect(splitZendureDevice('')).to.deep.equal({ mqttBase: '', deviceId: '' });
+        assert.deepEqual(splitZendureDevice(''), { mqttBase: '', deviceId: '' });
     });
 
     it('lists evcc instances and their batteries', () => {
-        expect(evccChoices({ 'mqtt.1.evcc.site.grid.power': st(569) })).to.deep.equal([
+        assert.deepEqual(evccChoices({ 'mqtt.1.evcc.site.grid.power': st(569) }), [
             { label: 'mqtt.1.evcc', value: 'mqtt.1.evcc' },
         ]);
-        expect(
+        assert.deepEqual(
             evccBatteryChoices(
                 {
                     'mqtt.1.evcc.site.battery.devices.1.title': st('Zendure Speicher'),
@@ -52,10 +52,11 @@ describe('discovery', () => {
                 },
                 'mqtt.1.evcc',
             ),
-        ).to.deep.equal([
-            { label: '1 – Zendure Speicher', value: '1' },
-            { label: '2', value: '2' },
-        ]);
+            [
+                { label: '1 – Zendure Speicher', value: '1' },
+                { label: '2', value: '2' },
+            ],
+        );
     });
 
     it('finds Zendure devices on an own broker', () => {
@@ -65,7 +66,7 @@ describe('discovery', () => {
             'mqtt.3.iot.2Qe7C9.AbCd1234.properties.report': st,
             'mqtt.3.something.else': st,
         });
-        expect(choices).to.deep.equal([
+        assert.deepEqual(choices, [
             { label: 'Zendure 2Qe7C9 – AbCd1234 (own broker, mqtt.3)', value: 'mqtt.3.2Qe7C9.AbCd1234' },
         ]);
     });
@@ -88,8 +89,11 @@ describe('discovery', () => {
                 },
                 NOW,
             );
-            expect(meters.map(m => m.kind)).to.deep.equal(['pulse', 'smartmeter', 'shelly', 'evcc']);
-            expect(meters[2]?.label).to.equal(`Shelly 3EM "EM3_Zaehlerschrank" (${shelly3em})`);
+            assert.deepEqual(
+                meters.map(m => m.kind),
+                ['pulse', 'smartmeter', 'shelly', 'evcc'],
+            );
+            assert.equal(meters[2]?.label, `Shelly 3EM "EM3_Zaehlerschrank" (${shelly3em})`);
         });
 
         it('leaves out stale, non-numeric and unrelated states', () => {
@@ -104,7 +108,7 @@ describe('discovery', () => {
                 },
                 NOW,
             );
-            expect(meters).to.deep.equal([
+            assert.deepEqual(meters, [
                 {
                     id: 'shelly.0.shellypro3em400#a#1.EM1.TotalActivePower',
                     kind: 'shelly',
@@ -118,20 +122,20 @@ describe('discovery', () => {
                 { ...empty, pulse: { 'tibberlink.0.LocalPulse.0.Power': p(1) }, shelly: { [shelly3em]: p(1) } },
                 NOW,
             );
-            expect(pickGridMeter(meters)?.id).to.equal('tibberlink.0.LocalPulse.0.Power');
+            assert.equal(pickGridMeter(meters)?.id, 'tibberlink.0.LocalPulse.0.Power');
         });
 
         it('picks a single Shelly 3EM, but not one of two', () => {
             const one = gridMeterCandidates({ ...empty, shelly: { [shelly3em]: p(1) } }, NOW);
-            expect(pickGridMeter(one)?.id).to.equal(shelly3em);
+            assert.equal(pickGridMeter(one)?.id, shelly3em);
             const two = gridMeterCandidates({ ...empty, shelly: { [shelly3em]: p(1), [pro3em]: p(2) } }, NOW);
-            expect(pickGridMeter(two)).to.equal(undefined);
+            assert.equal(pickGridMeter(two), undefined);
         });
 
         it('never picks evcc on its own', () => {
             const meters = gridMeterCandidates({ ...empty, evcc: { 'mqtt.1.evcc.site.grid.power': p(1) } }, NOW);
-            expect(meters).to.have.length(1);
-            expect(pickGridMeter(meters)).to.equal(undefined);
+            assert.equal(meters.length, 1);
+            assert.equal(pickGridMeter(meters), undefined);
         });
     });
 });

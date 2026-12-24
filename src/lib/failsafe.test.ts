@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
 import type { FailsafeCommand } from './drivers/driver';
 import { failsafePlan, mqttTopicOf } from './failsafe';
 
@@ -14,9 +14,9 @@ const driver = (
 
 describe('failsafe', () => {
     it('maps states of MQTT instances to their topics', () => {
-        expect(mqttTopicOf('mqtt.2.Zendure.number.SN1.outputLimit.set')).to.equal('Zendure/number/SN1/outputLimit/set');
-        expect(mqttTopicOf('modbus.0.holdingRegisters.40356_InWRte')).to.equal(null);
-        expect(mqttTopicOf('mqtt-client.0.x')).to.equal(null);
+        assert.equal(mqttTopicOf('mqtt.2.Zendure.number.SN1.outputLimit.set'), 'Zendure/number/SN1/outputLimit/set');
+        assert.equal(mqttTopicOf('modbus.0.holdingRegisters.40356_InWRte'), null);
+        assert.equal(mqttTopicOf('mqtt-client.0.x'), null);
     });
 
     it('lists reachable batteries as MQTT messages and the others separately', () => {
@@ -33,12 +33,12 @@ describe('failsafe', () => {
                 { stateId: 'other.0.b', value: 0 },
             ]),
         ]);
-        expect(plan.mqtt).to.deep.equal([
+        assert.deepEqual(plan.mqtt, [
             { battery: 'Garage', topic: 'Zendure/number/SN1/outputLimit/set', payload: '0' },
             { battery: 'Garage', topic: 'Zendure/number/SN1/inputLimit/set', payload: '0' },
             { battery: 'Hyper', topic: 'iot/PK/DK/properties/write', payload: '{"properties":{"outputLimit":0}}' },
         ]);
-        expect(plan.other).to.deep.equal([
+        assert.deepEqual(plan.other, [
             { battery: 'Fronius', revertsByItself: true },
             { battery: 'Mixed', revertsByItself: false },
         ]);

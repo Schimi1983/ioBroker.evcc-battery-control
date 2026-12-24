@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
 import * as sinon from 'sinon';
 import type { GenericDeviceConfig } from './config';
 import { BatteryController, type RuntimeSettings } from './controller';
@@ -139,35 +139,36 @@ describe('BatteryController (closed loop)', () => {
 
     it('settles the base load at about 0 W', () => {
         const seen = run(90);
-        expect(Math.abs(seen[seen.length - 1] ?? NaN)).to.be.at.most(30);
+        assert.ok(Math.abs(seen[seen.length - 1] ?? NaN) <= 30);
     });
 
     it('follows a load step of 1000 W without large overshoot', () => {
         run(90);
         plant.loadW = 1300;
         const seen = run(90);
-        expect(Math.abs(seen[seen.length - 1] ?? NaN)).to.be.at.most(30);
+        assert.ok(Math.abs(seen[seen.length - 1] ?? NaN) <= 30);
         // feeding into the grid after the step (overshoot) stays small
-        expect(Math.min(...seen)).to.be.greaterThan(-250);
+        assert.ok(Math.min(...seen) > -250);
     });
 
     it('charges a solar surplus', () => {
         plant.loadW = -800;
         run(90);
-        expect(cache.num(SET)).to.be.closeTo(800, 40);
+        assert.ok(Math.abs(cache.num(SET) - 800) <= 40);
     });
 
     it('measures the battery in a self test and derives KI from it', () => {
         run(60);
         controller.requestSelfTest('test');
         run(10 * 60);
-        expect(String(published.get('devices.test.test.state'))).to.match(/^finished/);
+        assert.match(String(published.get('devices.test.test.state')), /^finished/);
         const response = Number(published.get('devices.test.test.responseTime'));
-        expect(response).to.be.within(5, 9);
-        expect(published.get('status.ki')).to.be.within(0.06, 0.11);
+        assert.ok(response >= 5 && response <= 9);
+        const ki = Number(published.get('status.ki'));
+        assert.ok(ki >= 0.06 && ki <= 0.11);
         // afterwards the normal control takes over again
         const seen = run(90);
-        expect(Math.abs(seen[seen.length - 1] ?? NaN)).to.be.at.most(30);
+        assert.ok(Math.abs(seen[seen.length - 1] ?? NaN) <= 30);
     });
 
     it('finishes a self test on a device that rounds the step to its power steps', () => {
@@ -213,7 +214,7 @@ describe('BatteryController (closed loop)', () => {
         run(60);
         controller.requestSelfTest('test');
         run(15 * 60);
-        expect(String(published.get('devices.test.test.state'))).to.match(/^finished/);
+        assert.match(String(published.get('devices.test.test.state')), /^finished/);
     });
 
     it('queues a second self test instead of dropping it', () => {
@@ -222,30 +223,30 @@ describe('BatteryController (closed loop)', () => {
         run(4);
         // a second click on the same battery changes nothing
         controller.requestSelfTest('test');
-        expect(String(published.get('devices.test.test.state'))).to.not.match(/^waiting/);
+        assert.doesNotMatch(String(published.get('devices.test.test.state')), /^waiting/);
         controller.requestSelfTest('other');
-        expect(published.get('devices.other.test.state')).to.equal('waiting: runs after the self test of test');
+        assert.equal(published.get('devices.other.test.state'), 'waiting: runs after the self test of test');
         // stopping a waiting test removes it from the queue
         controller.abortSelfTest('other');
-        expect(published.get('devices.other.test.state')).to.equal('aborted: stopped by the user');
+        assert.equal(published.get('devices.other.test.state'), 'aborted: stopped by the user');
         run(10 * 60);
-        expect(String(published.get('devices.test.test.state'))).to.match(/^finished/);
+        assert.match(String(published.get('devices.test.test.state')), /^finished/);
     });
 
     it('publishes the capacity from the settings', () => {
         run(4);
-        expect(published.get('devices.test.capacity')).to.equal(2.88);
-        expect(published.get('evcc.capacity')).to.equal(2.88);
+        assert.equal(published.get('devices.test.capacity'), 2.88);
+        assert.equal(published.get('evcc.capacity'), 2.88);
     });
 
     it('keeps the last state of charge and capacity for evcc while no battery is online', () => {
         run(4);
-        expect(published.get('evcc.soc')).to.equal(50);
+        assert.equal(published.get('evcc.soc'), 50);
         cache.update(SOC, null);
         run(4);
-        expect(published.get('info.connection')).to.equal(false);
-        expect(published.get('evcc.soc'), 'soc').to.equal(50);
-        expect(published.get('evcc.capacity'), 'capacity').to.equal(2.88);
+        assert.equal(published.get('info.connection'), false);
+        assert.equal(published.get('evcc.soc'), 50, 'soc');
+        assert.equal(published.get('evcc.capacity'), 2.88, 'capacity');
     });
 });
 
@@ -328,8 +329,8 @@ describe('BatteryController (values for evcc with several batteries)', () => {
             { name: 'a', capacity: 8, soc: 80 },
             { name: 'b', capacity: 4, soc: 20 },
         ]);
-        expect(p.get('evcc.soc')).to.equal(60);
-        expect(p.get('evcc.capacity')).to.equal(12);
+        assert.equal(p.get('evcc.soc'), 60);
+        assert.equal(p.get('evcc.capacity'), 12);
     });
 
     it('counts all batteries equally while one capacity is missing', () => {
@@ -337,7 +338,7 @@ describe('BatteryController (values for evcc with several batteries)', () => {
             { name: 'a', capacity: 8, soc: 80 },
             { name: 'b', capacity: '', soc: 20 },
         ]);
-        expect(p.get('evcc.soc')).to.equal(50);
+        assert.equal(p.get('evcc.soc'), 50);
     });
 });
 
@@ -400,9 +401,9 @@ describe('BatteryController (debug lines)', () => {
     }
 
     it('builds debug lines only when the log wants them', () => {
-        expect(debugLines(false)).to.equal(0);
-        expect(debugLines(true)).to.be.greaterThan(0);
-        expect(debugLines(undefined), 'log without debugEnabled').to.be.greaterThan(0);
+        assert.equal(debugLines(false), 0);
+        assert.ok(debugLines(true) > 0);
+        assert.ok(debugLines(undefined) > 0, 'log without debugEnabled');
     });
 });
 
@@ -470,15 +471,15 @@ describe('BatteryController (evcc suggestion)', () => {
                 controller.cycle();
             };
             step(2000);
-            expect(published.get('status.mode')).to.equal('hold');
+            assert.equal(published.get('status.mode'), 'hold');
             // evcc empties the suggestion for a moment (plan update)
             cache.update(`${S}.action`, null);
             step(2000);
             step(13000);
-            expect(published.get('status.mode')).to.equal('hold');
+            assert.equal(published.get('status.mode'), 'hold');
             // gone for good: zero feed-in
             step(60000);
-            expect(published.get('status.mode')).to.equal('normal');
+            assert.equal(published.get('status.mode'), 'normal');
         } finally {
             clock.restore();
         }
@@ -562,21 +563,21 @@ describe('BatteryController (automatic tuning)', () => {
 
     it('takes deadband and cycle from the grid meter', () => {
         const { published, timer, deadband, interval } = start([25, 1]);
-        expect(deadband).to.equal(25);
-        expect(interval).to.equal(1);
-        expect(timer).to.deep.equal([1000]);
-        expect(String(published.get('status.tuning'))).to.match(/^automatic: .*deadband 25 W.*cycle 1 s/);
+        assert.equal(deadband, 25);
+        assert.equal(interval, 1);
+        assert.deepEqual(timer, [1000]);
+        assert.match(String(published.get('status.tuning')), /^automatic: .*deadband 25 W.*cycle 1 s/);
     });
 
     it('keeps at least 15 W and half the smallest battery power, at most 50 W', () => {
-        expect(start([5, 2]).deadband).to.equal(15);
-        expect(start([5, 2], { minPowerW: 60 }).deadband).to.equal(30);
-        expect(start([90, 2]).deadband).to.equal(50);
+        assert.equal(start([5, 2]).deadband, 15);
+        assert.equal(start([5, 2], { minPowerW: 60 }).deadband, 30);
+        assert.equal(start([90, 2]).deadband, 50);
     });
 
     it('limits the cycle to 1 to 5 s', () => {
-        expect(start([10, 0.3]).interval).to.equal(1);
-        expect(start([10, 12]).interval).to.equal(5);
+        assert.equal(start([10, 0.3]).interval, 1);
+        assert.equal(start([10, 12]).interval, 5);
     });
 
     it('uses the settings without any controlled battery', () => {
@@ -595,17 +596,17 @@ describe('BatteryController (automatic tuning)', () => {
             (id, val) => published.set(id, val),
         );
         controller.start();
-        expect(controller.deadbandW).to.equal(DEFAULT_PARAMS.deadbandW);
-        expect(String(published.get('status.tuning'))).to.match(/^settings: /);
+        assert.equal(controller.deadbandW, DEFAULT_PARAMS.deadbandW);
+        assert.match(String(published.get('status.tuning')), /^settings: /);
     });
 
     it('uses the settings without measured meter values or with automatic tuning off', () => {
         const old = start([NaN, NaN]);
-        expect(old.deadband).to.equal(DEFAULT_PARAMS.deadbandW);
-        expect(old.interval).to.equal(DEFAULT_PARAMS.intervalMs / 1000);
-        expect(old.timer).to.deep.equal([]);
+        assert.equal(old.deadband, DEFAULT_PARAMS.deadbandW);
+        assert.equal(old.interval, DEFAULT_PARAMS.intervalMs / 1000);
+        assert.deepEqual(old.timer, []);
         const off = start([25, 1], { autoTune: false });
-        expect(off.deadband).to.equal(DEFAULT_PARAMS.deadbandW);
-        expect(String(off.published.get('status.tuning'))).to.match(/^settings: .*switched off/);
+        assert.equal(off.deadband, DEFAULT_PARAMS.deadbandW);
+        assert.match(String(off.published.get('status.tuning')), /^settings: .*switched off/);
     });
 });

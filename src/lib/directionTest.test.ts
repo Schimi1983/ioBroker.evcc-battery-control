@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
 import {
     controlBlocksTest,
     type DirectionTestConfig,
@@ -28,21 +28,21 @@ const split: DirectionTestConfig = {
 
 describe('directionTest', () => {
     it('writes a signed setpoint, inverted if asked', () => {
-        expect(testWrites(signed, 'charge')).to.deep.equal([['a.0.set', 100]]);
-        expect(testWrites(signed, 'discharge')).to.deep.equal([['a.0.set', -100]]);
-        expect(testWrites({ ...signed, setpointInvert: true }, 'charge')).to.deep.equal([['a.0.set', -100]]);
+        assert.deepEqual(testWrites(signed, 'charge'), [['a.0.set', 100]]);
+        assert.deepEqual(testWrites(signed, 'discharge'), [['a.0.set', -100]]);
+        assert.deepEqual(testWrites({ ...signed, setpointInvert: true }, 'charge'), [['a.0.set', -100]]);
     });
 
     it('sets the unused direction to 0 first with split setpoints', () => {
-        expect(testWrites(split, 'charge')).to.deep.equal([
+        assert.deepEqual(testWrites(split, 'charge'), [
             ['a.0.d', 0],
             ['a.0.c', 100],
         ]);
-        expect(testWrites(split, 'discharge')).to.deep.equal([
+        assert.deepEqual(testWrites(split, 'discharge'), [
             ['a.0.c', 0],
             ['a.0.d', 100],
         ]);
-        expect(stopWrites(split)).to.deep.equal([
+        assert.deepEqual(stopWrites(split), [
             ['a.0.c', 0],
             ['a.0.d', 0],
         ]);
@@ -59,13 +59,13 @@ describe('directionTest', () => {
             enableOn: 21930,
             enableOff: 21947,
         };
-        expect(testWrites(m, 'discharge')).to.deep.equal([
+        assert.deepEqual(testWrites(m, 'discharge'), [
             ['a.0.rs485', 21930],
             ['a.0.c', 0],
             ['a.0.mode', 2],
             ['a.0.d', 100],
         ]);
-        expect(stopWrites(m)).to.deep.equal([
+        assert.deepEqual(stopWrites(m), [
             ['a.0.c', 0],
             ['a.0.d', 0],
             ['a.0.mode', 0],
@@ -75,7 +75,7 @@ describe('directionTest', () => {
 
     it('writes percent of the reference power if asked', () => {
         const pct: DirectionTestConfig = { ...split, setpointUnit: 'percent', setpointRefW: 5000 };
-        expect(testWrites(pct, 'charge')).to.deep.equal([
+        assert.deepEqual(testWrites(pct, 'charge'), [
             ['a.0.d', 0],
             ['a.0.c', 2],
         ]);
@@ -89,47 +89,47 @@ describe('directionTest', () => {
             setpointScale: 0.01,
         };
         // 100 W of 5000 W = 2 % = raw 200 with scale factor -2.
-        expect(testWrites(fronius, 'charge')).to.deep.equal([
+        assert.deepEqual(testWrites(fronius, 'charge'), [
             ['a.0.d', 0],
             ['a.0.c', 200],
         ]);
-        expect(testWrites({ ...signed, setpointScale: 0.1 }, 'discharge')).to.deep.equal([['a.0.set', -1000]]);
+        assert.deepEqual(testWrites({ ...signed, setpointScale: 0.1 }, 'discharge'), [['a.0.set', -1000]]);
     });
 
     it('converts like the generic driver', () => {
-        expect(setpointToDevice(100, 'W')).to.equal(100);
-        expect(setpointToDevice(100, 'percent', 5000)).to.equal(2);
-        expect(setpointToDevice(100, 'percent', 5000, 0.01)).to.equal(200);
-        expect(setpointToDevice(100, 'W', 0, 10)).to.equal(10);
-        expect(setpointToDevice(100, 'percent', 0, 0)).to.equal(100);
+        assert.equal(setpointToDevice(100, 'W'), 100);
+        assert.equal(setpointToDevice(100, 'percent', 5000), 2);
+        assert.equal(setpointToDevice(100, 'percent', 5000, 0.01), 200);
+        assert.equal(setpointToDevice(100, 'W', 0, 10), 10);
+        assert.equal(setpointToDevice(100, 'percent', 0, 0), 100);
     });
 
     it('uses the smallest power of the battery if 100 W are too little', () => {
         const cfg = { ...split, limits: { [split.chargeId]: { min: 200, max: 2900, step: 100 } } };
-        expect(testWrites(cfg, 'charge').at(-1)).to.deep.equal([split.chargeId, 200]);
-        expect(testWrites({ ...cfg, limits: {} }, 'charge').at(-1)).to.deep.equal(testWrites(split, 'charge').at(-1));
+        assert.deepEqual(testWrites(cfg, 'charge').at(-1), [split.chargeId, 200]);
+        assert.deepEqual(testWrites({ ...cfg, limits: {} }, 'charge').at(-1), testWrites(split, 'charge').at(-1));
     });
 
     it('is blocked only while the control writes or is about to', () => {
-        expect(controlBlocksTest('running', true)).to.equal(true);
-        expect(controlBlocksTest('running', false)).to.equal(false);
-        expect(controlBlocksTest('starting', true)).to.equal(true);
+        assert.equal(controlBlocksTest('running', true), true);
+        assert.equal(controlBlocksTest('running', false), false);
+        assert.equal(controlBlocksTest('starting', true), true);
         // Saved settings incomplete: nothing is controlled, so the test can help to complete them.
-        expect(controlBlocksTest('idle', true)).to.equal(false);
+        assert.equal(controlBlocksTest('idle', true), false);
     });
 
     it('reports a missing setpoint', () => {
-        expect(missingSetpoint({ ...signed, setpointId: '' })).to.equal('result_testNoSetpoint');
-        expect(missingSetpoint({ ...split, dischargeId: '' })).to.equal('result_testNoSetpoint');
-        expect(missingSetpoint(split)).to.equal(undefined);
+        assert.equal(missingSetpoint({ ...signed, setpointId: '' }), 'result_testNoSetpoint');
+        assert.equal(missingSetpoint({ ...split, dischargeId: '' }), 'result_testNoSetpoint');
+        assert.equal(missingSetpoint(split), undefined);
     });
 
     it('judges the change against the power before the test', () => {
-        expect(judgeTest('charge', 0, [5, 60, 95], false)).to.equal('ok');
-        expect(judgeTest('charge', 0, [-90], false)).to.equal('reversed');
-        expect(judgeTest('charge', 0, [-90], true)).to.equal('ok');
-        expect(judgeTest('discharge', 200, [210, 105], false)).to.equal('ok');
-        expect(judgeTest('discharge', 0, [10, -12], false)).to.equal('none');
-        expect(judgeTest('charge', NaN, [], false)).to.equal('none');
+        assert.equal(judgeTest('charge', 0, [5, 60, 95], false), 'ok');
+        assert.equal(judgeTest('charge', 0, [-90], false), 'reversed');
+        assert.equal(judgeTest('charge', 0, [-90], true), 'ok');
+        assert.equal(judgeTest('discharge', 200, [210, 105], false), 'ok');
+        assert.equal(judgeTest('discharge', 0, [10, -12], false), 'none');
+        assert.equal(judgeTest('charge', NaN, [], false), 'none');
     });
 });
