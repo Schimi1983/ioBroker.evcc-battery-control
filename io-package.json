@@ -145,6 +145,7 @@
     "readme": "https://github.com/Schimi1983/ioBroker.evcc-battery-control/blob/main/README.md",
     "loglevel": "info",
     "tier": 3,
+    "nogit": true,
     "mode": "daemon",
     "type": "energy",
     "compact": true,
