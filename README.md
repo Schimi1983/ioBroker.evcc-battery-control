@@ -282,6 +282,12 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 ### **WORK IN PROGRESS**
 
 - (Schimi1983) Direction test: the log now says if the test did not start because the control is running.
+- (Schimi1983) A stop by the external watchdog or a change of another `control` state is no longer missed while the adapter starts; values written while it was stopped are confirmed.
+- (Schimi1983) When the adapter stops, the 0 W commands get enough time on slow systems too.
+- (Schimi1983) Own data points: if a setpoint does not exist, the log names it, and the battery is controlled as soon as it is there - without a restart.
+- (Schimi1983) Direction test: writes the values the same way as the control (e.g. MQTT topics that are not in the object tree).
+- (Schimi1983) Zendure on an own MQTT broker: every changed device setting gets an answer; if the device does not take or confirm it, the last reported value is shown again (empty if the device never reported one).
+- (Schimi1983) Zendure on an own MQTT broker: the names of the device settings are translated (for newly added batteries).
 
 ### 0.13.2 (2026-12-22)
 

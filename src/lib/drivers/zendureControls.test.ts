@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict';
-import { CONTROLS, controlCommon, controlValue, deviceValue, displayValue, propertyCommon } from './zendureControls';
+import {
+    CONTROLS,
+    controlCommon,
+    controlValue,
+    deviceValue,
+    displayValue,
+    propertyCommon,
+    unreportedValue,
+} from './zendureControls';
 
 const def = (key: string): (typeof CONTROLS)[number] => {
     const d = CONTROLS.find(c => c.key === key);
@@ -25,12 +33,40 @@ describe('Zendure own broker: properties and controls', () => {
         });
         assert.partialDeepStrictEqual(propertyCommon('product', 'x'), { type: 'string', role: 'text' });
         assert.partialDeepStrictEqual(propertyCommon('solarInputPower', 0), { role: 'value.power', unit: 'W' });
-        assert.match(controlCommon(def('inputLimit')).name as string, /only while the control is off/);
         assert.partialDeepStrictEqual(controlCommon(def('lampSwitch')), {
             type: 'boolean',
             role: 'switch.light',
             write: true,
         });
+    });
+
+    it('names every control in all languages, with a hint at the locked ones', () => {
+        for (const c of CONTROLS) {
+            const name = controlCommon(c).name as Record<string, string>;
+            assert.deepEqual(
+                Object.keys(name).sort(),
+                ['de', 'en', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'ru', 'uk', 'zh-cn'],
+                c.key,
+            );
+            assert.ok(
+                Object.values(name).every(n => !!n && !n.includes('undefined')),
+                c.key,
+            );
+            assert.equal(name.en.endsWith(' (only while the control is off)'), c.locked, c.key);
+            assert.equal(name.de.endsWith(' (nur bei ausgeschalteter Regelung)'), c.locked, c.key);
+        }
+    });
+
+    it('confirms only what the device does not report', () => {
+        const props = new Map<string, unknown>();
+        // Before the first report nothing is known about the device.
+        assert.equal(unreportedValue(def('setFanmode'), 1, props), undefined);
+        props.set('lampSwitch', 0);
+        assert.equal(unreportedValue(def('lampSwitch'), 1, props), undefined);
+        assert.equal(unreportedValue(def('setFanmode'), 1, props), true);
+        assert.equal(unreportedValue(def('setFanmode'), 0, props), false);
+        assert.equal(unreportedValue(def('socSet'), 955, props), 95.5);
+        assert.equal(unreportedValue(def('setAutoInputOutputLimit'), -500, props), -500);
     });
 
     it('converts and checks values set by hand', () => {
