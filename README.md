@@ -281,7 +281,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 -->
 ### **WORK IN PROGRESS**
 
-- (Schimi1983) **BREAKING:** the adapter can no longer be installed directly from GitHub, only from the ioBroker repository or npm; updates in the admin work as before.
+- (Schimi1983) The adapter can no longer be installed directly from GitHub, only from the ioBroker repository or npm; updates in the admin work as before.
 - (Schimi1983) Direction test: the log now says if the test did not start because the control is running.
 - (Schimi1983) A stop by the external watchdog or a change of another `control` state is no longer missed while the adapter starts; values written while it was stopped are confirmed.
 - (Schimi1983) When the adapter stops, the 0 W commands get enough time on slow systems too.
