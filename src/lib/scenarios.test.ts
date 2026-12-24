@@ -3,7 +3,7 @@
  * evcc. Checks the rules that must never break (relay only without load, split setpoints never both active,
  * limits and SoC edges, evcc modes) and that the grid settles near 0 W.
  */
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
 import * as sinon from 'sinon';
 import type { GenericDeviceConfig } from './config';
 import { BatteryController, type RuntimeSettings } from './controller';
@@ -537,17 +537,17 @@ describe('Scenarios (closed loop, all driver types)', () => {
 
                 it('settles load, load steps and solar surplus near 0 W without breaking a rule', () => {
                     site.run(clock, 120);
-                    expect(meanAbs(site.run(clock, 30)), 'base load').to.be.below(60);
+                    assert.ok(meanAbs(site.run(clock, 30)) < 60, 'base load');
                     site.loadW = 1500;
                     site.run(clock, 120);
-                    expect(meanAbs(site.run(clock, 30)), 'load step').to.be.below(60);
+                    assert.ok(meanAbs(site.run(clock, 30)) < 60, 'load step');
                     site.loadW = -1200;
                     site.run(clock, 180);
-                    expect(meanAbs(site.run(clock, 30)), 'solar surplus').to.be.below(60);
+                    assert.ok(meanAbs(site.run(clock, 30)) < 60, 'solar surplus');
                     site.loadW = 400;
                     site.run(clock, 180);
-                    expect(meanAbs(site.run(clock, 30)), 'back to consumption').to.be.below(60);
-                    expect(site.violations()).to.deep.equal([]);
+                    assert.ok(meanAbs(site.run(clock, 30)) < 60, 'back to consumption');
+                    assert.deepEqual(site.violations(), []);
                 });
 
                 it('does not flap around 0 W (small changes of direction)', () => {
@@ -555,7 +555,7 @@ describe('Scenarios (closed loop, all driver types)', () => {
                         site.loadW = i % 2 ? 60 : -60;
                         site.run(clock, 15);
                     }
-                    expect(site.violations()).to.deep.equal([]);
+                    assert.deepEqual(site.violations(), []);
                 });
 
                 it('stops discharging at the minimum state of charge', () => {
@@ -563,9 +563,9 @@ describe('Scenarios (closed loop, all driver types)', () => {
                     site.loadW = 1500;
                     site.run(clock, 900);
                     for (const d of site.devices) {
-                        expect(d.soc, d.name).to.be.at.least(8);
+                        assert.ok(d.soc >= 8, d.name);
                     }
-                    expect(site.violations()).to.deep.equal([]);
+                    assert.deepEqual(site.violations(), []);
                 });
 
                 if (evcc) {
@@ -574,28 +574,27 @@ describe('Scenarios (closed loop, all driver types)', () => {
                         site.settings.evccMode = 2; // holddischarge
                         site.loadW = 1000;
                         site.run(clock, 120);
-                        expect(
+                        assert.equal(
                             site.devices.every(d => d.actualW >= -20),
+                            true,
                             'hold: no discharging',
-                        ).to.equal(true);
+                        );
                         site.settings.evccMode = 3; // charge from the grid
                         site.run(clock, 180);
-                        expect(
-                            site.devices.reduce((s, d) => s + d.actualW, 0),
-                            'grid charging',
-                        ).to.be.greaterThan(500);
+                        assert.ok(site.devices.reduce((s, d) => s + d.actualW, 0) > 500, 'grid charging');
                         site.settings.evccMode = 4; // holdcharge
                         site.loadW = -800;
                         site.run(clock, 180);
-                        expect(
+                        assert.equal(
                             site.devices.every(d => d.actualW <= 20),
+                            true,
                             'holdcharge: no charging',
-                        ).to.equal(true);
+                        );
                         site.settings.evccMode = 1;
                         site.loadW = 500;
                         site.run(clock, 180);
-                        expect(meanAbs(site.run(clock, 30)), 'normal again').to.be.below(60);
-                        expect(site.violations()).to.deep.equal([]);
+                        assert.ok(meanAbs(site.run(clock, 30)) < 60, 'normal again');
+                        assert.deepEqual(site.violations(), []);
                     });
                 }
             });
@@ -634,69 +633,69 @@ describe('Scenarios (battery that regulates itself + controlled battery)', () =>
         for (const load of [800, -1500, 2500, -300]) {
             site.loadW = load;
             site.run(clock, 120);
-            expect(Math.abs(z.actualW), `load ${load}`).to.be.below(30);
-            expect(meanAbs(site.run(clock, 20)), `grid at load ${load}`).to.be.below(60);
+            assert.ok(Math.abs(z.actualW) < 30, `load ${load}`);
+            assert.ok(meanAbs(site.run(clock, 20)) < 60, `grid at load ${load}`);
         }
-        expect(status()).to.contain('waiting');
-        expect(site.violations()).to.deep.equal([]);
+        assert.ok(status().includes('waiting'));
+        assert.deepEqual(site.violations(), []);
     });
 
     it('charges the surplus once the house battery is full and never takes energy from it', () => {
         setup(100);
         site.loadW = -1500;
         site.run(clock, 240);
-        expect(z.actualW, 'surplus goes into the controlled battery').to.be.above(1200);
-        expect(meanAbs(site.run(clock, 30)), 'grid').to.be.below(80);
+        assert.ok(z.actualW > 1200, 'surplus goes into the controlled battery');
+        assert.ok(meanAbs(site.run(clock, 30)) < 80, 'grid');
         site.loadW = 1200; // cloud + kettle: the house battery covers it
         site.run(clock, 180);
-        expect(z.actualW, 'no charging from the house battery').to.be.below(30);
-        expect(z.actualW, 'no discharging either').to.be.above(-30);
-        expect(site.violations()).to.deep.equal([]);
+        assert.ok(z.actualW < 30, 'no charging from the house battery');
+        assert.ok(z.actualW > -30, 'no discharging either');
+        assert.deepEqual(site.violations(), []);
     });
 
     it('discharges once the house battery is empty and never pushes energy into it', () => {
         setup(7);
         site.loadW = 900;
         site.run(clock, 240);
-        expect(z.actualW, 'controlled battery covers the load').to.be.below(-700);
-        expect(meanAbs(site.run(clock, 30)), 'grid').to.be.below(80);
+        assert.ok(z.actualW < -700, 'controlled battery covers the load');
+        assert.ok(meanAbs(site.run(clock, 30)) < 80, 'grid');
         site.loadW = -1000; // sun comes back: the house battery charges itself
         site.run(clock, 180);
-        expect(z.actualW, 'no discharging into the house battery').to.be.above(-30);
-        expect(z.actualW, 'no charging before the house battery is full').to.be.below(30);
-        expect(byd.actualW, 'house battery charges').to.be.above(800);
-        expect(site.violations()).to.deep.equal([]);
+        assert.ok(z.actualW > -30, 'no discharging into the house battery');
+        assert.ok(z.actualW < 30, 'no charging before the house battery is full');
+        assert.ok(byd.actualW > 800, 'house battery charges');
+        assert.deepEqual(site.violations(), []);
     });
 
     it('sets the controlled battery to 0 W when the house battery values are missing', () => {
         setup(100);
         site.loadW = -1500;
         site.run(clock, 240);
-        expect(z.actualW).to.be.above(1000);
+        assert.ok(z.actualW > 1000);
         byd.connected = false;
         site.run(clock, 120);
-        expect(Math.abs(z.actualW)).to.be.below(30);
-        expect(status()).to.contain('no current values of byd');
+        assert.ok(Math.abs(z.actualW) < 30);
+        assert.ok(status().includes('no current values of byd'));
         byd.connected = true;
         site.run(clock, 240);
-        expect(z.actualW, 'continues afterwards').to.be.above(1000);
-        expect(site.violations()).to.deep.equal([]);
+        assert.ok(z.actualW > 1000, 'continues afterwards');
+        assert.deepEqual(site.violations(), []);
     });
 
     it('stops everything on control.externalStop and continues only after the reset', () => {
         setup(100);
         site.loadW = -1500;
         site.run(clock, 240);
-        expect(z.actualW).to.be.above(1000);
+        assert.ok(z.actualW > 1000);
         site.settings.externalStop = true;
         site.run(clock, 120);
-        expect(Math.abs(z.actualW)).to.be.below(30);
+        assert.ok(Math.abs(z.actualW) < 30);
         site.run(clock, 300);
-        expect(Math.abs(z.actualW), 'stays stopped').to.be.below(30);
+        assert.ok(Math.abs(z.actualW) < 30, 'stays stopped');
         site.settings.externalStop = false;
         site.run(clock, 240);
-        expect(z.actualW).to.be.above(1000);
-        expect(site.violations()).to.deep.equal([]);
+        assert.ok(z.actualW > 1000);
+        assert.deepEqual(site.violations(), []);
     });
 
     it('follows evcc grid charging and hold regardless of the house battery', () => {
@@ -705,14 +704,14 @@ describe('Scenarios (battery that regulates itself + controlled battery)', () =>
         site.run(clock, 60);
         site.settings.evccMode = 3; // charge from the grid
         site.run(clock, 240);
-        expect(z.actualW, 'grid charging').to.be.above(500);
+        assert.ok(z.actualW > 500, 'grid charging');
         site.settings.evccMode = 2; // holddischarge
         site.run(clock, 180);
-        expect(z.actualW, 'hold: no discharging').to.be.above(-30);
+        assert.ok(z.actualW > -30, 'hold: no discharging');
         site.settings.evccMode = 1;
         site.run(clock, 180);
-        expect(Math.abs(z.actualW), 'normal: house battery in its range').to.be.below(30);
-        expect(site.violations()).to.deep.equal([]);
+        assert.ok(Math.abs(z.actualW) < 30, 'normal: house battery in its range');
+        assert.deepEqual(site.violations(), []);
     });
 });
 
@@ -753,8 +752,8 @@ describe('Scenarios (grid charging at the SoC limit)', () => {
         site.run(clock, 60);
         const before = writes();
         site.run(clock, 600);
-        expect(writes() - before, 'inputLimit writes in 10 min').to.be.at.most(10);
-        expect(site.violations()).to.deep.equal([]);
+        assert.ok(writes() - before <= 10, 'inputLimit writes in 10 min');
+        assert.deepEqual(site.violations(), []);
     });
 
     it('still sets the exact grid charge power on a battery below its limit', () => {
@@ -783,12 +782,12 @@ describe('Scenarios (grid charging at the SoC limit)', () => {
         plan(777);
         site.settings.evccMode = 3;
         site.run(clock, 120);
-        expect(limit(), 'planned power').to.equal(777);
-        expect(z.actualW, 'device follows').to.be.closeTo(777, 1);
+        assert.equal(limit(), 777, 'planned power');
+        assert.ok(Math.abs(z.actualW - 777) <= 1, 'device follows');
         // A change below the write threshold still reaches the device (fixed target).
         plan(790);
         site.run(clock, 10);
-        expect(limit(), 'small plan change').to.equal(790);
+        assert.equal(limit(), 790, 'small plan change');
     });
 });
 
@@ -807,7 +806,7 @@ describe('Scenarios (oscillation warning)', () => {
             site.loadW = i % 2 ? 1500 : 1900;
             site.run(clock, 20);
         }
-        expect(oscillates(site)).to.equal(false);
+        assert.equal(oscillates(site), false);
     });
 
     it('warns when the tuning is far too aggressive for the battery', () => {
@@ -815,7 +814,7 @@ describe('Scenarios (oscillation warning)', () => {
         site.start(COMBOS['Zendure alone'](site), false, { ...DEFAULT_PARAMS, kp: 1.2, ki: 0.5 });
         site.loadW = 1500;
         site.run(clock, 420);
-        expect(oscillates(site)).to.equal(true);
+        assert.equal(oscillates(site), true);
     });
 });
 
@@ -826,13 +825,17 @@ describe('Scenarios (heartbeat)', () => {
             const site = new Site();
             site.start(COMBOS['Zendure alone'](site), false);
             site.run(clock, 10);
-            expect(site.controller.lastControlMs).to.be.within(Date.now() - 2000, Date.now());
+            assert.ok(
+                site.controller.lastControlMs >= Date.now() - 2000 && site.controller.lastControlMs <= Date.now(),
+            );
             site.settings.enabled = false;
             site.run(clock, 30);
-            expect(Date.now() - site.controller.lastControlMs).to.be.at.least(28_000);
+            assert.ok(Date.now() - site.controller.lastControlMs >= 28_000);
             site.settings.enabled = true;
             site.run(clock, 4);
-            expect(site.controller.lastControlMs).to.be.within(Date.now() - 2000, Date.now());
+            assert.ok(
+                site.controller.lastControlMs >= Date.now() - 2000 && site.controller.lastControlMs <= Date.now(),
+            );
         } finally {
             clock.restore();
         }
@@ -908,31 +911,31 @@ describe('Scenarios (optimizer automatic, "reduce grid peaks")', () => {
         site.loadW = -2000;
         plan('normal', 500, -1500, 1);
         site.run(clock, 120);
-        expect(mean(site.run(clock, 60)), 'morning feed-in').to.be.closeTo(-1500, 60);
+        assert.ok(Math.abs(mean(site.run(clock, 60)) - -1500) <= 60, 'morning feed-in');
         // Midday: 5500 W surplus, plan charge 4000 W / feed in 1500 W.
         site.loadW = -5500;
         plan('normal', 4000, -1500, 1);
         site.run(clock, 120);
-        expect(mean(site.run(clock, 60)), 'midday feed-in').to.be.closeTo(-1500, 60);
-        expect(battery(), 'midday charge').to.be.closeTo(4000, 60);
+        assert.ok(Math.abs(mean(site.run(clock, 60)) - -1500) <= 60, 'midday feed-in');
+        assert.ok(Math.abs(battery() - 4000) <= 60, 'midday charge');
         // More sun than forecast: the batteries take what they can, the rest is fed in.
         site.loadW = -7000;
         site.run(clock, 120);
-        expect(battery(), 'more sun: full charge').to.be.closeTo(4800, 60);
+        assert.ok(Math.abs(battery() - 4800) <= 60, 'more sun: full charge');
         // Less sun than forecast: at least the planned charge, so the batteries take all and nothing is fed in.
         site.loadW = -3000;
         site.run(clock, 120);
-        expect(mean(site.run(clock, 60)), 'less sun: no feed-in').to.be.closeTo(0, 60);
+        assert.ok(Math.abs(mean(site.run(clock, 60)) - 0) <= 60, 'less sun: no feed-in');
         // A cloud and a kettle: discharging stays free.
         site.loadW = 800;
         site.run(clock, 120);
-        expect(mean(site.run(clock, 60)), 'cloud: zero feed-in').to.be.closeTo(0, 60);
+        assert.ok(Math.abs(mean(site.run(clock, 60)) - 0) <= 60, 'cloud: zero feed-in');
         // Plan: export only (evcc sets holdcharge).
         site.loadW = -3000;
         plan('holdcharge', 0, -3000, 4);
         site.run(clock, 120);
-        expect(battery(), 'holdcharge: no charging').to.be.at.most(20);
-        expect(site.violations()).to.deep.equal([]);
+        assert.ok(battery() <= 20, 'holdcharge: no charging');
+        assert.deepEqual(site.violations(), []);
     });
 
     it('full batteries keep their top-up allowance while charging is allowed, none while it is blocked', () => {
@@ -945,21 +948,19 @@ describe('Scenarios (optimizer automatic, "reduce grid peaks")', () => {
         plan('normal', 0, -1500, 1);
         site.run(clock, 120);
         const commands = (): number[] => ['a', 'b'].map(n => Number(site.published.get(`devices.${n}.power`) ?? 0));
-        expect(
+        assert.equal(
             commands().every(w => w > 0 && w <= DEFAULT_PARAMS.edgeReserveW + 10),
+            true,
             'allowance',
-        ).to.equal(true);
-        expect(mean(site.run(clock, 30)), 'planned feed-in').to.be.closeTo(-1500, 60);
+        );
+        assert.ok(Math.abs(mean(site.run(clock, 30)) - -1500) <= 60, 'planned feed-in');
         // A planned (limited) charge power applies as it is, without the allowance on top.
         plan('normal', 200, -1300, 1);
         site.run(clock, 30);
-        expect(
-            commands().reduce((sum, w) => sum + w, 0),
-            'planned charge limit',
-        ).to.be.at.most(200);
+        assert.ok(commands().reduce((sum, w) => sum + w, 0) <= 200, 'planned charge limit');
         plan('holdcharge', 0, -1500, 4);
         site.run(clock, 30);
-        expect(commands(), 'charging blocked').to.deep.equal([0, 0]);
+        assert.deepEqual(commands(), [0, 0], 'charging blocked');
         // Empty batteries and demand: discharging blocked by evcc stays at 0 W.
         a.soc = 10;
         b.soc = 10;
@@ -974,22 +975,22 @@ describe('Scenarios (optimizer automatic, "reduce grid peaks")', () => {
             site.run(clock, 2);
             seen.push(...commands());
         }
-        expect(Math.min(...seen), 'discharging blocked').to.be.at.least(0);
+        assert.ok(Math.min(...seen) >= 0, 'discharging blocked');
     });
 
     it('does not jump to full power when the plan already moved on and evcc still reports grid charging', () => {
         site.loadW = 1000;
         plan('charge', 282, 1282, 3);
         site.run(clock, 120);
-        expect(battery(), 'planned grid charge').to.be.closeTo(282, 40);
+        assert.ok(Math.abs(battery() - 282) <= 40, 'planned grid charge');
         // The optimizer switches to hold; evcc changes its mode about 15 s later.
         plan('holddischarge', 0, 1000, 3);
         const peak = Math.max(...site.run(clock, 15));
-        expect(peak, 'no peak while evcc lags').to.be.below(1500);
+        assert.ok(peak < 1500, 'no peak while evcc lags');
         site.settings.evccMode = 2;
         site.run(clock, 30);
-        expect(battery(), 'hold').to.be.closeTo(0, 30);
-        expect(site.violations()).to.deep.equal([]);
+        assert.ok(Math.abs(battery() - 0) <= 30, 'hold');
+        assert.deepEqual(site.violations(), []);
     });
 });
 
@@ -1028,18 +1029,18 @@ describe('Smallest charge power (EcoFlow-like)', () => {
     it('does not charge with a surplus below it and does not start and stop all the time', () => {
         for (const surplus of [80, 120, 150, 170]) {
             const r = hour(surplus);
-            expect(r.endW, `${surplus} W`).to.equal(0);
-            expect(r.starts, `${surplus} W`).to.be.at.most(1);
+            assert.equal(r.endW, 0, `${surplus} W`);
+            assert.ok(r.starts <= 1, `${surplus} W`);
         }
     });
 
     it('charges steadily with a surplus above it', () => {
         for (const surplus of [230, 260, 450]) {
             const r = hour(surplus);
-            expect(r.endW, `${surplus} W`).to.be.at.least(200);
-            expect(r.starts, `${surplus} W`).to.be.at.most(2);
+            assert.ok(r.endW >= 200, `${surplus} W`);
+            assert.ok(r.starts <= 2, `${surplus} W`);
             // Every change is a write to the device: no swinging between two steps.
-            expect(r.changes, `${surplus} W`).to.be.at.most(20);
+            assert.ok(r.changes <= 20, `${surplus} W`);
         }
     });
 });

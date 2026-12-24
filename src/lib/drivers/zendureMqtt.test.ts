@@ -1,4 +1,5 @@
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { isDeepStrictEqual } from 'node:util';
 import * as sinon from 'sinon';
 import { DEFAULT_PARAMS } from '../params';
 import { type ControlIo, StateCache } from '../stateCache';
@@ -68,8 +69,8 @@ describe('ZendureMqttDriver', () => {
     afterEach(() => clock.restore());
 
     it('reads the maximum power from the device description', () => {
-        expect(driver.hwChargeW).to.equal(2400);
-        expect(driver.status().canDischargeW).to.equal(2400);
+        assert.equal(driver.hwChargeW, 2400);
+        assert.equal(driver.status().canDischargeW, 2400);
     });
 
     it('keeps a limited command at the SoC limits so the device can top up and balance', () => {
@@ -78,14 +79,14 @@ describe('ZendureMqttDriver', () => {
         // Full: charging stays allowed up to the measured power plus the reserve.
         set(`${B}.sensor.${D}.electricLevel`, 100);
         set(`${B}.sensor.${D}.gridInputPower`, 80);
-        expect(driver.status().canChargeW).to.equal(80 + DEFAULT_PARAMS.edgeReserveW);
-        expect(driver.status().canDischargeW).to.equal(2400);
+        assert.equal(driver.status().canChargeW, 80 + DEFAULT_PARAMS.edgeReserveW);
+        assert.equal(driver.status().canDischargeW, 2400);
         // Empty: the same for discharging.
         set(`${B}.sensor.${D}.electricLevel`, 10);
         set(`${B}.sensor.${D}.gridInputPower`, 0);
         set(`${B}.sensor.${D}.outputHomePower`, 50);
-        expect(driver.status().canDischargeW).to.equal(50 + DEFAULT_PARAMS.edgeReserveW);
-        expect(driver.status().canChargeW).to.equal(2400);
+        assert.equal(driver.status().canDischargeW, 50 + DEFAULT_PARAMS.edgeReserveW);
+        assert.equal(driver.status().canChargeW, 2400);
     });
 
     it('takes the limits of the app as maximum power when the device description is missing', () => {
@@ -93,89 +94,98 @@ describe('ZendureMqttDriver', () => {
         cache.update(`mqtt.0.homeassistant.number.${D}_outputLimit.config`, null);
         set(`${B}.number.${D}.inverseMaxPower`, 3000);
         driver.refresh();
-        expect(driver.hwDischargeW).to.equal(3000);
+        assert.equal(driver.hwDischargeW, 3000);
         // charge limit unknown without the local interface: fallback
-        expect(driver.hwChargeW).to.equal(2400);
+        assert.equal(driver.hwChargeW, 2400);
     });
 
     it('sets the discharge limit in output mode', () => {
         const r = driver.apply(-800, false, 100);
-        expect(r).to.deep.equal({ blocked: false, appliedW: -800 });
-        expect(writes).to.deep.include([`${B}.number.${D}.outputLimit.set`, '800']);
+        assert.deepEqual(r, { blocked: false, appliedW: -800 });
+        assert.ok(writes.some(entry => isDeepStrictEqual(entry, [`${B}.number.${D}.outputLimit.set`, '800'])));
     });
 
     it('spares the flash of a device without smartMode: fewer, bigger steps, stop always', () => {
         cache.update(`${B}.switch.${D}.smartMode`, null);
         driver.refresh();
         driver.apply(-800, false, 100);
-        expect(writes).to.deep.equal([[`${B}.number.${D}.outputLimit.set`, '800']]);
+        assert.deepEqual(writes, [[`${B}.number.${D}.outputLimit.set`, '800']]);
         clock.tick(5000);
         // too early, although the change is big
-        expect(driver.apply(-1200, false, 100).appliedW).to.equal(-800);
+        assert.equal(driver.apply(-1200, false, 100).appliedW, -800);
         clock.tick(20_000);
         // late enough, but too small
-        expect(driver.apply(-820, false, 100).appliedW).to.equal(-800);
-        expect(driver.apply(-1200, false, 100).appliedW).to.equal(-1200);
+        assert.equal(driver.apply(-820, false, 100).appliedW, -800);
+        assert.equal(driver.apply(-1200, false, 100).appliedW, -1200);
         // stopping is never held back
         clock.tick(1000);
-        expect(driver.apply(0, false, 100).appliedW).to.equal(0);
-        expect(writes.at(-1)).to.deep.equal([`${B}.number.${D}.outputLimit.set`, '0']);
+        assert.equal(Math.abs(driver.apply(0, false, 100).appliedW), 0);
+        assert.deepEqual(writes.at(-1), [`${B}.number.${D}.outputLimit.set`, '0']);
     });
 
     it('sends 0 or at least the minimum output of 50 W, whichever is nearer', () => {
         // fixed target, so the write threshold does not hide the values
-        expect(driver.apply(-30, true, 100).appliedW).to.equal(-50);
-        expect(writes.at(-1)).to.deep.equal([`${B}.number.${D}.outputLimit.set`, '50']);
-        expect(driver.apply(-20, true, 100).appliedW).to.equal(0);
-        expect(writes.at(-1)).to.deep.equal([`${B}.number.${D}.outputLimit.set`, '0']);
-        expect(driver.apply(-60, true, 100).appliedW).to.equal(-60);
+        assert.equal(driver.apply(-30, true, 100).appliedW, -50);
+        assert.deepEqual(writes.at(-1), [`${B}.number.${D}.outputLimit.set`, '50']);
+        assert.equal(Math.abs(driver.apply(-20, true, 100).appliedW), 0);
+        assert.deepEqual(writes.at(-1), [`${B}.number.${D}.outputLimit.set`, '0']);
+        assert.equal(driver.apply(-60, true, 100).appliedW, -60);
         // a charge demand rounded to 0 W does not touch the relay
         writes.length = 0;
         set(`${B}.sensor.${D}.outputHomePower`, 0);
-        expect(driver.apply(20, true, 100).appliedW).to.equal(0);
-        expect(writes.some(([id]) => id.endsWith('acMode.set'))).to.equal(false);
+        assert.equal(Math.abs(driver.apply(20, true, 100).appliedW), 0);
+        assert.equal(
+            writes.some(([id]) => id.endsWith('acMode.set')),
+            false,
+        );
     });
 
     it('uses the smallest powers measured by the self test per direction', () => {
         driver.setMinPower(30, 10);
-        expect(driver.apply(-12, true, 100).appliedW).to.equal(-12);
-        expect(driver.apply(-4, true, 100).appliedW).to.equal(0);
+        assert.equal(driver.apply(-12, true, 100).appliedW, -12);
+        assert.equal(Math.abs(driver.apply(-4, true, 100).appliedW), 0);
         // back to the default for invalid values
         driver.setMinPower(NaN, 0);
-        expect(driver.apply(-30, true, 100).appliedW).to.equal(-50);
+        assert.equal(driver.apply(-30, true, 100).appliedW, -50);
     });
 
     it('skips small changes (write threshold) in free control', () => {
         driver.apply(-510, false, 100);
-        expect(writes).to.have.length(0);
+        assert.equal(writes.length, 0);
     });
 
     it('switches the relay only without load', () => {
         // wants to charge: first the discharge limit goes to 0 W, the mode stays
         let r = driver.apply(800, false, 100);
-        expect(r.blocked).to.equal(true);
-        expect(writes).to.deep.equal([[`${B}.number.${D}.outputLimit.set`, '0']]);
+        assert.equal(r.blocked, true);
+        assert.deepEqual(writes, [[`${B}.number.${D}.outputLimit.set`, '0']]);
         // the device still delivers 500 W: no switch, even after the minimum wait
         clock.tick(10_000);
         r = driver.apply(800, false, 100);
-        expect(writes.some(([id]) => id.endsWith('acMode.set'))).to.equal(false);
+        assert.equal(
+            writes.some(([id]) => id.endsWith('acMode.set')),
+            false,
+        );
         // the device ramped down: now the mode is switched
         set(`${B}.sensor.${D}.outputHomePower`, 0);
         clock.tick(2000);
         r = driver.apply(800, false, 100);
-        expect(writes).to.deep.include([`${B}.select.${D}.acMode.set`, 'Input mode']);
-        expect(r.blocked).to.equal(true);
+        assert.ok(writes.some(entry => isDeepStrictEqual(entry, [`${B}.select.${D}.acMode.set`, 'Input mode'])));
+        assert.equal(r.blocked, true);
         // next cycle: the charge limit follows
         set(`${B}.select.${D}.acMode`, 'Input mode');
         clock.tick(2000);
         r = driver.apply(800, false, 100);
-        expect(r).to.deep.equal({ blocked: false, appliedW: 800 });
+        assert.deepEqual(r, { blocked: false, appliedW: 800 });
     });
 
     it('does not switch for a small demand below the switch threshold', () => {
         const r = driver.apply(60, false, 100);
-        expect(r.appliedW).to.equal(0);
-        expect(writes.some(([id]) => id.endsWith('acMode.set'))).to.equal(false);
+        assert.equal(Math.abs(r.appliedW), 0);
+        assert.equal(
+            writes.some(([id]) => id.endsWith('acMode.set')),
+            false,
+        );
     });
 
     it('takes over a mode the device chose by itself at 0 W instead of resending the old one', () => {
@@ -205,15 +215,18 @@ describe('ZendureMqttDriver', () => {
             driver.apply(0, false, 100);
             driver.checkFeedback();
         }
-        expect(warns).to.deep.equal([]);
-        expect(writes.filter(w => w[0].endsWith('acMode.set'))).to.deep.equal([]);
+        assert.deepEqual(warns, []);
+        assert.deepEqual(
+            writes.filter(w => w[0].endsWith('acMode.set')),
+            [],
+        );
         // the next real charge command switches the relay properly again
         writes = [];
         clock.tick(31_000);
         driver.apply(800, false, 100);
         clock.tick(10_000);
         driver.apply(800, false, 100);
-        expect(writes).to.deep.include([`${B}.select.${D}.acMode.set`, 'Input mode']);
+        assert.ok(writes.some(entry => isDeepStrictEqual(entry, [`${B}.select.${D}.acMode.set`, 'Input mode'])));
     });
 
     it('keeps resending a mode the device does not take while a power is commanded', () => {
@@ -233,12 +246,12 @@ describe('ZendureMqttDriver', () => {
             driver.apply(500, false, 100);
             driver.checkFeedback();
         }
-        expect(warns.length).to.be.greaterThan(0);
+        assert.ok(warns.length > 0);
     });
 
     it('treats an unreadable mode as blocked', () => {
         set(`${B}.select.${D}.acMode`, '');
-        expect(driver.apply(-500, false, 100)).to.deep.equal({ blocked: true, appliedW: 0 });
+        assert.deepEqual(driver.apply(-500, false, 100), { blocked: true, appliedW: 0 });
     });
 
     it('shows model, firmware, packs and notes', () => {
@@ -263,12 +276,15 @@ describe('ZendureMqttDriver', () => {
         set(`${B}.sensor.${D}.heatState`, 'heating');
         driver.setPacks(['OLD', 'PACK1']);
         const info = driver.info();
-        expect(info.model).to.equal('solarFlow3000MixAC+');
-        expect(info.firmware).to.equal('2.0.65');
-        expect(info.packs.map(p => p.sn)).to.deep.equal(['PACK1']);
-        expect(info.packs[0]?.temperatureC).to.be.closeTo(13.85, 0.01);
-        expect(info.cellSpreadV).to.equal(0.01);
-        expect(driver.status().note).to.equal('heating');
+        assert.equal(info.model, 'solarFlow3000MixAC+');
+        assert.equal(info.firmware, '2.0.65');
+        assert.deepEqual(
+            info.packs.map(p => p.sn),
+            ['PACK1'],
+        );
+        assert.ok(Math.abs(info.packs[0]?.temperatureC - 13.85) <= 0.01);
+        assert.equal(info.cellSpreadV, 0.01);
+        assert.equal(driver.status().note, 'heating');
     });
 });
 
@@ -289,30 +305,30 @@ describe('packsFromDiscovery', () => {
             d: { val: 'no json' } as ioBroker.State,
             e: null,
         };
-        expect(packsFromDiscovery(configs, 'ANACVCDLP272418')).to.deep.equal(['BEAAVCDLA272419']);
-        expect(packsFromDiscovery(configs, 'HOA1NPN3N210791')).to.deep.equal(['FO4NHN4N2501441', 'FO4NHN4N2502450']);
+        assert.deepEqual(packsFromDiscovery(configs, 'ANACVCDLP272418'), ['BEAAVCDLA272419']);
+        assert.deepEqual(packsFromDiscovery(configs, 'HOA1NPN3N210791'), ['FO4NHN4N2501441', 'FO4NHN4N2502450']);
     });
 });
 
 describe('parseRestReport', () => {
     it('reads the charge limit and smartMode', () => {
         const r = parseRestReport('{"properties":{"chargeMaxLimit":2400,"smartMode":1}}');
-        expect(r.chargeMaxLimitW).to.equal(2400);
-        expect(r.smartMode).to.equal(true);
+        assert.equal(r.chargeMaxLimitW, 2400);
+        assert.equal(r.smartMode, true);
     });
 
     it('detects smartMode off', () => {
-        expect(parseRestReport('{"properties":{"chargeMaxLimit":2400,"smartMode":0}}').smartMode).to.equal(false);
+        assert.equal(parseRestReport('{"properties":{"chargeMaxLimit":2400,"smartMode":0}}').smartMode, false);
     });
 
     it('leaves missing values open', () => {
         const r = parseRestReport('{"properties":{}}');
-        expect(Number.isNaN(r.chargeMaxLimitW)).to.equal(true);
-        expect(r.smartMode).to.equal(undefined);
+        assert.equal(Number.isNaN(r.chargeMaxLimitW), true);
+        assert.equal(r.smartMode, undefined);
     });
 
     it('throws on a broken answer', () => {
-        expect(() => parseRestReport('<html>')).to.throw();
+        assert.throws(() => parseRestReport('<html>'));
     });
 });
 
@@ -330,27 +346,27 @@ describe('local RPC interface', () => {
 
     it('converts the energy counters from watt milliseconds to kWh', () => {
         const e = parseLedger(ledger);
-        expect(e.fromGridKwh).to.be.closeTo(23.895, 0.001);
-        expect(e.toHomeKwh).to.be.closeTo(17.793, 0.001);
+        assert.ok(Math.abs(e.fromGridKwh - 23.895) <= 0.001);
+        assert.ok(Math.abs(e.toHomeKwh - 17.793) <= 0.001);
     });
 
     it('leaves missing counters open', () => {
         const e = parseLedger('{"channels":[]}');
-        expect(e.fromGridKwh).to.be.NaN;
-        expect(e.toHomeKwh).to.be.NaN;
+        assert.equal(e.fromGridKwh, NaN);
+        assert.equal(e.toHomeKwh, NaN);
     });
 
     it('reports errors only when the device lists some', () => {
-        expect(parseErrors('{"errorCount":0,"data":[]}')).to.equal('');
-        expect(parseErrors('{"errorCount":1,"data":[{"code":17}]}')).to.equal('1 ([{"code":17}])');
+        assert.equal(parseErrors('{"errorCount":0,"data":[]}'), '');
+        assert.equal(parseErrors('{"errorCount":1,"data":[{"code":17}]}'), '1 ([{"code":17}])');
     });
 
     it('reads the uptime', () => {
-        expect(parseUptime('{"uptimeS":258622,"code":200}')).to.equal(258622);
-        expect(parseUptime('{}')).to.be.NaN;
+        assert.equal(parseUptime('{"uptimeS":258622,"code":200}'), 258622);
+        assert.equal(parseUptime('{}'), NaN);
     });
 
     it('throws on a broken answer', () => {
-        expect(() => parseLedger('<html>')).to.throw();
+        assert.throws(() => parseLedger('<html>'));
     });
 });

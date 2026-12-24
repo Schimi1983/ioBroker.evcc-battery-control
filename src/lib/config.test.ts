@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
 import {
     asBatteryType,
     disabledBatteryNames,
@@ -56,19 +56,22 @@ describe('config', () => {
                 { ...generic, name: 'Victron', preset: 'victron-gx', presetDevice: 'victron-gx.0.devices.vebus.123' },
             ],
         );
-        expect(list.map(b => [b.name, b.type, b.enabled])).to.deep.equal([
-            ['Garage', 'zendure', true],
-            ['Keller', 'custom', false],
-            ['Victron', 'victron-gx', false],
-        ]);
-        expect(list[0]).to.include({
+        assert.deepEqual(
+            list.map(b => [b.name, b.type, b.enabled]),
+            [
+                ['Garage', 'zendure', true],
+                ['Keller', 'custom', false],
+                ['Victron', 'victron-gx', false],
+            ],
+        );
+        assert.partialDeepStrictEqual(list[0], {
             device: zendure.device,
             ip: '192.168.1.50',
             capacity: '8,04',
             maxDischargeW: 1200,
             priority: 2,
         });
-        expect(list[1]).to.include({
+        assert.partialDeepStrictEqual(list[1], {
             chargeId: 'x.0.charge',
             powerInvert: true,
             minSoc: 15,
@@ -76,13 +79,13 @@ describe('config', () => {
             priority: 3,
             device: '',
         });
-        expect(list[2].device).to.equal('victron-gx.0.devices.vebus.123');
-        expect(list[1]).to.not.have.property('preset');
+        assert.equal(list[2].device, 'victron-gx.0.devices.vebus.123');
+        assert.ok(!('preset' in list[1]));
     });
 
     it('migrates empty or missing lists to an empty list', () => {
-        expect(migrateBatteries(undefined, undefined)).to.deep.equal([]);
-        expect(migrateBatteries([], [])).to.deep.equal([]);
+        assert.deepEqual(migrateBatteries(undefined, undefined), []);
+        assert.deepEqual(migrateBatteries([], []), []);
     });
 
     it('gives the drivers back what the old lists contained', () => {
@@ -95,9 +98,9 @@ describe('config', () => {
                 ],
             ),
         );
-        expect(z).to.deep.equal([{ ...zendure, priority: 2 }]);
-        expect(g[0]).to.deep.equal({ ...generic, preset: '', presetDevice: '', advanced: false, safeSwitch: false });
-        expect(g[1]).to.include({ preset: 'fronius-modbus', presetDevice: 'modbus.1.holdingRegisters' });
+        assert.deepEqual(z, [{ ...zendure, priority: 2 }]);
+        assert.deepEqual(g[0], { ...generic, preset: '', presetDevice: '', advanced: false, safeSwitch: false });
+        assert.partialDeepStrictEqual(g[1], { preset: 'fronius-modbus', presetDevice: 'modbus.1.holdingRegisters' });
     });
 
     it('reads batteries that regulate themselves with defaults', () => {
@@ -112,8 +115,8 @@ describe('config', () => {
                 chargeFromSoc: '' as unknown as number,
             },
         ]);
-        expect(z).to.deep.equal([]);
-        expect(o).to.deep.equal([
+        assert.deepEqual(z, []);
+        assert.deepEqual(o, [
             {
                 enabled: true,
                 name: 'BYD',
@@ -135,29 +138,30 @@ describe('config', () => {
     it('ignores the fields of other types', () => {
         const b = migrateBatteries([zendure], [])[0];
         const { generic: g } = splitBatteries([{ ...b, type: 'custom', socId: 's' }]);
-        expect(g[0]).to.include({ preset: '', presetDevice: '', socId: 's' });
-        expect(g[0]).to.not.have.property('ip');
+        assert.partialDeepStrictEqual(g[0], { preset: '', presetDevice: '', socId: 's' });
+        assert.ok(!('ip' in g[0]));
         const { zendure: z } = splitBatteries([{ ...b, socId: 's', device: ' mqtt.0.Zendure.X ' }]);
-        expect(z[0]).to.not.have.property('socId');
-        expect(z[0]?.device).to.equal('mqtt.0.Zendure.X');
+        assert.ok(!('socId' in z[0]));
+        assert.equal(z[0]?.device, 'mqtt.0.Zendure.X');
     });
 
     it('treats unknown types as own data points', () => {
-        expect(asBatteryType('zendure')).to.equal('zendure');
-        expect(asBatteryType('victron-gx')).to.equal('victron-gx');
-        expect(asBatteryType('foo')).to.equal('custom');
-        expect(asBatteryType(undefined)).to.equal('custom');
+        assert.equal(asBatteryType('zendure'), 'zendure');
+        assert.equal(asBatteryType('victron-gx'), 'victron-gx');
+        assert.equal(asBatteryType('foo'), 'custom');
+        assert.equal(asBatteryType(undefined), 'custom');
     });
 
     it('keeps the objects of a switched-off battery, removes only deleted ones', () => {
         const list = migrateBatteries([zendure], [generic, { ...generic, name: 'Dach', enabled: true }]);
-        expect(disabledBatteryNames(list)).to.deep.equal(['Keller']);
+        assert.deepEqual(disabledBatteryNames(list), ['Keller']);
         const active = splitBatteries(list)
             .generic.filter(b => b.enabled)
             .map(b => b.name);
-        expect(
+        assert.deepEqual(
             unusedDevices(['Garage', 'Keller', 'Dach', 'Alt'], ['Garage', ...active, ...disabledBatteryNames(list)]),
-        ).to.deep.equal(['Alt']);
+            ['Alt'],
+        );
     });
 });
 
@@ -166,9 +170,9 @@ describe('measured power', () => {
 
     it('reads one signed state, inverted if set', () => {
         const c = { powerId: 'p', powerInvert: false };
-        expect(measuredPowerIds(c)).to.deep.equal(['p']);
-        expect(measuredPowerW(c, read({ p: -300 }))).to.equal(-300);
-        expect(measuredPowerW({ ...c, powerInvert: true }, read({ p: -300 }))).to.equal(300);
+        assert.deepEqual(measuredPowerIds(c), ['p']);
+        assert.equal(measuredPowerW(c, read({ p: -300 })), -300);
+        assert.equal(measuredPowerW({ ...c, powerInvert: true }, read({ p: -300 })), 300);
     });
 
     it('computes charge minus discharge from two states, whatever their sign', () => {
@@ -179,25 +183,25 @@ describe('measured power', () => {
             powerChargeId: 'c',
             powerDischargeId: 'd',
         };
-        expect(measuredPowerIds(c)).to.deep.equal(['c', 'd']);
-        expect(measuredPowerW(c, read({ c: 0, d: 450 }))).to.equal(-450);
-        expect(measuredPowerW(c, read({ c: 0, d: -450 }))).to.equal(-450);
-        expect(measuredPowerW(c, read({ c: 200, d: 0 }))).to.equal(200);
+        assert.deepEqual(measuredPowerIds(c), ['c', 'd']);
+        assert.equal(measuredPowerW(c, read({ c: 0, d: 450 })), -450);
+        assert.equal(measuredPowerW(c, read({ c: 0, d: -450 })), -450);
+        assert.equal(measuredPowerW(c, read({ c: 200, d: 0 })), 200);
     });
 
     it('is not configured without states', () => {
-        expect(measuredPowerIds({ powerId: '', powerInvert: false })).to.deep.equal([]);
+        assert.deepEqual(measuredPowerIds({ powerId: '', powerInvert: false }), []);
         const half = { powerId: 'p', powerInvert: false, powerMode: 'split' as const, powerChargeId: 'c' };
-        expect(measuredPowerIds(half)).to.deep.equal([]);
-        expect(measuredPowerW(half, read({ c: 1 }))).to.be.NaN;
+        assert.deepEqual(measuredPowerIds(half), []);
+        assert.equal(measuredPowerW(half, read({ c: 1 })), NaN);
     });
 
     it('takes two measured states only for own data points', () => {
         const b = migrateBatteries([zendure], [])[0];
         const split = { powerMode: 'split' as const, powerChargeId: ' c ', powerDischargeId: 'd' };
         const { generic: own } = splitBatteries([{ ...b, ...split, type: 'custom' }]);
-        expect(own[0]).to.include({ powerMode: 'split', powerChargeId: 'c', powerDischargeId: 'd' });
+        assert.partialDeepStrictEqual(own[0], { powerMode: 'split', powerChargeId: 'c', powerDischargeId: 'd' });
         const { generic: preset } = splitBatteries([{ ...b, ...split, type: 'victron-gx' }]);
-        expect(preset[0]).to.not.have.property('powerMode');
+        assert.ok(!('powerMode' in preset[0]));
     });
 });

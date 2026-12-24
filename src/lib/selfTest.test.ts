@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
 import { kiForResponseTime, median, minPowerWithMargin, SelfTest } from './selfTest';
 
 /**
@@ -63,112 +63,112 @@ function simulate(
 describe('SelfTest', () => {
     it('measures a device like a Zendure with a Shelly 3EM (about 5.5 s)', () => {
         const test = simulate(5500);
-        expect(test.error).to.equal('');
+        assert.equal(test.error, '');
         const r = test.result();
-        expect(r).to.not.equal(null);
+        assert.notEqual(r, null);
         // Meter every 3 s: the measured response lies between the dead time and dead time + meter interval.
-        expect(r!.responseTimeS).to.be.within(5, 9);
-        expect(r!.gainPct).to.be.within(95, 105);
-        expect(r!.stepW).to.equal(400);
+        assert.ok(r!.responseTimeS >= 5 && r!.responseTimeS <= 9);
+        assert.ok(r!.gainPct >= 95 && r!.gainPct <= 105);
+        assert.equal(r!.stepW, 400);
     });
 
     it('measures how restless the grid meter is and how often it reports', () => {
         const r = simulate(5500, { noiseW: 12, meterMs: 2000 }).result();
-        expect(r!.meterNoiseW).to.equal(12);
-        expect(r!.meterIntervalS).to.equal(2);
+        assert.equal(r!.meterNoiseW, 12);
+        assert.equal(r!.meterIntervalS, 2);
         const quiet = simulate(5500).result();
-        expect(quiet!.meterNoiseW).to.equal(0);
-        expect(quiet!.meterIntervalS).to.equal(3);
+        assert.equal(quiet!.meterNoiseW, 0);
+        assert.equal(quiet!.meterIntervalS, 3);
     });
 
     it('sees a slow device as slow', () => {
         const r = simulate(25000).result();
-        expect(r!.responseTimeS).to.be.within(24, 29);
+        assert.ok(r!.responseTimeS >= 24 && r!.responseTimeS <= 29);
     });
 
     it('reports a device that delivers less than commanded', () => {
         const r = simulate(5000, { gain: 0.6 }).result();
-        expect(r!.gainPct).to.be.within(55, 65);
+        assert.ok(r!.gainPct >= 55 && r!.gainPct <= 65);
     });
 
     it('repeats a step that a consumer in the house disturbed', () => {
         const test = simulate(5000, { disturbAt: 15000 });
-        expect(test.error).to.equal('');
-        expect(test.result()!.responseTimeS).to.be.within(4, 9);
+        assert.equal(test.error, '');
+        assert.ok(test.result()!.responseTimeS >= 4 && test.result()!.responseTimeS <= 9);
     });
 
     it('finds the smallest power per direction by the reading of the device', () => {
         // field values of a SolarFlow 3000 Mix: charging from 30 W, discharging from 40 W
         const test = simulate(5500, { minW: [30, 40] });
-        expect(test.error).to.equal('');
+        assert.equal(test.error, '');
         const r = test.result()!;
-        expect(r.minChargeW).to.equal(30);
-        expect(r.minDischargeW).to.equal(40);
-        expect(r.responseTimeS).to.be.within(5, 9);
+        assert.equal(r.minChargeW, 30);
+        assert.equal(r.minDischargeW, 40);
+        assert.ok(r.responseTimeS >= 5 && r.responseTimeS <= 9);
     });
 
     it('finds 10 W for a device that delivers small powers', () => {
         const r = simulate(3000, { minW: [0, 0] }).result()!;
-        expect(r.minChargeW).to.equal(10);
-        expect(r.minDischargeW).to.equal(10);
+        assert.equal(r.minChargeW, 10);
+        assert.equal(r.minDischargeW, 10);
     });
 
     it('leaves the minimum open when the device delivers none of the small powers', () => {
         const r = simulate(3000, { minW: [150, 0] }).result()!;
-        expect(r.minChargeW).to.be.NaN;
-        expect(r.minDischargeW).to.equal(10);
+        assert.equal(r.minChargeW, NaN);
+        assert.equal(r.minDischargeW, 10);
     });
 
     it('does not search the minimum without the reading of the device', () => {
         const r = simulate(3000).result()!;
-        expect(r.minChargeW).to.be.NaN;
-        expect(r.minDischargeW).to.be.NaN;
+        assert.equal(r.minChargeW, NaN);
+        assert.equal(r.minDischargeW, NaN);
     });
 
     it('does not start without any direction possible', () => {
         const test = new SelfTest(0, 0, 0);
-        expect(test.isDone).to.equal(true);
-        expect(test.error).to.not.equal('');
+        assert.equal(test.isDone, true);
+        assert.notEqual(test.error, '');
     });
 
     it('only tests charging when the battery is empty', () => {
         const test = new SelfTest(0, 2400, 0);
-        expect(test.isDone).to.equal(false);
-        expect(test.cycle(0, true).targetW).to.equal(0);
+        assert.equal(test.isDone, false);
+        assert.equal(test.cycle(0, true).targetW, 0);
     });
 
     it('can be aborted', () => {
         const test = new SelfTest(0, 2400, 2400);
         test.abort('stopped by the user');
-        expect(test.cycle(1000, true)).to.deep.equal({ targetW: 0, done: true });
-        expect(test.result()).to.equal(null);
+        assert.deepEqual(test.cycle(1000, true), { targetW: 0, done: true });
+        assert.equal(test.result(), null);
     });
 });
 
 describe('kiForResponseTime', () => {
     it('gives the field value 0.1 for 5.5 s', () => {
-        expect(kiForResponseTime(5.5)).to.equal(0.1);
+        assert.equal(kiForResponseTime(5.5), 0.1);
     });
     it('lowers KI for slow devices and limits it', () => {
-        expect(kiForResponseTime(27.5)).to.equal(0.02);
-        expect(kiForResponseTime(60)).to.equal(0.02);
-        expect(kiForResponseTime(1)).to.equal(0.2);
+        assert.equal(kiForResponseTime(27.5), 0.02);
+        assert.equal(kiForResponseTime(60), 0.02);
+        assert.equal(kiForResponseTime(1), 0.2);
     });
 });
 
 describe('minPowerWithMargin', () => {
     it('keeps one step of the search above the measured value', () => {
-        expect(minPowerWithMargin(30)).to.equal(40);
-        expect(minPowerWithMargin(10)).to.equal(20);
-        expect(minPowerWithMargin(60)).to.equal(80);
-        expect(minPowerWithMargin(100)).to.equal(100);
-        expect(minPowerWithMargin(NaN)).to.be.NaN;
+        assert.equal(minPowerWithMargin(30), 40);
+        assert.equal(minPowerWithMargin(10), 20);
+        assert.equal(minPowerWithMargin(60), 80);
+        assert.equal(minPowerWithMargin(100), 100);
+        assert.equal(minPowerWithMargin(NaN), NaN);
     });
 });
 
 describe('median', () => {
     it('works for odd and even counts', () => {
-        expect(median([3, 1, 2])).to.equal(2);
-        expect(median([4, 1, 3, 2])).to.equal(2.5);
+        assert.equal(median([3, 1, 2]), 2);
+        assert.equal(median([4, 1, 3, 2]), 2.5);
     });
 });

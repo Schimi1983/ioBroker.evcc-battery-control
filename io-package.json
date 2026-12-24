@@ -143,11 +143,17 @@
     "enabled": true,
     "extIcon": "https://raw.githubusercontent.com/Schimi1983/ioBroker.evcc-battery-control/main/admin/evcc-battery-control.png",
     "readme": "https://github.com/Schimi1983/ioBroker.evcc-battery-control/blob/main/README.md",
+    "docs": {
+      "en": "README.md",
+      "de": "doc/de/README.md"
+    },
     "loglevel": "info",
     "tier": 3,
+    "nogit": true,
     "mode": "daemon",
     "type": "energy",
     "compact": true,
+    "stopTimeout": 5000,
     "connectionType": "local",
     "dataSource": "push",
     "adminUI": {
@@ -250,7 +256,16 @@
         },
         "desc": {
           "en": "Updated about every 10 s while the adapter controls the batteries; stops when the control is off or fails",
-          "de": "Wird etwa alle 10 s aktualisiert, solange der Adapter die Akkus regelt; bleibt stehen, wenn die Regelung aus ist oder ausfällt"
+          "de": "Wird etwa alle 10 s aktualisiert, solange der Adapter die Akkus regelt; bleibt stehen, wenn die Regelung aus ist oder ausfällt",
+          "ru": "Обновляется примерно каждые 10 с, пока адаптер регулирует аккумуляторы; останавливается, когда регулирование выключено или вышло из строя",
+          "pt": "Atualizado cerca de cada 10 s enquanto o adaptador controla as baterias; para quando o controlo está desligado ou falha",
+          "nl": "Wordt ongeveer elke 10 s bijgewerkt zolang de adapter de batterijen regelt; stopt als de regeling uit is of uitvalt",
+          "fr": "Actualisé environ toutes les 10 s tant que l'adaptateur régule les batteries ; s'arrête quand la régulation est arrêtée ou tombe en panne",
+          "it": "Aggiornato circa ogni 10 s finché l'adattatore regola le batterie; si ferma quando la regolazione è disattivata o si guasta",
+          "es": "Se actualiza aproximadamente cada 10 s mientras el adaptador controla las baterías; se detiene cuando el control está desactivado o falla",
+          "pl": "Aktualizowane mniej więcej co 10 s, dopóki adapter reguluje akumulatory; zatrzymuje się, gdy regulacja jest wyłączona lub zawiedzie",
+          "uk": "Оновлюється приблизно кожні 10 с, поки адаптер регулює акумулятори; зупиняється, коли регулювання вимкнене або вийшло з ладу",
+          "zh-cn": "适配器控制电池期间约每 10 秒更新一次；控制关闭或发生故障时停止更新"
         },
         "type": "number",
         "read": true,
@@ -279,7 +294,16 @@
         },
         "desc": {
           "en": "MQTT messages that set every battery to 0 W, for a watchdog when info.heartbeat stops",
-          "de": "MQTT-Nachrichten, die alle Akkus auf 0 W setzen – für einen Watchdog, wenn info.heartbeat stehen bleibt"
+          "de": "MQTT-Nachrichten, die alle Akkus auf 0 W setzen – für einen Watchdog, wenn info.heartbeat stehen bleibt",
+          "ru": "MQTT-сообщения, переводящие все аккумуляторы на 0 Вт, – для сторожа, когда info.heartbeat перестаёт обновляться",
+          "pt": "Mensagens MQTT que colocam todas as baterias a 0 W, para um watchdog quando info.heartbeat para",
+          "nl": "MQTT-berichten die alle batterijen op 0 W zetten, voor een watchdog wanneer info.heartbeat stopt",
+          "fr": "Messages MQTT qui mettent toutes les batteries à 0 W, pour un watchdog quand info.heartbeat s'arrête",
+          "it": "Messaggi MQTT che portano tutte le batterie a 0 W, per un watchdog quando info.heartbeat si ferma",
+          "es": "Mensajes MQTT que ponen todas las baterías a 0 W, para un watchdog cuando info.heartbeat se detiene",
+          "pl": "Komunikaty MQTT ustawiające wszystkie akumulatory na 0 W, dla watchdoga, gdy info.heartbeat się zatrzyma",
+          "uk": "MQTT-повідомлення, що переводять усі акумулятори на 0 Вт, – для сторожа, коли info.heartbeat перестає оновлюватися",
+          "zh-cn": "将所有电池设为 0 W 的 MQTT 消息，供看门狗在 info.heartbeat 停止时使用"
         },
         "type": "string",
         "read": true,

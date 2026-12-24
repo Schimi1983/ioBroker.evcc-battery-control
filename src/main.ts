@@ -70,6 +70,7 @@ import {
     deviceValue,
     displayValue,
     propertyCommon,
+    unreportedValue,
 } from './lib/drivers/zendureControls';
 import { DEFAULT_STEPS, iotTopics, type PowerSteps, reportStateId, ZendureIotDriver } from './lib/drivers/zendureIot';
 import { type ControlParams, DEFAULT_PARAMS, SWITCH_THRESHOLD_MAX_W, SWITCH_THRESHOLD_MIN_W } from './lib/params';
@@ -1336,6 +1337,9 @@ const PACK_DISCOVERY_MS = 10 * 60 * 1000;
 /** Minimum interval of info.heartbeat [ms]; a watchdog should wait about 30–60 s. */
 const HEARTBEAT_MS = 10_000;
 
+/** A changed device setting waits this long for a report of the device that confirms it [ms]. */
+const CONTROL_CONFIRM_MS = 60_000;
+
 /** The adapter: settings, objects, state cache and the cycle timer around BatteryController. */
 class BatteryControl extends utils.Adapter {
     private cache = new StateCache();
@@ -1354,6 +1358,14 @@ class BatteryControl extends utils.Adapter {
     /** property objects of devices on an own broker that exist already */
     private readonly propertyObjects = new Set<string>();
     private propertyChain: Promise<void> = Promise.resolve();
+    /** Changed device settings (relative id) that no report has confirmed yet, with the timer that ends the wait. */
+    private readonly unconfirmed = new Map<string, ioBroker.Timeout | undefined>();
+    /** States to be written whose object does not exist (each reported once). */
+    private readonly missingObjects = new Set<string>();
+    /** control.* states changed while the adapter starts: the value read by loadSettings may be older. */
+    private readonly changedSettings = new Set<string>();
+    /** The foreign states are in the cache; a cycle before that would decide on missing values. */
+    private foreignStatesRead = false;
     private readonly debugLast = new Map<string, string>();
     private readonly warnLast = new Map<string, string>();
     /** A direction test of the settings page is running. */
@@ -1511,6 +1523,8 @@ class BatteryControl extends utils.Adapter {
             observed.map(o => o.cfg.name),
             parked,
         );
+        // Subscribed before reading: a stop by the external watchdog must not get lost while the adapter starts.
+        await this.subscribeStatesAsync('control.*');
         await this.loadSettings();
 
         this.controller = new BatteryController(
@@ -1531,7 +1545,7 @@ class BatteryControl extends utils.Adapter {
         );
         await this.publishFailsafe(drivers);
         await this.trackForeignStates(this.controller.stateIds());
-        this.subscribeStates('control.*');
+        this.foreignStatesRead = true;
         this.subscribeStates('devices.*.test.start');
         this.subscribeStates('devices.*.test.stop');
         await this.setupOwnBrokerControls();
@@ -1653,7 +1667,7 @@ class BatteryControl extends utils.Adapter {
             const off = (this.config.batteries ?? []).filter(d => d.enabled === false).map(d => `"${d.name || '?'}"`);
             p.push(
                 off.length
-                    ? `no active battery - ${off.join(', ')} ${off.length === 1 ? 'is' : 'are'} switched off (tick "Control this battery")`
+                    ? `no active battery - ${off.join(', ')} ${off.length === 1 ? 'is' : 'are'} switched off (tick "Include this battery")`
                     : 'no battery configured',
             );
         }
@@ -2010,11 +2024,12 @@ class BatteryControl extends utils.Adapter {
                 native: {},
             });
             for (const def of CONTROLS) {
-                await this.extendObject(`${b}.control.${def.key}`, {
-                    type: 'state',
-                    common: controlCommon(def),
-                    native: {},
-                });
+                // An existing name stays: it may be changed by the user or known from an older version.
+                await this.extendObject(
+                    `${b}.control.${def.key}`,
+                    { type: 'state', common: controlCommon(def), native: {} },
+                    { preserve: { common: ['name'] } },
+                );
             }
             d.onProperties(props => {
                 // Serialized: object creation is async, the reports come every few seconds.
@@ -2027,8 +2042,15 @@ class BatteryControl extends utils.Adapter {
                     );
             });
         }
-        if (iot.length) {
-            this.subscribeStates('devices.*.control.*');
+        // Always subscribed: a switched-off battery keeps its objects, and a command there needs an answer too.
+        await this.subscribeStatesAsync('devices.*.control.*');
+        // Commands written while the adapter was stopped are not sent late; the next report shows the real value.
+        const stored = await this.findForeignStates(`${this.namespace}.devices.*.control.*`);
+        for (const [id, st] of Object.entries(stored)) {
+            const rel = id.substring(this.namespace.length + 1);
+            if (!st.ack && !this.unconfirmed.has(rel) && CONTROLS.some(c => rel.endsWith(`.control.${c.key}`))) {
+                this.publish(rel, null);
+            }
         }
     }
 
@@ -2056,6 +2078,7 @@ class BatteryControl extends utils.Adapter {
         for (const def of CONTROLS) {
             const val = controlValue(def, props);
             if (val !== undefined) {
+                this.stopWaiting(`${b}.control.${def.key}`);
                 this.publish(`${b}.control.${def.key}`, val);
             }
         }
@@ -2070,23 +2093,27 @@ class BatteryControl extends utils.Adapter {
      * @param val written value
      */
     private onControlWrite(id: string, name: string, key: string, val: ioBroker.StateValue): void {
+        const def = CONTROLS.find(c => c.key === key);
+        if (!def) {
+            return;
+        }
         const d = this.zendureDrivers.find(
             (z): z is ZendureIotDriver => z instanceof ZendureIotDriver && z.name === name,
         );
-        const def = CONTROLS.find(c => c.key === key);
-        if (!d || !def) {
-            return;
-        }
         const rel = id.substring(this.namespace.length + 1);
         // The next report confirms the value (or shows that the device did not take it).
         this.ownValues.delete(rel);
+        this.stopWaiting(rel);
+        // Every command gets an answer: the last reported value, null if the device has not reported one.
+        const restore = (): void => this.publish(rel, (d ? controlValue(def, d.properties()) : null) ?? null);
         const reject = (why: string): void => {
             this.log.warn(`${name}: ${key} not sent - ${why}.`);
-            const current = controlValue(def, d.properties());
-            if (current !== undefined) {
-                this.publish(rel, current);
-            }
+            restore();
         };
+        if (!d) {
+            reject('the battery is switched off in the settings or not connected via an own MQTT broker');
+            return;
+        }
         // Two controllers on one battery would work against each other.
         if (def.locked && this.settings.enabled) {
             reject('only possible while the control is off (control.enabled = false)');
@@ -2103,6 +2130,31 @@ class BatteryControl extends utils.Adapter {
         } else {
             d.writeProperties({ [key]: v });
         }
+        const unreported = unreportedValue(def, v, d.properties());
+        if (unreported !== undefined) {
+            this.publish(rel, unreported);
+            return;
+        }
+        this.unconfirmed.set(
+            rel,
+            this.setTimeout(() => {
+                this.unconfirmed.delete(rel);
+                this.log.warn(
+                    `${name}: ${key} was not confirmed by the device - please check its connection to the MQTT broker.`,
+                );
+                restore();
+            }, CONTROL_CONFIRM_MS),
+        );
+    }
+
+    /**
+     * A device setting got its answer, or a newer command replaces it.
+     *
+     * @param rel relative id of the control state
+     */
+    private stopWaiting(rel: string): void {
+        this.clearTimeout(this.unconfirmed.get(rel));
+        this.unconfirmed.delete(rel);
     }
 
     /**
@@ -2229,11 +2281,19 @@ class BatteryControl extends utils.Adapter {
     private async loadSettings(): Promise<void> {
         for (const s of CONTROL_STATES) {
             const st = await this.getStateAsync(s.id);
+            if (this.changedSettings.has(s.id)) {
+                // Changed just now: onStateChange has already taken and confirmed the newer value.
+                continue;
+            }
             if (st?.val === null || st?.val === undefined) {
-                await this.setState(s.id, s.def ?? null, true);
                 this.applySetting(s.id, s.def ?? null);
-            } else {
-                this.applySetting(s.id, st.val);
+                await this.setState(s.id, s.def ?? null, true);
+                continue;
+            }
+            const stored = this.applySetting(s.id, st.val);
+            if (stored !== undefined && (!st.ack || stored !== st.val)) {
+                // Written while the adapter was stopped: confirmed like any other command (with the clamped value).
+                await this.setState(s.id, stored, true);
             }
         }
     }
@@ -2336,7 +2396,11 @@ class BatteryControl extends utils.Adapter {
      * @param val value
      */
     private writeForeign(id: string, val: ioBroker.StateValue): void {
-        this.cache.setLocal(id, val);
+        // Without object nothing is written: the cache must not show the value as set, so the driver sends it again
+        // in every cycle and the battery follows as soon as the object exists.
+        if (!this.missingObjects.has(id)) {
+            this.cache.setLocal(id, val);
+        }
         const p: Promise<unknown> = this.writeOrPublish(id, val)
             .catch((e: unknown) =>
                 this.log.warn(`Could not write ${id}: ${e instanceof Error ? e.message : String(e)}`),
@@ -2353,6 +2417,9 @@ class BatteryControl extends utils.Adapter {
      * (seen at a broker that the device reports to directly). In that case the value goes out via the MQTT adapter's
      * sendMessage2Client, with the topic taken from the state id.
      *
+     * For other adapters there is no such way: a state without object would only be stored, never reach the battery.
+     * It is not written, but looked for again with every command.
+     *
      * @param id full state id
      * @param val value
      */
@@ -2365,6 +2432,21 @@ class BatteryControl extends utils.Adapter {
         }
         const target = mqttPublishTarget(id, type);
         if (!target) {
+            if (type === 'missing') {
+                this.foreignObjectKnown.delete(id);
+                if (!this.missingObjects.has(id)) {
+                    this.missingObjects.add(id);
+                    this.cache.update(id, null);
+                    this.log.warn(
+                        `The state ${id} does not exist - the battery it belongs to cannot be controlled. Please check the data points in the settings.`,
+                    );
+                }
+                return;
+            }
+            if (this.missingObjects.delete(id)) {
+                this.cache.setLocal(id, val);
+                this.log.info(`The state ${id} exists now and is written again.`);
+            }
             await this.setForeignStateAsync(id, asStateType(val, type), false);
             return;
         }
@@ -2851,7 +2933,7 @@ class BatteryControl extends utils.Adapter {
             );
             const write = async (): Promise<void> => {
                 for (const [id, val] of testWrites(cfg, direction)) {
-                    await this.setForeignStateAsync(id, val, false);
+                    await this.writeOrPublish(id, val);
                     await this.delay(TEST_WRITE_GAP_MS);
                 }
             };
@@ -2883,7 +2965,7 @@ class BatteryControl extends utils.Adapter {
         } finally {
             // Always back to 0 W, also after an error.
             for (const [id, val] of stopWrites(cfg)) {
-                await this.setForeignStateAsync(id, val, false).catch(() => undefined);
+                await this.writeOrPublish(id, val).catch(() => undefined);
             }
             this.testStop = undefined;
             this.testRunning = false;
@@ -2956,6 +3038,7 @@ class BatteryControl extends utils.Adapter {
             if (stored === undefined) {
                 return;
             }
+            this.changedSettings.add(rel);
             if (!state.ack || stored !== state.val) {
                 // Commands are confirmed with ack = true (with the clamped value).
                 this.setState(rel, stored, true).catch(() => undefined);
@@ -2966,7 +3049,7 @@ class BatteryControl extends utils.Adapter {
             }
             this.log.info(`${rel} set to ${String(stored)}.`);
             this.controller?.statusChanged();
-            if (rel !== 'control.switchThreshold') {
+            if (rel !== 'control.switchThreshold' && this.foreignStatesRead) {
                 this.controller?.cycle();
             }
             return;
@@ -3004,7 +3087,7 @@ class BatteryControl extends utils.Adapter {
             if (testStop) {
                 const writes = (async (): Promise<void> => {
                     for (const [id, val] of testStop) {
-                        await this.setForeignStateAsync(id, val, false).catch(() => undefined);
+                        await this.writeOrPublish(id, val).catch(() => undefined);
                     }
                 })();
                 await Promise.race([writes, sleep(2000)]);
