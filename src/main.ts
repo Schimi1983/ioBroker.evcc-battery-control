@@ -1548,6 +1548,7 @@ class BatteryControl extends utils.Adapter {
         this.foreignStatesRead = true;
         this.subscribeStates('devices.*.test.start');
         this.subscribeStates('devices.*.test.stop');
+        await this.confirmTestButtons(drivers.map(d => d.name));
         await this.setupOwnBrokerControls();
         await this.checkCommandStates();
         await this.loadSelfTestResults(drivers.map(d => d.name));
@@ -2246,6 +2247,21 @@ class BatteryControl extends utils.Adapter {
         }
         this.controller.requestSelfTest(name);
         return { result: 'result_selfTestRequested', args: [name] };
+    }
+
+    /**
+     * Gives the self test buttons a confirmed value. Admin shows a button in red as long as its state has no
+     * confirmed value (never pressed, or pressed while the adapter was stopped), which looks like a running test.
+     * Written here and not as `common.def`: js-controller marks default values as substitute, shown in orange.
+     *
+     * @param names device names
+     */
+    private async confirmTestButtons(names: string[]): Promise<void> {
+        for (const id of names.flatMap(n => [`devices.${n}.test.start`, `devices.${n}.test.stop`])) {
+            if (!(await this.getStateAsync(id))?.ack) {
+                await this.setState(id, false, true);
+            }
+        }
     }
 
     /**
