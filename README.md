@@ -279,6 +279,10 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) Self test: the buttons to start and stop it are no longer shown in red in the object list as long as they were never pressed.
+
 ### 0.14.0 (2026-12-24)
 
 - (Schimi1983) The adapter can no longer be installed directly from GitHub, only from the ioBroker repository or npm; updates in the admin work as before.

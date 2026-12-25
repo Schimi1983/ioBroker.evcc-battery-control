@@ -193,6 +193,16 @@ describe('adapter', () => {
         assert.equal(own('control.externalStop')?.from, 'system.adapter.mqtt.0');
     });
 
+    it('gives the self test buttons a confirmed value, without starting a test', async () => {
+        const a = withBattery('bat.0.set');
+        a.write(`${NS}.devices.A.test.start`, true);
+        await a.onReady();
+        await settle();
+        assert.partialDeepStrictEqual(own('devices.A.test.start'), { val: false, ack: true });
+        assert.partialDeepStrictEqual(own('devices.A.test.stop'), { val: false, ack: true });
+        assert.equal(own('devices.A.test.state'), undefined);
+    });
+
     it('takes a stop by the external watchdog while it starts, without a cycle on missing values', async () => {
         const a = withBattery('bat.0.set');
         FakeAdapter.objects.set('bat.0.set', { type: 'state', common: { type: 'number' } });
