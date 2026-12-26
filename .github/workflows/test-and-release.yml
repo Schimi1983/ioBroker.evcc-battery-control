@@ -55,7 +55,7 @@ jobs:
           build: true
 
   # Deploys the final package to NPM via trusted publishing (no npm token needed)
-  # @KI_HINWEIS: Trusted publishing must be configured once on npmjs.com for iobroker.evcc-battery-control
+  # Trusted publishing must be configured once on npmjs.com for iobroker.evcc-battery-control
   # (package settings > Trusted publisher > GitHub Actions, workflow test-and-release.yml).
   # npm only allows this after the package exists, so the very first version is published manually.
   deploy:
