@@ -254,6 +254,8 @@ Instead of Zendure's official local MQTT (switched on in the app), a Zendure dev
 
 > ⚠️ Switching a device to an own broker is not supported by Zendure: the warranty may be lost, and the app and firmware updates no longer work via the cloud. Only do it if you know how to switch back.
 
+> ⚠️ **Firmware 2.1.0** (analysed by maxclaudi on a SolarFlow 2400 AC Pro): pointing the device to a plain Mosquitto is no longer enough there. According to him his ESP bridge (version of 2026-12-21 or newer) supports this firmware. Read [his thread](https://forum.iobroker.net/topic/82263) before you update a device or switch it over.
+
 1. Run an MQTT broker, e.g. Mosquitto.
 2. Switch the device over to that broker (zURLtool or ESP bridge, see the thread).
 3. Add an instance of the MQTT adapter as **client** to that broker and let it subscribe `/<productKey>/<deviceId>/#`.
