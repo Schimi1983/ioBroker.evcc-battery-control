@@ -119,7 +119,7 @@ All values are in the object tree under `evcc-battery-control.0`:
 
 | State | Meaning |
 |---|---|
-| `control.enabled` | switch the control on/off. Off = all batteries go to 0 W |
+| `control.enabled` | switch the control on/off. Off = all batteries go to 0 W; a battery with its own control (e.g. Marstek) gets it back |
 | `control.followOptimizer` | follow the suggestions of the evcc optimizer (off = only zero feed-in) |
 | `control.externalStop` | set to `true` by an [external watchdog](#external-watchdog-optional): all batteries go to 0 W and stay there until you set it back to `false` (also after a restart) |
 | `control.switchThreshold` | minimum power per battery for a switch between charging and discharging (protects the relay), default 100 W |
@@ -285,6 +285,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 
 - (Schimi1983) Self test: the buttons to start and stop it are no longer shown in red in the object list as long as they were never pressed.
 - (Schimi1983) Batteries via another adapter or own data points, if their measured power is set: a battery that stops discharging at its own limit is no longer marked offline, so it is charged from the next surplus (and the other way round when it stops charging). The log and `devices.<name>.status` say so.
+- (Schimi1983) Batteries with their own control (e.g. Marstek): they get it back when the control is switched off while `control.externalStop` is set, and stay at 0 W when it is switched on again while `control.externalStop` is still set.
 
 ### 0.14.0 (2026-12-24)
 
