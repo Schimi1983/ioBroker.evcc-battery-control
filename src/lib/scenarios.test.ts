@@ -602,6 +602,64 @@ describe('Scenarios (closed loop, all driver types)', () => {
     }
 });
 
+/** Stops discharging at its own limit above the Min. of the settings and reports values only when they change. */
+class SimOwnLimit extends SimGeneric {
+    protected override bmsMinSoc = 20;
+
+    /** @inheritdoc */
+    protected override set(id: string, val: ioBroker.StateValue, t: number): void {
+        const e = this.cache.get(id);
+        if (e?.val !== val || !e.ack) {
+            super.set(id, val, t);
+        }
+    }
+}
+
+describe('Scenarios (battery with its own discharge limit)', () => {
+    let clock: sinon.SinonFakeTimers;
+    let site: Site;
+    /**
+     * Runs with a load that changes by 5 W every stepS seconds (a real meter never stands still for long).
+     *
+     * @param loadW
+     * @param seconds
+     * @param stepS
+     */
+    const run = (loadW: number, seconds: number, stepS: number): number[] => {
+        const seen: number[] = [];
+        for (let i = 0; i < seconds / stepS; i++) {
+            site.loadW = loadW + (i % 2) * 5;
+            seen.push(...site.run(clock, stepS));
+        }
+        return seen;
+    };
+    beforeEach(() => {
+        clock = sinon.useFakeTimers({ now: 10_000_000, toFake: ['Date'] });
+        site = new Site();
+        const g = new SimOwnLimit(site.cache, 'g', 21, {});
+        site.devices.push(g);
+        site.start([g.driver(site.io)], false);
+        run(400, 1800, 10);
+    });
+    afterEach(() => clock.restore());
+
+    it('is not offline when it refuses to discharge, and charges the next surplus', () => {
+        assert.equal(site.published.get('devices.g.status'), 'ready, does not discharge');
+        run(-600, 120, 10);
+        assert.ok(meanAbs(run(-600, 30, 10)) < 60);
+        assert.equal(site.published.get('devices.g.status'), 'ready');
+    });
+
+    it('new tries do not look like a fault of the grid sensor', () => {
+        site.warnings.length = 0;
+        run(400, 4 * 3600, 100);
+        assert.deepEqual(
+            site.warnings.filter(w => w.startsWith('Grid sensor')),
+            [],
+        );
+    });
+});
+
 describe('Scenarios (battery that regulates itself + controlled battery)', () => {
     let clock: sinon.SinonFakeTimers;
     let site: Site;

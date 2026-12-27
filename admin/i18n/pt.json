@@ -157,7 +157,7 @@
     "help_capacity": "útil, p. ex. 5,12",
     "label_minSoc": "Carga mín. (%) ⓘ",
     "help_minSoc": "abaixo não descarrega",
-    "tip_minSoc": "Abaixo deste estado de carga o adaptador não descarrega a bateria – protege-a e mantém uma reserva. Acima de \"Carga máx.\" não carrega. Se a bateria tiver um limite inferior próprio (definido no aparelho ou na sua app), introduza aqui pelo menos esse valor.",
+    "tip_minSoc": "Abaixo deste estado de carga o adaptador não descarrega a bateria – protege-a e mantém uma reserva. Acima de \"Carga máx.\" não carrega. Se a bateria tiver um limite inferior próprio (definido no dispositivo ou na sua app), introduza aqui pelo menos esse valor.",
     "label_maxSoc": "Carga máx. (%)",
     "help_maxSoc": "acima não carrega",
     "header_test": "Testar o sentido",

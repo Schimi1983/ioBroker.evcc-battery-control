@@ -39,13 +39,15 @@ export class GenericDriver implements BatteryDriver {
     public readonly hwDischargeW: number;
     public appliedW = 0;
 
-    /** Failure detection: direction of the set power (1 charge, −1 discharge, 0 = at 0 W) and since when [ms]. */
+    /** Failure detection: direction of the set power at the last check (1 charge, −1 discharge, 0 = none). */
     private activeDir = 0;
-    private activeSince = 0;
+    /** Failure detection: time of the last check and newest value timestamp seen there [ms]. */
+    private checkedMs = 0;
+    private newestTs = 0;
+    /** Failure detection: how long a power was set per direction since the last new value [ms]. */
+    private readonly waitedMs = new Map<number, number>();
     /** Failure detection: directions without reaction, when noticed and how long they are blocked [ms]. */
     private readonly noReaction = new Map<number, { atMs: number; waitMs: number }>();
-    /** Failure detection: newest value timestamp when it was noticed; a newer value ends it. */
-    private noReactionTs = 0;
     /** Time of the last write [ms], for the regular re-write. */
     private lastWriteMs = 0;
     /** Direction the device was last set to: 1 charge, −1 discharge, 0 not yet. */
@@ -240,6 +242,7 @@ export class GenericDriver implements BatteryDriver {
      * Failure detection. Same rule as for Zendure: silence only counts while a power is set (many adapters report on
      * change only). Once noticed it lasts until the state of charge or the measured power get a newer value;
      * otherwise zero() would end the "power set" phase and the device would flap back for another deviceSilentMs.
+     * The time is added up per direction: with a load that keeps changing its sign, no single phase is long enough.
      *
      * A battery that stands at 0 W may just refuse this direction: at its own discharge limit (above the Min. of the
      * settings) it neither delivers power nor changes its state of charge, exactly like a failed one. So only this
@@ -247,44 +250,55 @@ export class GenericDriver implements BatteryDriver {
      * again after a while, because at 0 W no value ever changes (see RETRY_FIRST_MS).
      *
      * Without a power measurement the state of charge is the only sign of life, and it changes slowly: at 200 W a
-     * 10 kWh battery needs 30 min for 1 %. So the limit follows the expected time (see silenceLimitMs), and both
-     * directions are blocked and tried again after deviceSilentMs.
+     * 10 kWh battery needs 30 min for 1 %. So the limit follows the expected time of the current power without a
+     * break (see silenceLimitMs), and both directions are blocked and tried again after deviceSilentMs.
      */
     private watchReaction(): void {
         const now = Date.now();
-        const dir = Math.sign(this.appliedW);
-        if (dir !== this.activeDir) {
-            this.activeDir = dir;
-            this.activeSince = now;
-        }
+        const measures = measuredPowerIds(this.cfg).length > 0;
+        const { switchZeroW, deviceSilentMs } = this.params;
+        // With a measurement, a power that small cannot be told from standing still.
+        const dir = measures && Math.abs(this.appliedW) <= switchZeroW ? 0 : Math.sign(this.appliedW);
         const newest = Math.max(this.io.cache.ts(this.cfg.socId), this.measuredTs());
-        if (newest > this.noReactionTs) {
+        if (newest > this.newestTs) {
+            this.newestTs = newest;
+            this.waitedMs.clear();
             this.noReaction.clear();
         }
+        if (dir !== this.activeDir) {
+            this.activeDir = dir;
+            if (!measures) {
+                this.waitedMs.clear();
+            }
+        } else if (dir !== 0) {
+            this.waitedMs.set(dir, (this.waitedMs.get(dir) ?? 0) + now - this.checkedMs);
+        }
+        this.checkedMs = now;
         if (dir === 0 || this.isBlocked(dir)) {
             return;
         }
-        const measures = measuredPowerIds(this.cfg).length > 0;
         const measured = this.measuredW();
         const does = dir > 0 ? 'charge' : 'discharge';
-        if (measured * dir > this.params.switchZeroW) {
+        if (measured * dir > switchZeroW) {
             this.io.log.warn(`${does}_${this.name}`, ''); // reacts: a later refusal is logged again
         }
         const before = this.noReaction.get(dir);
-        const limit = !measures ? this.silenceLimitMs() : before ? RETRY_TEST_MS : this.params.deviceSilentMs;
-        if (now - this.activeSince <= limit || now - newest <= limit) {
+        const limit = !measures ? this.silenceLimitMs() : before ? RETRY_TEST_MS : deviceSilentMs;
+        if ((this.waitedMs.get(dir) ?? 0) <= limit) {
             return;
         }
-        const refuses = measures && Math.abs(measured) <= this.params.switchZeroW;
+        this.waitedMs.clear();
+        const refuses = measures && Math.abs(measured) <= switchZeroW;
         const waitMs = !measures
-            ? this.params.deviceSilentMs
-            : before
-              ? Math.min(2 * before.waitMs, RETRY_MAX_MS)
-              : RETRY_FIRST_MS;
+            ? deviceSilentMs
+            : !refuses
+              ? Infinity // stopped reporting while running: only a new value ends it
+              : before
+                ? Math.min(2 * before.waitMs, RETRY_MAX_MS)
+                : RETRY_FIRST_MS;
         for (const d of refuses ? [dir] : [1, -1]) {
             this.noReaction.set(d, { atMs: now, waitMs });
         }
-        this.noReactionTs = newest;
         if (refuses && !this.isBlocked(-dir)) {
             this.io.log.warn(
                 `${does}_${this.name}`,
@@ -339,6 +353,7 @@ export class GenericDriver implements BatteryDriver {
             canDischargeW: online && !noDischarge && soc > minSoc ? this.hwDischargeW : 0,
             capacityWh: this.capacityWh,
             temperatureC: NaN,
+            retrying: this.noReaction.size > 0,
             note: noCharge ? 'does not charge' : noDischarge ? 'does not discharge' : '',
         };
     }

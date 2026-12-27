@@ -284,7 +284,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 ### **WORK IN PROGRESS**
 
 - (Schimi1983) Self test: the buttons to start and stop it are no longer shown in red in the object list as long as they were never pressed.
-- (Schimi1983) Batteries via another adapter or own data points: a battery that stops discharging at its own limit is no longer marked offline, so it is charged from the next surplus (and the other way round when it stops charging). The log and `devices.<name>.status` say so.
+- (Schimi1983) Batteries via another adapter or own data points, if their measured power is set: a battery that stops discharging at its own limit is no longer marked offline, so it is charged from the next surplus (and the other way round when it stops charging). The log and `devices.<name>.status` say so.
 
 ### 0.14.0 (2026-12-24)
 

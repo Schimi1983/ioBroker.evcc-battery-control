@@ -342,7 +342,7 @@ describe('GenericDriver', () => {
             const step = 2000;
             let offline = 0;
             // Controller pattern: offline devices are set to 0 W, online ones get a power.
-            for (let t = 0; t < 3 * DEFAULT_PARAMS.deviceSilentMs; t += step) {
+            for (let t = 0; t < 24 * 3_600_000; t += step) {
                 if (d.status().online) {
                     assert.equal(offline, 0, 'flapped back online without a new value');
                     d.apply(500, false);
@@ -411,6 +411,39 @@ describe('GenericDriver', () => {
             }
         });
     }
+
+    it('notices a battery without reaction also when the direction changes all the time', () => {
+        const clock = sinon.useFakeTimers({ now: 10_000_000, toFake: ['Date'] });
+        try {
+            const d = driverWith(50, 0);
+            let set = 0;
+            for (let t = 0; t < 2 * 3_600_000; t += 2000) {
+                const want = Math.floor(t / 120_000) % 2 ? 1 : -1;
+                const s = d.status();
+                const w = Math.min(400, want > 0 ? s.canChargeW : s.canDischargeW);
+                d.apply(want * w, true);
+                set += w > 0 ? 2000 : 0;
+                clock.tick(2000);
+            }
+            assert.ok(set < 40 * 60_000, `${set / 60_000} min with a power set`);
+        } finally {
+            clock.restore();
+        }
+    });
+
+    it('does not judge a power too small to be told from standing still', () => {
+        const clock = sinon.useFakeTimers({ now: 10_000_000, toFake: ['Date'] });
+        try {
+            const d = driverWith(50, 0);
+            for (let t = 0; t < 3 * DEFAULT_PARAMS.deviceSilentMs; t += 2000) {
+                assert.ok(d.status().canDischargeW > 0);
+                d.apply(-30, true);
+                clock.tick(2000);
+            }
+        } finally {
+            clock.restore();
+        }
+    });
 
     it('a battery that reacts in neither direction is offline and gets a new try', () => {
         const clock = sinon.useFakeTimers({ now: 10_000_000, toFake: ['Date'] });
