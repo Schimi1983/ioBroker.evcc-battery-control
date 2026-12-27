@@ -281,7 +281,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.14.1 (2026-12-27)
 
 - (Schimi1983) Self test: the buttons to start and stop it are no longer shown in red in the object list as long as they were never pressed.
 - (Schimi1983) Batteries via another adapter or own data points, if their measured power is set: a battery that stops discharging at its own limit is no longer marked offline, so it is charged from the next surplus (and the other way round when it stops charging). The log and `devices.<name>.status` say so.
@@ -311,15 +311,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 ### 0.13.0 (2026-12-22)
 
 - (Schimi1983) Own data points, one each for charging and discharging: the adapter keeps to the smallest and largest power and the step they state (e.g. EcoFlow: 200-2900 W in steps of 100 W).
-
-### 0.12.3 (2026-12-22)
-
-- (Schimi1983) A battery whose "Include this battery" is unticked keeps its data points (incl. the self-test results); only batteries removed from the settings are deleted.
-- (Schimi1983) When no battery is reachable, evcc keeps the last state of charge instead of 0 %.
-- (Schimi1983) Fewer write commands: full batteries during grid charging, Zendure with own MQTT broker, own data points in percent or with a scale factor.
-- (Schimi1983) Own data points: a battery that stops reporting stays marked offline until it reports again; without a power data point a slowly changing state of charge no longer counts as a failure.
-- (Schimi1983) Direction test: correct test power for Fronius, works before the settings are complete, test power is stopped on a restart.
-- (Schimi1983) Device templates: each template is defined in one place; a test checks settings page, translations and README for every template.
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
