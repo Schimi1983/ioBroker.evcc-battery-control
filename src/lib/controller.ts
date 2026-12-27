@@ -438,7 +438,9 @@ export class BatteryController {
             // When evcc stops (crash, MQTT disconnected), its last grid value stays; it only counts while current.
             const ref =
                 refSt && now - refSt.ts < this.params.gridRefMaxAgeMs ? this.io.cache.num(this.ids.gridRef, NaN) : NaN;
-            const fault = this.watchdog.check(grid, this.lastAppliedW, ref, now);
+            // Power set at a battery that does not react cannot move the meter, so it is no sign of a stuck sensor.
+            const idleW = this.drivers.reduce((s, d, i) => s + (status[i]?.retrying ? d.appliedW : 0), 0);
+            const fault = this.watchdog.check(grid, this.lastAppliedW - idleW, ref, now);
             this.reportGridFault(fault.key, fault.msg);
             const next = this.test ? undefined : this.testQueue.shift();
             if (next) {
@@ -677,6 +679,7 @@ export class BatteryController {
                 !!s &&
                 s.online &&
                 !s.calibrating &&
+                !s.retrying &&
                 s.soc > s.minSoc + 3 &&
                 s.soc < s.maxSoc - 3 &&
                 (command >= 0 ? command <= s.canChargeW : -command <= s.canDischargeW);

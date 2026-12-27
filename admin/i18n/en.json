@@ -157,7 +157,7 @@
     "help_capacity": "usable, e.g. 5,12",
     "label_minSoc": "Min. charge (%) ⓘ",
     "help_minSoc": "no discharging below",
-    "tip_minSoc": "Below this state of charge the adapter does not discharge the battery - protects it and keeps a reserve. Above \"Max. charge\" it does not charge.",
+    "tip_minSoc": "Below this state of charge the adapter does not discharge the battery - protects it and keeps a reserve. Above \"Max. charge\" it does not charge. If the battery has a lower limit of its own (set in the device or its app), enter at least that value here.",
     "label_maxSoc": "Max. charge (%)",
     "help_maxSoc": "no charging above",
     "header_test": "Test the direction",

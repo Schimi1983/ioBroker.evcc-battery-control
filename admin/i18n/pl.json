@@ -157,7 +157,7 @@
     "help_capacity": "użyteczna, np. 5,12",
     "label_minSoc": "Min. naładowanie (%) ⓘ",
     "help_minSoc": "poniżej nie rozładowuje",
-    "tip_minSoc": "Poniżej tego stanu naładowania adapter nie rozładowuje akumulatora – to go chroni i zostawia rezerwę. Powyżej „Maks. naładowanie” nie ładuje.",
+    "tip_minSoc": "Poniżej tego stanu naładowania adapter nie rozładowuje akumulatora – to go chroni i zostawia rezerwę. Powyżej „Maks. naładowanie” nie ładuje. Jeśli akumulator ma własny dolny limit (ustawiony w urządzeniu lub jego aplikacji), wpisz tu co najmniej tę wartość.",
     "label_maxSoc": "Maks. naładowanie (%)",
     "help_maxSoc": "powyżej nie ładuje",
     "header_test": "Sprawdź kierunek",

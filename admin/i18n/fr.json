@@ -157,7 +157,7 @@
     "help_capacity": "utile, p. ex. 5,12",
     "label_minSoc": "Charge min. (%) ⓘ",
     "help_minSoc": "pas de décharge en dessous",
-    "tip_minSoc": "En dessous de cet état de charge, l'adaptateur ne décharge pas la batterie – cela la ménage et garde une réserve. Au-dessus de « Charge max. », il ne charge pas.",
+    "tip_minSoc": "En dessous de cet état de charge, l'adaptateur ne décharge pas la batterie – cela la ménage et garde une réserve. Au-dessus de « Charge max. », il ne charge pas. Si la batterie a sa propre limite basse (réglée dans l'appareil ou son application), saisissez ici au moins cette valeur.",
     "label_maxSoc": "Charge max. (%)",
     "help_maxSoc": "pas de charge au-dessus",
     "header_test": "Tester le sens",

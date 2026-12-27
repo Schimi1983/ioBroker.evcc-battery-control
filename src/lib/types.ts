@@ -72,10 +72,12 @@ export interface DeviceStatus {
     direction: DeviceDirection;
     /** True while the device calibrates its battery (it ignores commands then). */
     calibrating: boolean;
-    /** Charge power the device may take right now [W] (0 when full or offline). */
+    /** Charge power the device may take right now [W] (0 when full, offline or not reacting in this direction). */
     canChargeW: number;
-    /** Discharge power the device may deliver right now [W] (0 when empty or offline). */
+    /** Discharge power the device may deliver right now [W] (0 when empty, offline or not reacting in this direction). */
     canDischargeW: number;
+    /** True from the first missing reaction until the next new value: says nothing about the response time. */
+    retrying?: boolean;
     /** Usable capacity as entered in the settings [Wh], NaN if missing. */
     capacityWh: number;
     /** Housing temperature [°C] or NaN. */
