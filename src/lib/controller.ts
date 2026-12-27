@@ -119,7 +119,8 @@ export class BatteryController {
      */
     public lastControlMs = 0;
     private lastRefreshMs = 0;
-    private wasDisabled = false;
+    /** What stopped the control ('' = it runs). The two are handled differently, also when one follows the other. */
+    private stoppedBy: '' | 'switch' | 'watchdog' = '';
     /** Warns when the control swings back and forth. */
     private readonly oscillation = new OscillationMonitor();
     /** Per battery: warns when it reacts clearly slower than at its self test. */
@@ -389,8 +390,9 @@ export class BatteryController {
                 }
                 this.testQueue = [];
                 const external = this.settings.enabled;
-                if (!this.wasDisabled) {
-                    this.wasDisabled = true;
+                const stoppedBy = external ? 'watchdog' : 'switch';
+                if (this.stoppedBy !== stoppedBy) {
+                    this.stoppedBy = stoppedBy;
                     // Switched off by the user: devices with their own control get it back. An external watchdog
                     // wants 0 W, so the devices stay under control there.
                     this.drivers.forEach(d => (external || !d.release ? d.zero() : d.release()));
@@ -412,8 +414,8 @@ export class BatteryController {
                 );
                 return;
             }
-            if (this.wasDisabled) {
-                this.wasDisabled = false;
+            if (this.stoppedBy) {
+                this.stoppedBy = '';
                 this.pi.preload(0);
                 this.lastStatusKey = '';
                 this.io.log.info('Control switched on.');

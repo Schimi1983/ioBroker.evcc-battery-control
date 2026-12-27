@@ -610,3 +610,107 @@ describe('BatteryController (automatic tuning)', () => {
         assert.match(String(off.published.get('status.tuning')), /^settings: .*switched off/);
     });
 });
+
+describe('BatteryController (stopped by control.enabled and control.externalStop)', () => {
+    const [ON, OFF] = [21930, 21947];
+    const ENABLE = 'marstek.0.rs485';
+
+    /**
+     * A battery with its own control (Marstek) at −500 W, then the given settings one after the other.
+     *
+     * @param steps changed settings, each followed by three control cycles
+     * @returns per step the values written to the state that takes over / gives back the control, and the last power
+     */
+    function run(...steps: Partial<RuntimeSettings>[]): { enable: ioBroker.StateValue[]; power: unknown }[] {
+        const clock = sinon.useFakeTimers({ now: 10_000_000, toFake: ['Date'] });
+        try {
+            const cache = new StateCache();
+            const set = (id: string, val: number): void =>
+                cache.update(id, { val, ts: Date.now(), lc: Date.now(), ack: true, from: 'test', q: 0 });
+            let enable: ioBroker.StateValue[] = [];
+            const io: ControlIo = {
+                cache,
+                log: { info: () => undefined, debug: () => undefined, warn: () => undefined },
+                write: (id, val) => {
+                    cache.setLocal(id, val);
+                    if (id === ENABLE) {
+                        enable.push(val);
+                    }
+                },
+            };
+            const cfg: GenericDeviceConfig = {
+                enabled: true,
+                name: 'test',
+                socId: SOC,
+                setpointMode: 'signed',
+                setpointId: SET,
+                setpointInvert: false,
+                chargeId: '',
+                dischargeId: '',
+                powerId: '',
+                powerInvert: false,
+                maxChargeW: 2400,
+                maxDischargeW: 2400,
+                capacity: 5,
+                capacityUnit: 'kWh',
+                minSoc: 10,
+                maxSoc: 100,
+                enableId: ENABLE,
+                enableOn: ON,
+                enableOff: OFF,
+            };
+            const settings: RuntimeSettings = {
+                enabled: true,
+                followOptimizer: true,
+                switchThresholdW: 100,
+                evccMode: 1,
+            };
+            const controller = new BatteryController(
+                [new GenericDriver(cfg, io, DEFAULT_PARAMS)],
+                io,
+                DEFAULT_PARAMS,
+                { gridStateId: GRID, evccBase: '', evccBatteryIndex: 1, autoTune: false },
+                settings,
+                () => undefined,
+            );
+            controller.start();
+            return steps.map(step => {
+                Object.assign(settings, step);
+                enable = [];
+                set(SET, -500);
+                for (let i = 0; i < 3; i++) {
+                    clock.tick(2000);
+                    set(SOC, 50);
+                    set(GRID, 500 + i);
+                    controller.cycle();
+                }
+                return { enable, power: cache.get(SET)?.val };
+            });
+        } finally {
+            clock.restore();
+        }
+    }
+
+    it('gives the battery its own control back when switched off, also after an external stop', () => {
+        assert.deepEqual(run({ enabled: false }), [{ enable: [OFF], power: 0 }]);
+        assert.deepEqual(run({ externalStop: true }, { enabled: false }), [
+            { enable: [ON], power: 0 },
+            { enable: [OFF], power: 0 },
+        ]);
+    });
+
+    it('takes the battery over at 0 W when switched on while the external stop is still set', () => {
+        assert.deepEqual(run({ externalStop: true, enabled: false }, { enabled: true }), [
+            { enable: [OFF], power: 0 },
+            { enable: [ON], power: 0 },
+        ]);
+    });
+
+    it('leaves a battery alone that got its own control back', () => {
+        assert.deepEqual(run({ enabled: false }, { externalStop: true }, { externalStop: false }), [
+            { enable: [OFF], power: 0 },
+            { enable: [], power: -500 },
+            { enable: [], power: -500 },
+        ]);
+    });
+});

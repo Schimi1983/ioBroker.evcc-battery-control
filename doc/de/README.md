@@ -108,7 +108,7 @@ Alle Werte stehen im Objektbaum unter `evcc-battery-control.0`:
 
 | Datenpunkt | Bedeutung |
 |---|---|
-| `control.enabled` | Regelung ein/aus. Aus = alle Akkus auf 0 W |
+| `control.enabled` | Regelung ein/aus. Aus = alle Akkus auf 0 W; ein Akku mit eigener Regelung (z. B. Marstek) bekommt sie zurück |
 | `control.followOptimizer` | den Vorschlägen des evcc-Optimizers folgen (aus = nur Nulleinspeisung) |
 | `control.externalStop` | wird von einem [externen Watchdog](#externer-watchdog-optional) auf `true` gesetzt: alle Akkus gehen auf 0 W und bleiben dort, bis du ihn wieder auf `false` setzt (auch nach einem Neustart) |
 | `control.switchThreshold` | Mindestleistung je Akku für einen Wechsel zwischen Laden und Entladen (schont das Relais), Standard 100 W |
