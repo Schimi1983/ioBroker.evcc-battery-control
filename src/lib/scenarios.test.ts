@@ -621,9 +621,9 @@ describe('Scenarios (battery with its own discharge limit)', () => {
     /**
      * Runs with a load that changes by 5 W every stepS seconds (a real meter never stands still for long).
      *
-     * @param loadW
-     * @param seconds
-     * @param stepS
+     * @param loadW base load [W]
+     * @param seconds duration
+     * @param stepS time between two changes [s]
      */
     const run = (loadW: number, seconds: number, stepS: number): number[] => {
         const seen: number[] = [];
