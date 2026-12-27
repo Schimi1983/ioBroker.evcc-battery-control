@@ -157,7 +157,7 @@
     "help_capacity": "bruikbaar, bijv. 5,12",
     "label_minSoc": "Min. laadtoestand (%) ⓘ",
     "help_minSoc": "daaronder niet ontladen",
-    "tip_minSoc": "Onder deze laadtoestand ontlaadt de adapter de accu niet – dat spaart hem en houdt een reserve. Boven \"Max. laadtoestand\" laadt hij niet.",
+    "tip_minSoc": "Onder deze laadtoestand ontlaadt de adapter de accu niet – dat spaart hem en houdt een reserve. Boven \"Max. laadtoestand\" laadt hij niet. Heeft de accu een eigen ondergrens (ingesteld in het apparaat of de app), vul hier dan minstens die waarde in.",
     "label_maxSoc": "Max. laadtoestand (%)",
     "help_maxSoc": "daarboven niet laden",
     "header_test": "Richting testen",

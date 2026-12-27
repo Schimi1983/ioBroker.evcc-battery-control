@@ -336,7 +336,8 @@ describe('GenericDriver', () => {
     it('a silent device stays offline after zero() until it reports again', () => {
         const clock = sinon.useFakeTimers({ now: 10_000_000, toFake: ['Date'] });
         try {
-            const d = driverWith(50, 0);
+            // The last value shows power: the device stopped reporting while it was charging.
+            const d = driverWith(50, 500);
             const cache = (d as unknown as { io: ControlIo }).io.cache;
             const step = 2000;
             let offline = 0;
@@ -354,6 +355,82 @@ describe('GenericDriver', () => {
             assert.ok(offline > 0);
             // A new measured value ends the silence.
             cache.update('b.0.power', { val: 0, ts: Date.now(), lc: Date.now(), ack: true, from: 'test', q: 0 });
+            assert.equal(d.status().online, true);
+        } finally {
+            clock.restore();
+        }
+    });
+
+    for (const [does, dir] of [
+        ['discharge', -1],
+        ['charge', 1],
+    ] as [string, 1 | -1][]) {
+        it(`a battery that does not ${does} at its own limit stays usable in the other direction`, () => {
+            const clock = sinon.useFakeTimers({ now: 10_000_000, toFake: ['Date'] });
+            try {
+                const d = driverWith(50, 0);
+                const io = (d as unknown as { io: ControlIo }).io;
+                const warnings: string[] = [];
+                io.log.warn = (_key, msg) => void (msg && warnings.push(msg));
+                const can = (want: number): number => {
+                    const s = d.status();
+                    assert.equal(s.online, true);
+                    return want > 0 ? s.canChargeW : s.canDischargeW;
+                };
+                // Controller pattern: a direction the battery cannot take gets 0 W.
+                const run = (want: number, ms: number): number => {
+                    let active = 0;
+                    for (let t = 0; t < ms; t += 2000) {
+                        const w = Math.min(300, can(want));
+                        d.apply(want * w, false);
+                        active += w > 0 ? 2000 : 0;
+                        clock.tick(2000);
+                    }
+                    return active;
+                };
+                const silent = DEFAULT_PARAMS.deviceSilentMs;
+                const first = run(dir, 2 * silent);
+                assert.ok(first >= silent && first < silent + 10_000, `given up after ${first} ms`);
+                assert.equal(can(dir), 0);
+                assert.equal(d.status().note, `does not ${does}`);
+                assert.ok(can(-dir) > 0);
+                assert.equal(warnings.length, 1);
+                assert.ok(warnings[0].includes(`does not ${does}`));
+
+                // Tried again now and then, but only briefly and ever less often.
+                const day = run(dir, 24 * 3_600_000);
+                assert.ok(day > 0 && day < 30 * 60_000, `${day / 60_000} min of new tries in a day`);
+
+                // The other direction works: the new value ends the block.
+                d.apply(-dir * 300, false);
+                io.cache.update('b.0.power', { val: -dir * 300, ts: Date.now(), lc: Date.now(), ack: true } as never);
+                assert.ok(can(dir) > 0 && can(-dir) > 0);
+                assert.equal(d.status().note, '');
+            } finally {
+                clock.restore();
+            }
+        });
+    }
+
+    it('a battery that reacts in neither direction is offline and gets a new try', () => {
+        const clock = sinon.useFakeTimers({ now: 10_000_000, toFake: ['Date'] });
+        try {
+            const d = driverWith(50, 0);
+            const offlineAfter = (want: number, maxMs: number): boolean => {
+                for (let t = 0; t < maxMs; t += 2000) {
+                    const s = d.status();
+                    if (!s.online) {
+                        d.zero();
+                        return true;
+                    }
+                    d.apply(want * Math.min(300, want > 0 ? s.canChargeW : s.canDischargeW), false);
+                    clock.tick(2000);
+                }
+                return false;
+            };
+            assert.equal(offlineAfter(-1, 2 * DEFAULT_PARAMS.deviceSilentMs), false);
+            assert.equal(offlineAfter(1, 2 * DEFAULT_PARAMS.deviceSilentMs), true);
+            clock.tick(60 * 60_000);
             assert.equal(d.status().online, true);
         } finally {
             clock.restore();

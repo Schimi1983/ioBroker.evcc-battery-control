@@ -157,7 +157,7 @@
     "help_capacity": "nutzbar, z. B. 5,12",
     "label_minSoc": "Min. Ladestand (%) ⓘ",
     "help_minSoc": "darunter nicht entladen",
-    "tip_minSoc": "Unter diesem Ladestand entlädt der Adapter den Akku nicht – das schont ihn und lässt eine Reserve. Über „Max. Ladestand“ lädt er nicht.",
+    "tip_minSoc": "Unter diesem Ladestand entlädt der Adapter den Akku nicht – das schont ihn und lässt eine Reserve. Über „Max. Ladestand“ lädt er nicht. Hat der Akku eine eigene Untergrenze (im Gerät oder in seiner App eingestellt), trage hier mindestens diesen Wert ein.",
     "label_maxSoc": "Max. Ladestand (%)",
     "help_maxSoc": "darüber nicht laden",
     "header_test": "Richtung testen",

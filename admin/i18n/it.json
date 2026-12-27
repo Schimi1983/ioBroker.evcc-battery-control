@@ -157,7 +157,7 @@
     "help_capacity": "utile, ad es. 5,12",
     "label_minSoc": "Carica min. (%) ⓘ",
     "help_minSoc": "sotto non scarica",
-    "tip_minSoc": "Sotto questo stato di carica l'adattatore non scarica la batteria: la protegge e lascia una riserva. Sopra \"Carica max.\" non carica.",
+    "tip_minSoc": "Sotto questo stato di carica l'adattatore non scarica la batteria: la protegge e lascia una riserva. Sopra \"Carica max.\" non carica. Se la batteria ha un proprio limite inferiore (impostato nel dispositivo o nella sua app), inserisci qui almeno quel valore.",
     "label_maxSoc": "Carica max. (%)",
     "help_maxSoc": "sopra non carica",
     "header_test": "Verifica la direzione",
