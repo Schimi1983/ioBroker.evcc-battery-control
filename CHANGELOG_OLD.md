@@ -1,4 +1,8 @@
 # Older changes
+## 0.13.0 (2026-12-22)
+
+- (Schimi1983) Own data points, one each for charging and discharging: the adapter keeps to the smallest and largest power and the step they state (e.g. EcoFlow: 200-2900 W in steps of 100 W).
+
 ## 0.12.3 (2026-12-22)
 
 - (Schimi1983) A battery whose "Include this battery" is unticked keeps its data points (incl. the self-test results); only batteries removed from the settings are deleted.

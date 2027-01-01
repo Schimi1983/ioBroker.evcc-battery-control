@@ -281,7 +281,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.14.2 (2027-01-01)
 
 - (Schimi1983) Self test: it now also works with a grid meter that sends a value only every 10 to 30 s. Before, it always ended after 20 minutes with "the consumption in the house was too restless".
 - (Schimi1983) Automatic tuning: with a grid meter that sends a value only every few seconds, the control is set gentler so it doesn't oscillate.
@@ -314,10 +314,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
 
 - (Schimi1983) Marstek Venus A and Venus D: the instructions now name their registers (untested).
 - (Schimi1983) Direction test: takes over the control of the battery before anything else is written (Marstek), repeats the command once if the battery does not react, and writes the measured power to the log.
-
-### 0.13.0 (2026-12-22)
-
-- (Schimi1983) Own data points, one each for charging and discharging: the adapter keeps to the smallest and largest power and the step they state (e.g. EcoFlow: 200-2900 W in steps of 100 W).
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
