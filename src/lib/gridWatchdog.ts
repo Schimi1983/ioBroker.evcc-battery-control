@@ -19,6 +19,8 @@ export class GridWatchdog {
     /** True once the sensor delivered a new value after the start. */
     private changeSeen = false;
     private actorAtLastChange = 0;
+    /** Last time the batteries still ran at about the power of the last new value [ms]. */
+    private actorCalmMs = 0;
     private divergingSinceMs = 0;
     private invertedSinceMs = 0;
     private lastKey: GridFault['key'] = '';
@@ -33,6 +35,7 @@ export class GridWatchdog {
      */
     public reset(now: number): void {
         this.lastChangeMs = now;
+        this.actorCalmMs = now;
     }
 
     /**
@@ -72,6 +75,11 @@ export class GridWatchdog {
         const stillMs = now - this.lastChangeMs;
         const actorDelta = this.changeSeen ? Math.abs(appliedW - this.actorAtLastChange) : 0;
         const p = this.params;
+        // The meter can only show a movement of the batteries after it happened: in a quiet house a slow meter (or one
+        // that reports changes only) may already have been still for a minute when the batteries start to move.
+        if (stillMs === 0 || actorDelta <= p.gridStaleActorDeltaW) {
+            this.actorCalmMs = now;
+        }
         // In the fault state the actor stands at 0 W, so the movement check would report "plausible" right away
         // again (flapping). A detected standstill lasts until the sensor delivers a new value.
         if (this.lastKey === 'STANDSTILL' && stillMs > p.gridStaleMs) {
@@ -80,7 +88,7 @@ export class GridWatchdog {
                 msg: `Grid sensor unchanged at ${gridW} W for ${Math.round(stillMs / 1000)} s (waiting for a new value)`,
             };
         }
-        if (stillMs > p.gridStaleMs && actorDelta > p.gridStaleActorDeltaW) {
+        if (now - this.actorCalmMs > p.gridStaleMs && actorDelta > p.gridStaleActorDeltaW) {
             return {
                 key: 'STANDSTILL',
                 msg: `Grid sensor unchanged at ${gridW} W for ${Math.round(stillMs / 1000)} s although the batteries changed by ${Math.round(actorDelta)} W`,

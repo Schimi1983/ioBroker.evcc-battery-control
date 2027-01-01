@@ -99,6 +99,8 @@ export class BatteryController {
     private evccPresent = false;
     private evccChecked = false;
     private lastStatusKey = '';
+    /** Grid sensor fault that was logged last, "" = plausible. */
+    private gridFaultKey = '';
     private lastAppliedW = 0;
     /** Plan following: filtered surplus in front of the battery [W]; NaN = not active. */
     private surplusW = NaN;
@@ -988,11 +990,15 @@ export class BatteryController {
      * @param msg fault text
      */
     private reportGridFault(key: string, msg: string): void {
-        this.io.log.warn(
-            'grid',
-            msg ? `${msg}. Control paused, batteries set to a defined state.` : '',
-            'Grid sensor plausible again. Control resumes.',
-        );
+        // The text contains running numbers (seconds, watts): only a new fault is a new log entry, not every cycle.
+        if (key !== this.gridFaultKey) {
+            this.gridFaultKey = key;
+            this.io.log.warn(
+                'grid',
+                msg ? `${msg}. Control paused, batteries set to a defined state.` : '',
+                'Grid sensor plausible again. Control resumes.',
+            );
+        }
         this.publish('status.gridSensor', key ? msg : 'OK');
     }
 
@@ -1268,7 +1274,8 @@ export class BatteryController {
 
     /**
      * Tunes the control from the self test results (only if every device was measured), otherwise the settings apply:
-     * - KI from the slowest response time, so a slow device doesn't make the control oscillate.
+     * - KI from the slowest response time, limited by the meter interval, so a slow device or meter doesn't make the
+     *   control oscillate.
      * - Deadband: the largest of 15 W, the restlessness of the grid meter and half the smallest power of the
      *   batteries - below that the control would only chase noise or switch a device between 0 W and its minimum.
      * - Cycle: one value of the grid meter per cycle (1 to 5 s); a faster cycle would only see old values again.
@@ -1282,7 +1289,12 @@ export class BatteryController {
         const results = complete ? known.filter((r): r is SelfTestResult => !!r) : [];
         const slowest = complete ? Math.max(...results.map(r => r.responseTimeS)) : NaN;
         const settle = complete ? Math.max(...results.map(r => r.settleTimeS)) : NaN;
-        const ki = complete ? kiForResponseTime(slowest) : this.configuredKi;
+        // Values older self tests did not measure count as unknown (0 or NaN).
+        const measured = (v: number[]): number[] => v.filter(x => x > 0);
+        const noise = measured(results.map(r => r.meterNoiseW));
+        const gaps = measured(results.map(r => r.meterIntervalS));
+        const gapS = gaps.length ? Math.max(...gaps) : NaN;
+        const ki = complete ? kiForResponseTime(slowest, gapS) : this.configuredKi;
         const before = { ki: this.params.ki, deadbandW: this.params.deadbandW, intervalMs: this.params.intervalMs };
         this.params.ki = Number.isFinite(ki) ? ki : this.configuredKi;
         // The hold after grid charging must cover the time the meter needs to show the step.
@@ -1290,10 +1302,6 @@ export class BatteryController {
             ? Math.max(this.configuredTransitionMs, Math.round(settle * 2000))
             : this.configuredTransitionMs;
 
-        // Values older self tests did not measure count as unknown (0 or NaN).
-        const measured = (v: number[]): number[] => v.filter(x => x > 0);
-        const noise = measured(results.map(r => r.meterNoiseW));
-        const gaps = measured(results.map(r => r.meterIntervalS));
         const noiseW = noise.length ? Math.max(...noise) : NaN;
         // A battery without a minimum (0) can follow any small power, so it sets no limit.
         const smallestW = Math.min(...this.drivers.map(d => Math.max(0, d.minPowerW ?? 0)));
@@ -1305,7 +1313,7 @@ export class BatteryController {
                   Math.max(AUTO_DEADBAND_MIN_W, Number.isFinite(noiseW) ? noiseW : 0, halfMinW > 0 ? halfMinW : 0),
               )
             : this.configuredDeadbandW;
-        const gapMs = gaps.length ? Math.round(Math.max(...gaps) * 1000) : NaN;
+        const gapMs = Math.round(gapS * 1000);
         this.params.intervalMs = Number.isFinite(gapMs)
             ? Math.min(AUTO_INTERVAL_MAX_MS, Math.max(AUTO_INTERVAL_MIN_MS, gapMs))
             : this.configuredIntervalMs;
@@ -1320,7 +1328,11 @@ export class BatteryController {
             const cyc = Number.isFinite(gapMs)
                 ? `cycle ${this.params.intervalMs / 1000} s (the meter sends a value every ${gapMs / 1000} s, 1-5 s)`
                 : `cycle ${this.params.intervalMs / 1000} s from the settings (repeat the self test to measure it)`;
-            text = `automatic: KI ${this.params.ki} from the slowest response time ${slowest} s, ${db}, ${cyc}`;
+            const pace =
+                this.params.ki < kiForResponseTime(slowest)
+                    ? `the meter interval ${gapS} s`
+                    : `the slowest response time ${slowest} s`;
+            text = `automatic: KI ${this.params.ki} from ${pace}, ${db}, ${cyc}`;
         } else {
             const set = `KI ${this.params.ki}, deadband ${this.params.deadbandW} W, cycle ${this.params.intervalMs / 1000} s`;
             text = this.autoTune

@@ -24,6 +24,19 @@ describe('GridWatchdog', () => {
         assert.equal(w.check(130, 0, NaN, 1000 + 72000).key, '');
     });
 
+    it('gives a quiet meter a minute to show that the batteries started to move', () => {
+        const w = new GridWatchdog(DEFAULT_PARAMS);
+        w.check(100, 0, NaN, 0);
+        w.check(120, 0, NaN, 2000);
+        for (let t = 4000; t <= 200_000; t += 2000) {
+            assert.equal(w.check(120, 0, NaN, t).key, '');
+        }
+        for (let t = 202_000; t <= 260_000; t += 2000) {
+            assert.equal(w.check(120, 400, NaN, t).key, '', `${t} ms`);
+        }
+        assert.equal(w.check(120, 400, NaN, 262_000).key, 'STANDSTILL');
+    });
+
     it('detects a sensor without any new value for 15 minutes', () => {
         const w = new GridWatchdog(DEFAULT_PARAMS);
         w.check(100, 0, NaN, 0);

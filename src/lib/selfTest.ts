@@ -68,6 +68,12 @@ export const DEFAULT_SELF_TEST: SelfTestParams = {
     minShare: 0.6,
 };
 
+/** Number of meter intervals used to find out how often the meter reports. */
+const METER_GAPS = 5;
+/** Longest meter interval the waiting times follow [ms]; a meter that reports less often is too slow to test with. */
+const METER_GAP_MAX_MS = 30000;
+/** Values that arrive within this time count as one value, e.g. written twice by the meter adapter [ms]. */
+const SAME_VALUE_MS = 100;
 /** The device counts as stopped below this reading [W]. */
 const MIN_ZERO_W = 5;
 /** At least this long at 0 W before the minimum power search [ms]. */
@@ -128,8 +134,10 @@ export class SelfTest {
     private readonly minFound: Record<string, number> = { 1: NaN, '-1': NaN };
     /** Half the spread of the meter per quiet phase [W]. */
     private readonly noiseSamples: number[] = [];
-    /** Time between two meter values, from the quiet phases [ms]. */
+    /** Time between two meter values, over all phases [ms]. */
     private readonly gapSamples: number[] = [];
+    /** Time of the last meter value [ms]. */
+    private lastGridAt = 0;
     /** Short text for the status state. */
     public statusText = 'starting';
 
@@ -209,6 +217,12 @@ export class SelfTest {
         if (this.finished || !Number.isFinite(w)) {
             return;
         }
+        if (this.lastGridAt === 0) {
+            this.lastGridAt = t;
+        } else if (t - this.lastGridAt >= SAME_VALUE_MS) {
+            this.gapSamples.push(t - this.lastGridAt);
+            this.lastGridAt = t;
+        }
         this.window.push({ t, w });
         if (this.phase !== 'step' || this.commandAt === 0) {
             return;
@@ -249,8 +263,16 @@ export class SelfTest {
         if (this.finished) {
             return { targetW: 0, done: true };
         }
-        if (now - this.startedAt > this.params.maxDurationMs) {
-            this.fail('took too long - the consumption in the house was too restless');
+        // A meter that is too slow for the test anyway gets no extra time (1.2: a 30 s meter varies around 30 s).
+        const gapMs = this.meterGapMs();
+        const tooSlow = gapMs > 1.2 * METER_GAP_MAX_MS;
+        const maxMs = tooSlow ? this.params.maxDurationMs : this.atLeastMeterGaps(this.params.maxDurationMs, 90);
+        if (now - this.startedAt > maxMs) {
+            this.fail(
+                tooSlow
+                    ? `took too long - the grid meter sends a value only every ${Math.round(gapMs / 1000)} s`
+                    : 'took too long - the consumption in the house was too restless',
+            );
             return { targetW: 0, done: true };
         }
         if (this.disturbed > this.params.maxDisturbed) {
@@ -264,13 +286,13 @@ export class SelfTest {
                 // 0 W and wait until the meter is quiet long enough; its median is the baseline of the step.
                 // The meter only shows the return to 0 W after the dead time - a constant old value would look
                 // quiet. So wait at least as long as the slowest step took (or firstQuietMs before the first one).
-                const minWait =
-                    this.params.quietMs + (this.longestSettleMs > 0 ? this.longestSettleMs : this.params.firstQuietMs);
+                const quietMs = this.atLeastMeterGaps(this.params.quietMs, 2.5);
+                const minWait = quietMs + (this.longestSettleMs > 0 ? this.longestSettleMs : this.params.firstQuietMs);
                 if (now - this.lastCommandChange < minWait) {
                     this.statusText = `${label} step ${this.rep + 1}/${this.params.repeats}: waiting for 0 W at the meter`;
                     return { targetW: 0, done: false };
                 }
-                const recent = this.window.filter(v => v.t >= now - this.params.quietMs);
+                const recent = this.window.filter(v => v.t >= now - quietMs);
                 const limit = Math.max(this.params.quietMinW, this.params.quietShare * this.stepW);
                 const spread = recent.length
                     ? Math.max(...recent.map(v => v.w)) - Math.min(...recent.map(v => v.w))
@@ -291,7 +313,7 @@ export class SelfTest {
                     this.commandAt = now;
                 }
                 this.statusText = `${label} step ${this.rep + 1}/${this.params.repeats}: ${this.stepW} W, waiting for the meter`;
-                if (this.commandAt > 0 && now - this.commandAt > this.params.stepTimeoutMs) {
+                if (this.commandAt > 0 && now - this.commandAt > this.atLeastMeterGaps(this.params.stepTimeoutMs, 4)) {
                     // The device did not deliver 90 % in time; with partial delivery the gain tells why.
                     this.reached.settle ??= this.params.stepTimeoutMs;
                     this.reached.response ??= this.params.stepTimeoutMs;
@@ -301,7 +323,7 @@ export class SelfTest {
                 return { targetW: dir * this.stepW, done: false };
             }
             case 'hold': {
-                if (now - this.phaseSince >= this.params.holdMs) {
+                if (now - this.phaseSince >= this.atLeastMeterGaps(this.params.holdMs, 1.5)) {
                     const values = this.window.filter(v => v.t >= this.phaseSince).map(v => v.w);
                     const gain = values.length ? ((median(values) - this.baseline) * dir) / this.stepW : 0;
                     this.samples[String(dir)]?.push({
@@ -374,7 +396,24 @@ export class SelfTest {
     }
 
     /**
-     * Notes how restless the meter is and how often it reports, from the values of a quiet phase.
+     * Stretches a waiting time for meters that report rarely (e.g. a reading head every 10 s). With fixed times no
+     * second value ever arrived in time, and the test ended after 20 min with "too restless" in a quiet house.
+     *
+     * @param ms waiting time for fast meters
+     * @param gaps number of meter intervals the time has to cover
+     * @returns the waiting time [ms]
+     */
+    private atLeastMeterGaps(ms: number, gaps: number): number {
+        return Math.max(ms, gaps * Math.min(METER_GAP_MAX_MS, this.meterGapMs()));
+    }
+
+    /** @returns the usual time between two meter values [ms], 0 = not known yet */
+    private meterGapMs(): number {
+        return this.gapSamples.length ? median(this.gapSamples.slice(-METER_GAPS)) : 0;
+    }
+
+    /**
+     * Notes how restless the meter is, from the values of a quiet phase.
      *
      * @param recent meter values of the quiet phase
      */
@@ -382,12 +421,6 @@ export class SelfTest {
         // Half the spread: the meter swings this far to both sides of its middle.
         const w = recent.map(v => v.w);
         this.noiseSamples.push((Math.max(...w) - Math.min(...w)) / 2);
-        for (let i = 1; i < recent.length; i++) {
-            const gap = (recent[i]?.t ?? 0) - (recent[i - 1]?.t ?? 0);
-            if (gap > 0) {
-                this.gapSamples.push(gap);
-            }
-        }
     }
 
     /**
@@ -443,7 +476,9 @@ export class SelfTest {
             minChargeW: this.minFound['1'] ?? NaN,
             minDischargeW: this.minFound['-1'] ?? NaN,
             meterNoiseW: this.noiseSamples.length ? Math.round(median(this.noiseSamples)) : NaN,
-            meterIntervalS: this.gapSamples.length ? Math.round(median(this.gapSamples) / 100) / 10 : NaN,
+            // Some meters only report changes: in a quiet house they pause although they are fast. The shortest gaps
+            // (the lowest tenth) tell how fast they can report; with a fixed interval all gaps are about the same.
+            meterIntervalS: this.gapSamples.length ? s(quantile(this.gapSamples, 0.1)) : NaN,
         };
     }
 }
@@ -475,16 +510,34 @@ export function median(values: number[]): number {
 }
 
 /**
+ * @param values numbers (not empty)
+ * @param share 0 = smallest, 1 = largest
+ * @returns the value below which this share of the numbers lies
+ */
+function quantile(values: number[], share: number): number {
+    const v = [...values].sort((a, b) => a - b);
+    return v[Math.floor((v.length - 1) * share)] ?? 0;
+}
+
+/**
  * Integral factor from the slowest measured response time. For a battery the meter sees its power almost 1:1
  * after a dead time; for such a pure dead time process an integral gain of about 0.5 / dead time settles without
  * overshoot. The field values (response 5–6 s, KI 0.10) match this rule (0.55 / 5.5 s = 0.10).
  *
+ *
+ * Between two meter values the control adds up the same old value again and again. With a value every 10 s, KI 0.2
+ * would correct twice the error and oscillate. So one meter value may correct its error once: 0.7 by the integral,
+ * the rest by the proportional part (KP 0.3). Simulated for 2 to 30 s and every phase of the meter, this settles
+ * fastest without oscillation.
+ *
  * @param responseTimeS slowest response time (63 %) of the active devices [s]
+ * @param meterIntervalS time between two meter values [s], NaN = unknown
  * @returns KI, limited to 0.02 … 0.2
  */
-export function kiForResponseTime(responseTimeS: number): number {
+export function kiForResponseTime(responseTimeS: number, meterIntervalS = NaN): number {
     if (!(responseTimeS > 0)) {
         return NaN;
     }
-    return Math.round(Math.min(0.2, Math.max(0.02, 0.55 / responseTimeS)) * 1000) / 1000;
+    const byMeter = meterIntervalS > 0 ? 0.7 / meterIntervalS : Infinity;
+    return Math.round(Math.min(0.2, Math.max(0.02, Math.min(0.55 / responseTimeS, byMeter))) * 1000) / 1000;
 }

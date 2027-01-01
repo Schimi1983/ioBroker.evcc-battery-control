@@ -580,6 +580,13 @@ describe('BatteryController (automatic tuning)', () => {
         assert.equal(start([10, 12]).interval, 5);
     });
 
+    it('takes KI from the meter when it reports more slowly than the battery reacts', () => {
+        assert.equal(start([10, 2]).published.get('status.ki'), 0.11);
+        const { published } = start([10, 10]);
+        assert.equal(published.get('status.ki'), 0.07);
+        assert.match(String(published.get('status.tuning')), /KI 0\.07 from the meter interval 10 s/);
+    });
+
     it('uses the settings without any controlled battery', () => {
         const published = new Map<string, ioBroker.StateValue>();
         const io: ControlIo = {

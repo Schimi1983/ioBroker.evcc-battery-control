@@ -12,6 +12,7 @@ import { GenericDriver } from './drivers/generic';
 import { ZendureMqttDriver } from './drivers/zendureMqtt';
 import { Coordinator, ObservedBattery, type ObservedConfig } from './observed';
 import { DEFAULT_PARAMS } from './params';
+import { kiForResponseTime } from './selfTest';
 import { type ControlIo, StateCache } from './stateCache';
 
 const GRID = 'meter.0.power';
@@ -352,6 +353,8 @@ class Site {
     public readonly warnings: string[] = [];
     public readonly io: ControlIo;
     public evcc = false;
+    /** The grid meter sends a value every so many seconds (even number), 0 = it stopped. */
+    public meterS = 2;
 
     /** Shared state access of the simulation. */
     public constructor() {
@@ -425,7 +428,7 @@ class Site {
             this.devices.forEach(d => d.tick(t));
             const g = this.gridW();
             seen.push(g);
-            if (s % 2 === 0) {
+            if (this.meterS > 0 && s % this.meterS === 0) {
                 this.cache.update(GRID, { val: g, ts: t, lc: t, ack: true, from: 'sim', q: 0 });
                 this.controller.onGrid(g, t);
                 if (this.evcc) {
@@ -847,6 +850,101 @@ describe('Scenarios (grid charging at the SoC limit)', () => {
         site.run(clock, 10);
         assert.equal(limit(), 790, 'small plan change');
     });
+});
+
+describe('Scenarios (slow or stopped grid meter)', () => {
+    let clock: sinon.SinonFakeTimers;
+    let site: Site;
+    beforeEach(() => {
+        clock = sinon.useFakeTimers({ now: 10_000_000, toFake: ['Date'] });
+        site = new Site();
+        site.devices.push(new SimGeneric(site.cache, 'g', 50, {}));
+    });
+    afterEach(() => clock.restore());
+    const start = (ki: number): void =>
+        site.start([(site.devices[0] as SimGeneric).driver(site.io)], false, { ...DEFAULT_PARAMS, ki });
+
+    it('stays calm with a value every 10 s', () => {
+        site.meterS = 10;
+        site.loadW = 300;
+        start(kiForResponseTime(3, 10));
+        site.run(clock, 120);
+        site.loadW = 1300;
+        site.run(clock, 90);
+        assert.ok(meanAbs(site.run(clock, 300)) < 40);
+    });
+
+    it('logs a stopped meter once and its return', () => {
+        start(DEFAULT_PARAMS.ki);
+        site.run(clock, 60);
+        // No new value while the load changes: the control moves the battery, the meter does not follow.
+        site.meterS = 0;
+        site.warnings.length = 0;
+        site.run(clock, 1800);
+        const grid = (): string[] => site.warnings.filter(w => w.startsWith('Grid sensor'));
+        assert.equal(grid().length, 1, grid().slice(0, 3).join(' | '));
+        assert.match(String(site.published.get('status.gridSensor')), /^Grid sensor /);
+        site.meterS = 2;
+        site.run(clock, 60);
+        assert.equal(site.published.get('status.gridSensor'), 'OK');
+        site.meterS = 0;
+        site.run(clock, 1800);
+        assert.equal(grid().length, 2);
+    });
+});
+
+describe('Scenarios (self test with a slow grid meter)', () => {
+    let clock: sinon.SinonFakeTimers;
+    beforeEach(() => (clock = sinon.useFakeTimers({ now: 10_000_000, toFake: ['Date'] })));
+    afterEach(() => clock.restore());
+
+    for (const meterS of [10, 20, 30]) {
+        it(`finishes with a constant house and a value every ${meterS} s`, () => {
+            const site = new Site();
+            site.meterS = meterS;
+            site.loadW = 0;
+            const g = new SimGeneric(site.cache, 'g', 50, {});
+            site.devices.push(g);
+            site.start([g.driver(site.io)], false);
+            site.run(clock, 120);
+            site.controller.requestSelfTest('g');
+            site.run(clock, 40 * 60);
+            assert.match(String(site.published.get('devices.g.test.state')), /^finished/);
+            assert.equal(site.published.get('devices.g.test.meterInterval'), meterS);
+        });
+    }
+});
+
+describe('Scenarios (Zendure that stopped reporting near its SoC limit)', () => {
+    let clock: sinon.SinonFakeTimers;
+    beforeEach(() => (clock = sinon.useFakeTimers({ now: 10_000_000, toFake: ['Date'] })));
+    afterEach(() => clock.restore());
+
+    for (const [soc, loadW] of [
+        [98, -500],
+        [12, 400],
+    ] as const) {
+        it(`leaves the power to the other battery at ${soc} %`, () => {
+            const site = new Site();
+            const a = new SimZendure(site.cache, 'a', soc);
+            const b = new SimZendure(site.cache, 'b', soc);
+            site.devices.push(a, b);
+            site.loadW = 0;
+            site.start([a.driver(site.io), b.driver(site.io)], false);
+            site.run(clock, 10);
+            // a stops: it delivers nothing and reports nothing new, but is not reported as offline. After ten minutes
+            // it may only keep its small share, otherwise both would take turns without end.
+            site.devices.shift();
+            const seen: number[] = [];
+            for (let i = 0; i < 300; i++) {
+                b.soc = soc;
+                site.loadW = loadW + (i % 2 ? 6 : -6);
+                seen.push(...site.run(clock, 4));
+            }
+            const grid = meanAbs(seen.slice(720));
+            assert.ok(grid < 40, `mean ${Math.round(grid)} W`);
+        });
+    }
 });
 
 describe('Scenarios (oscillation warning)', () => {

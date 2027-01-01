@@ -12,11 +12,21 @@ import { kiForResponseTime, median, minPowerWithMargin, SelfTest } from './selfT
  * @param opts.meterMs meter interval
  * @param opts.minW smallest charge / discharge power the device delivers; set = search the minimum
  * @param opts.noiseW the meter alternates by ± this value around the true power
+ * @param opts.changeEveryS the house load changes by a few watts every so many seconds, and the meter only reports changes
+ * @param opts.twice the meter adapter writes every value twice
  * @returns the finished test
  */
 function simulate(
     deadMs: number,
-    opts: { gain?: number; disturbAt?: number; meterMs?: number; minW?: [number, number]; noiseW?: number } = {},
+    opts: {
+        gain?: number;
+        disturbAt?: number;
+        meterMs?: number;
+        minW?: [number, number];
+        noiseW?: number;
+        changeEveryS?: number;
+        twice?: boolean;
+    } = {},
 ): SelfTest {
     const gain = opts.gain ?? 1;
     const meterMs = opts.meterMs ?? 3000;
@@ -40,14 +50,23 @@ function simulate(
     let applied = false;
     let nextMeter = t0;
     let flip = 1;
-    for (let t = t0; t < t0 + 20 * 60000 && !test.isDone; t += 1000) {
+    let lastW = NaN;
+    for (let t = t0; t < t0 + 50 * 60000 && !test.isDone; t += 1000) {
         if (t >= nextMeter) {
             nextMeter = t + meterMs;
             const battery = delayed(t);
             const extra =
                 opts.disturbAt !== undefined && t - t0 >= opts.disturbAt && t - t0 < opts.disturbAt + 20000 ? 1500 : 0;
             flip = -flip;
-            test.onGrid(Math.round(250 + battery * gain + extra + flip * (opts.noiseW ?? 0)), t);
+            const house = 250 + (opts.changeEveryS ? 3 * (Math.floor((t - t0) / 1000 / opts.changeEveryS) % 4) : 0);
+            const w = Math.round(house + battery * gain + extra + flip * (opts.noiseW ?? 0));
+            if (!opts.changeEveryS || w !== lastW) {
+                lastW = w;
+                test.onGrid(w, t);
+                if (opts.twice) {
+                    test.onGrid(w, t + 5);
+                }
+            }
         }
         if ((t - t0) % 2000 === 0) {
             const cmd = test.cycle(t, applied, delayed(t));
@@ -137,6 +156,40 @@ describe('SelfTest', () => {
         assert.equal(test.cycle(0, true).targetW, 0);
     });
 
+    it('works with a meter that reports only every 10 or 20 s', () => {
+        for (const meterMs of [9000, 10000, 20000]) {
+            const test = simulate(3000, { meterMs, noiseW: 12 });
+            assert.equal(test.error, '', `meter every ${meterMs} ms`);
+            const r = test.result();
+            assert.equal(r!.meterIntervalS, meterMs / 1000);
+            assert.ok(r!.gainPct >= 90 && r!.gainPct <= 110, `gain ${r!.gainPct} %`);
+            assert.ok(r!.responseTimeS <= 3 + meterMs / 1000 + 2, `response ${r!.responseTimeS} s`);
+        }
+    });
+
+    it('allows more time with a slow meter, also when the battery delivers less than 90 %', () => {
+        for (const meterMs of [20000, 30000, 31000]) {
+            const test = simulate(5500, { meterMs, noiseW: 3, gain: 0.85 });
+            assert.equal(test.error, '', `meter every ${meterMs} ms`);
+            assert.ok(Math.abs(test.result()!.gainPct - 85) <= 5);
+        }
+    });
+
+    it('takes a meter that only reports changes as fast', () => {
+        const r = simulate(3000, { meterMs: 1000, changeEveryS: 11 }).result();
+        assert.ok(r!.meterIntervalS <= 3, `interval ${r!.meterIntervalS} s`);
+        assert.equal(kiForResponseTime(r!.responseTimeS, r!.meterIntervalS), kiForResponseTime(r!.responseTimeS));
+    });
+
+    it('takes a value written twice by the meter adapter as one', () => {
+        assert.equal(simulate(3000, { meterMs: 10000, twice: true }).result()!.meterIntervalS, 10);
+    });
+
+    it('names the meter when it reports too rarely, and the house when it is restless', () => {
+        assert.match(simulate(3000, { meterMs: 60000 }).error, /grid meter sends a value only every 60 s/);
+        assert.match(simulate(3000, { meterMs: 10000, noiseW: 300 }).error, /restless/);
+    });
+
     it('can be aborted', () => {
         const test = new SelfTest(0, 2400, 2400);
         test.abort('stopped by the user');
@@ -153,6 +206,12 @@ describe('kiForResponseTime', () => {
         assert.equal(kiForResponseTime(27.5), 0.02);
         assert.equal(kiForResponseTime(60), 0.02);
         assert.equal(kiForResponseTime(1), 0.2);
+    });
+    it('follows the meter when it reports more slowly than the battery reacts', () => {
+        assert.equal(kiForResponseTime(4, 10), 0.07);
+        assert.equal(kiForResponseTime(5.5, 2), 0.1);
+        assert.equal(kiForResponseTime(20, 10), 0.028);
+        assert.equal(kiForResponseTime(5.5, NaN), 0.1);
     });
 });
 
