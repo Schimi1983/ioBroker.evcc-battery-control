@@ -96,18 +96,23 @@ describe('ZendureMqttDriver', () => {
          * @param targetW commanded power (+ charge)
          * @param soc SoC [%]
          * @param measuredW last measured power (+ charge)
+         * @param confirms false: the device does not even confirm the commanded limit
          * @returns true if the device still counts as reachable
          */
-        const onlineAfterSilence = (targetW: number, soc: number, measuredW: number): boolean => {
+        const onlineAfterSilence = (targetW: number, soc: number, measuredW: number, confirms = true): boolean => {
             set(`${B}.number.${D}.socSet`, 100);
             set(`${B}.number.${D}.minSoc`, 10);
             set(`${B}.sensor.${D}.electricLevel`, soc);
             set(`${B}.select.${D}.acMode`, targetW > 0 ? 'Input mode' : 'Output mode');
             set(`${B}.sensor.${D}.gridInputPower`, Math.max(0, measuredW));
             set(`${B}.sensor.${D}.outputHomePower`, Math.max(0, -measuredW));
+            clock.tick(1000);
             driver.apply(targetW, false, 100);
             // The device confirms the limit although it delivers nothing.
-            set(`${B}.number.${D}.${targetW > 0 ? 'inputLimit' : 'outputLimit'}`, Math.abs(targetW));
+            clock.tick(1000);
+            if (confirms) {
+                set(`${B}.number.${D}.${targetW > 0 ? 'inputLimit' : 'outputLimit'}`, Math.abs(targetW));
+            }
             driver.status();
             clock.tick(DEFAULT_PARAMS.deviceSilentMs + 5000);
             driver.status();
@@ -118,6 +123,16 @@ describe('ZendureMqttDriver', () => {
         it('is normal for an idle device that is almost full or empty', () => {
             assert.equal(onlineAfterSilence(1000, 99, 0), true);
             assert.equal(onlineAfterSilence(-1000, 11, 0), true);
+        });
+
+        it('gives the full share again after a switch to the other direction', () => {
+            assert.equal(onlineAfterSilence(1000, 99, 0), true);
+            assert.equal(driver.status().canChargeW, DEFAULT_PARAMS.edgeReserveW);
+            driver.apply(-500, false, 100);
+            clock.tick(DEFAULT_PARAMS.switchMaxMs + 1000);
+            driver.apply(-500, false, 100);
+            set(`${B}.select.${D}.acMode`, 'Output mode');
+            assert.equal(driver.status().canChargeW, 2400);
         });
 
         it('leaves the power to the others then, until the device delivers again', () => {
@@ -135,6 +150,10 @@ describe('ZendureMqttDriver', () => {
 
         it('means not reachable while the last value shows power', () => {
             assert.equal(onlineAfterSilence(-1000, 11, -900), false);
+        });
+
+        it('means not reachable when the device never confirmed the command', () => {
+            assert.equal(onlineAfterSilence(-1000, 11, 0, false), false);
         });
 
         it('means not reachable for an idle device in the middle of its range', () => {

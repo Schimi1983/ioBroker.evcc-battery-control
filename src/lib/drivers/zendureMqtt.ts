@@ -721,7 +721,8 @@ export class ZendureMqttDriver implements BatteryDriver {
             Math.abs(this.batteryPowerW()),
         );
         const idle = loadW <= this.params.switchZeroW;
-        if (!idle || !atLimit(this.restingDir, EDGE_MARGIN_PCT)) {
+        const otherMode = this.lastCommandedMode === (this.restingDir > 0 ? AC_OUTPUT : AC_INPUT);
+        if (!idle || otherMode || !atLimit(this.restingDir, EDGE_MARGIN_PCT)) {
             this.restingDir = 0;
         }
         if (this.appliedW === 0 || atEdge) {
@@ -737,7 +738,9 @@ export class ZendureMqttDriver implements BatteryDriver {
         }
         const silent = this.params.deviceSilentMs;
         if (this.activeSince > 0 && now - this.activeSince > silent && now - newest > silent) {
-            if (idle && atLimit(this.appliedW, EDGE_MARGIN_PCT)) {
+            // A living device confirms a changed limit even if it delivers nothing; without an answer it is gone.
+            const unanswered = this.lastWriteMs > newest && now - this.lastWriteMs > this.params.feedbackMs;
+            if (idle && !unanswered && atLimit(this.appliedW, EDGE_MARGIN_PCT)) {
                 this.restingDir = Math.sign(this.appliedW);
                 return false;
             }
