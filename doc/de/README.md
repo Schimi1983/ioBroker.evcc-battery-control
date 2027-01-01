@@ -166,7 +166,7 @@ Jeder Akku reagiert unterschiedlich schnell – ein lokal angebundenes Gerät in
 
 1. Einen ruhigen Moment wählen: nicht kochen, waschen oder das Auto laden. Hält evcc den Akku in einem festen Modus (z. B. hold), `control.followOptimizer` für den Test aus- und danach wieder einschalten.
 2. Im Eintrag des Akkus (Reiter „Akkus“) **Jetzt einmessen** drücken – oder `devices.<Name>.test.start` setzen. Die Regelung muss an sein. Mehrere Akkus kannst du gleich hintereinander starten: Sie werden der Reihe nach eingemessen (`test.state` der wartenden zeigt „waiting“).
-3. Der Akku lädt und entlädt ein paarmal mit kleiner Leistung (bis 400 W, höchstens die Hälfte dessen, was er kann); die anderen Akkus behalten ihre Leistung. Zendure-Geräte bekommen danach noch sehr kleine Leistungen (10, 20, 30 W …), um zu ermitteln, ab welcher Leistung sie wirklich laden und entladen. Das dauert etwa 5–15 Minuten. `devices.<Name>.test.state` zeigt den Fortschritt.
+3. Der Akku lädt und entlädt ein paarmal mit kleiner Leistung (bis 400 W, höchstens die Hälfte dessen, was er kann); die anderen Akkus behalten ihre Leistung. Zendure-Geräte bekommen danach noch sehr kleine Leistungen (10, 20, 30 W …), um zu ermitteln, ab welcher Leistung sie wirklich laden und entladen. Das dauert etwa 5–15 Minuten, mit einem Netzzähler, der nur alle 10 bis 30 s einen Wert sendet, bis zu 45 Minuten. `devices.<Name>.test.state` zeigt den Fortschritt.
 4. Die Ergebnisse stehen unter `devices.<Name>.test.*`. Sind **alle** Akkus eingemessen, nutzt die Regelung sie automatisch (`status.tuning`, siehe unten). Den Ordner nicht löschen: ohne die Ergebnisse nimmt die Regelung wieder die Werte aus den Einstellungen.
 
 | Ergebnis | Bedeutung |
@@ -181,7 +181,7 @@ Jeder Akku reagiert unterschiedlich schnell – ein lokal angebundenes Gerät in
 
 Mit „Automatisch abstimmen“ (standardmäßig an) stellt der Adapter die Regelung aus diesen Ergebnissen ein:
 
-- **Integralfaktor (KI)** passend zum langsamsten Akku, damit die Regelung nicht schwingt.
+- **Integralfaktor (KI)** passend zum langsamsten Akku und kleiner, wenn der Netzzähler nur alle paar Sekunden einen Wert sendet, damit die Regelung nicht schwingt.
 - **Totband**: der größte Wert aus 15 W, `meterNoise` und der halben kleinsten Leistung der Akkus (Zendure: die von der Regelung verwendete Mindestleistung, ohne Messung 50 W), höchstens 50 W. Kleinere Abweichungen werden ignoriert – sonst würde die Regelung der Unruhe des Zählers hinterherlaufen oder einen Akku ständig zwischen 0 W und seiner Mindestleistung hin- und herschalten.
 - **Regeltakt**: `meterInterval`, mindestens 1 s und höchstens 5 s. Ein schnellerer Takt sähe nur denselben Zählerwert noch einmal.
 
@@ -217,7 +217,7 @@ Statt über das offizielle lokale MQTT von Zendure (in der App eingeschaltet) ka
 
 > ⚠️ Das Umstellen eines Geräts auf einen eigenen Broker wird von Zendure nicht unterstützt: Die Garantie kann verloren gehen, App und Firmware-Updates funktionieren nicht mehr über die Cloud. Nur machen, wenn du weißt, wie du zurückstellst.
 
-> ⚠️ **Firmware 2.1.0** (von maxclaudi an einem SolarFlow 2400 AC Pro untersucht): Dort reicht es nicht mehr, das Gerät nur auf einen Mosquitto umzustellen. Seine ESP-Bridge (Stand 21.12.2026 oder neuer) unterstützt diese Firmware nach seinen Angaben. Lies [seinen Thread](https://forum.iobroker.net/topic/82263), bevor du ein Gerät aktualisierst oder umstellst.
+> ⚠️ **Firmware 2.1.0** (von maxclaudi an einem SolarFlow 2400 AC Pro untersucht): Dort reicht es nicht mehr, das Gerät nur auf einen Mosquitto umzustellen. Seine ESP-Bridge (Stand 21.12.2026 oder neuer) unterstützt diese Firmware nach seinen Angaben. Bei jeder Firmware 2.x sein zURLtool ab Version 3.0 verwenden. Lies [seinen Thread](https://forum.iobroker.net/topic/82263), bevor du ein Gerät aktualisierst oder umstellst.
 
 1. Einen MQTT-Broker betreiben, z. B. Mosquitto.
 2. Das Gerät auf diesen Broker umstellen (zURLtool oder ESP-Bridge, siehe Thread).

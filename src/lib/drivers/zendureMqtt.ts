@@ -12,6 +12,9 @@ const AC_OUTPUT = 'Output mode';
 
 /** Fallback power if the device description is missing [W]. */
 const DEFAULT_MAX_W = 2400;
+
+/** The BMS may stop this close to the SoC limit already (field: 0 W at 99 % despite a 3000 W charge command) [%]. */
+const EDGE_MARGIN_PCT = 2;
 /**
  * Devices without smartMode write every command to their flash (older models like Hyper 2000 or ACE 1500, maxclaudi).
  * For them commands are sent at most this often and only for bigger changes; users in the forum run such devices
@@ -283,6 +286,8 @@ export class ZendureMqttDriver implements BatteryDriver {
     private activeSince = 0;
     /** Failure detection: newest timestamp when the silence was detected (0 = device reports). */
     private silentSinceTs = 0;
+    /** Direction in which the idle device took nothing shortly before its SoC limit (+1 charge, -1 discharge), 0 = none. */
+    private restingDir = 0;
     private packsReported = -1;
     private smartWasOn = false;
     /** Smallest charge / discharge power sent other than 0 [W] (default or measured by the self test). */
@@ -692,6 +697,8 @@ export class ZendureMqttDriver implements BatteryDriver {
     /**
      * Detects a device that no longer reports. Firmware 3.0.21 only reports values on change, so at 0 W silence
      * is normal. Silent counts only when a power has been set for deviceSilentMs and no state got a new value.
+     * An idle device close to its SoC limit stays reachable then: it takes no more power in this direction, and its
+     * last values are still true. It only gets a small share until it delivers again (see restingDir).
      *
      * @returns true while the device counts as silent
      */
@@ -704,9 +711,19 @@ export class ZendureMqttDriver implements BatteryDriver {
         }
         // At the SoC limit a command is pending but the device runs at 0 W and reports nothing new - normal there.
         const soc = c.num(this.id.soc, NaN);
-        const atEdge =
-            (this.appliedW > 0 && soc >= c.num(this.id.maxSoc, 100)) ||
-            (this.appliedW < 0 && soc <= c.num(this.id.minSoc, 5));
+        const atLimit = (dir: number, marginPct: number): boolean =>
+            (dir > 0 && soc >= c.num(this.id.maxSoc, 100) - marginPct) ||
+            (dir < 0 && soc <= c.num(this.id.minSoc, 5) + marginPct);
+        const atEdge = atLimit(this.appliedW, 0);
+        const loadW = Math.max(
+            Math.abs(c.num(this.id.homeOut)),
+            Math.abs(c.num(this.id.gridIn)),
+            Math.abs(this.batteryPowerW()),
+        );
+        const idle = loadW <= this.params.switchZeroW;
+        if (!idle || !atLimit(this.restingDir, EDGE_MARGIN_PCT)) {
+            this.restingDir = 0;
+        }
         if (this.appliedW === 0 || atEdge) {
             this.activeSince = 0;
         } else if (this.activeSince === 0) {
@@ -720,6 +737,10 @@ export class ZendureMqttDriver implements BatteryDriver {
         }
         const silent = this.params.deviceSilentMs;
         if (this.activeSince > 0 && now - this.activeSince > silent && now - newest > silent) {
+            if (idle && atLimit(this.appliedW, EDGE_MARGIN_PCT)) {
+                this.restingDir = Math.sign(this.appliedW);
+                return false;
+            }
             this.silentSinceTs = Math.max(newest, 1);
             return true;
         }
@@ -772,6 +793,8 @@ export class ZendureMqttDriver implements BatteryDriver {
             );
         }
         const controllable = online && !calibrating;
+        // A device that rests shortly before its limit (see isSilent) is treated the same, without the noise of its
+        // reading: the others take the power, and it gets its full share as soon as it delivers again.
         const reserve = this.params.edgeReserveW;
         const direction: DeviceDirection =
             (this.lastCommandedMode ?? mode) === AC_INPUT
@@ -788,12 +811,20 @@ export class ZendureMqttDriver implements BatteryDriver {
             maxDischargeW: online ? limitDischarge : 0,
             direction,
             calibrating,
-            canChargeW: !controllable ? 0 : soc < maxSoc ? limitCharge : Math.min(limitCharge, isCharging + reserve),
+            canChargeW: !controllable
+                ? 0
+                : soc >= maxSoc
+                  ? Math.min(limitCharge, isCharging + reserve)
+                  : this.restingDir > 0
+                    ? Math.min(limitCharge, reserve)
+                    : limitCharge,
             canDischargeW: !controllable
                 ? 0
-                : soc > minSoc
-                  ? limitDischarge
-                  : Math.min(limitDischarge, isDischarging + reserve),
+                : soc <= minSoc
+                  ? Math.min(limitDischarge, isDischarging + reserve)
+                  : this.restingDir < 0
+                    ? Math.min(limitDischarge, reserve)
+                    : limitDischarge,
             capacityWh: this.capacityWh,
             temperatureC: toCelsius(c.num(this.id.temp, NaN)),
             note: this.note(calibrating, calib),

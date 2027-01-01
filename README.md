@@ -177,7 +177,7 @@ Every battery reacts with a different delay - a local device within seconds, a b
 
 1. Choose a quiet moment: no cooking, washing or car charging. If evcc keeps the battery in a fixed mode (e.g. hold), switch `control.followOptimizer` off for the test and on again afterwards.
 2. Press **Start self test** in the entry of the battery (tab "Batteries") – or set `devices.<name>.test.start`. The control must be on. You can start several batteries right away: they are measured one after the other (`test.state` of the waiting ones shows "waiting").
-3. The battery charges and discharges a few times with a small power (up to 400 W, at most half of what it can do); the other batteries keep their power. Zendure devices then also get very small powers (10, 20, 30 W …) to find out from which power on they really charge and discharge. This takes about 5–15 minutes. `devices.<name>.test.state` shows the progress.
+3. The battery charges and discharges a few times with a small power (up to 400 W, at most half of what it can do); the other batteries keep their power. Zendure devices then also get very small powers (10, 20, 30 W …) to find out from which power on they really charge and discharge. This takes about 5–15 minutes, with a grid meter that sends a value only every 10 to 30 s up to 45 minutes. `devices.<name>.test.state` shows the progress.
 4. The results are in `devices.<name>.test.*`. Once **all** batteries are measured, the control uses them automatically (`status.tuning`, see below). Do not delete this folder: without the results the control falls back to the values from the settings.
 
 | Result | Meaning |
@@ -192,7 +192,7 @@ Every battery reacts with a different delay - a local device within seconds, a b
 
 With "Tune automatically" (on by default) the adapter sets up the control from these results:
 
-- **Integral factor (KI)** to suit the slowest battery, so the control does not oscillate.
+- **Integral factor (KI)** to suit the slowest battery, and lower if the grid meter reports only every few seconds, so the control does not oscillate.
 - **Dead band**: the largest of 15 W, `meterNoise` and half the smallest power of the batteries (Zendure: the minimum used by the control, without measurement 50 W), at most 50 W. Smaller deviations are ignored – otherwise the control would chase the restlessness of the meter or switch a battery between 0 W and its minimum all the time.
 - **Control cycle**: `meterInterval`, at least 1 s and at most 5 s. A faster cycle would only see the same meter value again.
 
@@ -254,7 +254,7 @@ Instead of Zendure's official local MQTT (switched on in the app), a Zendure dev
 
 > ⚠️ Switching a device to an own broker is not supported by Zendure: the warranty may be lost, and the app and firmware updates no longer work via the cloud. Only do it if you know how to switch back.
 
-> ⚠️ **Firmware 2.1.0** (analysed by maxclaudi on a SolarFlow 2400 AC Pro): pointing the device to a plain Mosquitto is no longer enough there. According to him his ESP bridge (version of 2026-12-21 or newer) supports this firmware. Read [his thread](https://forum.iobroker.net/topic/82263) before you update a device or switch it over.
+> ⚠️ **Firmware 2.1.0** (analysed by maxclaudi on a SolarFlow 2400 AC Pro): pointing the device to a plain Mosquitto is no longer enough there. According to him his ESP bridge (version of 2026-12-21 or newer) supports this firmware. With any firmware 2.x, use his zURLtool from version 3.0 on. Read [his thread](https://forum.iobroker.net/topic/82263) before you update a device or switch it over.
 
 1. Run an MQTT broker, e.g. Mosquitto.
 2. Switch the device over to that broker (zURLtool or ESP bridge, see the thread).
@@ -281,6 +281,13 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.evc
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) Self test: it now also works with a grid meter that sends a value only every 10 to 30 s. Before, it always ended after 20 minutes with "the consumption in the house was too restless".
+- (Schimi1983) Automatic tuning: with a grid meter that sends a value only every few seconds, the control is set gentler so it doesn't oscillate.
+- (Schimi1983) A fault of the grid meter is logged once and no longer every two seconds as long as it lasts. A meter that was quiet for a minute is no longer reported as stuck as soon as the batteries start.
+- (Schimi1983) Zendure: an almost full or almost empty battery that runs at 0 W and therefore reports nothing new is no longer shown as not reachable. The other batteries take the power until it delivers again.
+
 ### 0.14.1 (2026-12-27)
 
 - (Schimi1983) Self test: the buttons to start and stop it are no longer shown in red in the object list as long as they were never pressed.
